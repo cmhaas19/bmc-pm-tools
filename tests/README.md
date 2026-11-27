@@ -16,6 +16,8 @@ They need only Python 3 and its standard library.
 - The lighter PRD rules for Internal items, and full rules for a mistyped Internal item.
 - The to-do list for each feature.
 - The engineering review score and verdict, including the downgrade rules, and that the preview never changes the score.
+- Defaults: fields left out of a record get their default values, and a missing required field stops the build with a message naming the feature and field. DEMO-101 in the fixture is written in this lean form.
+- Builds without the engineering review preview (`--no-eng`).
 - Aha! links: the right path per record type, the record type added once, other prefixes such as ISO-27001 left as text, and HTML escaped.
 - The command line: the printed summary, a page with every placeholder filled, `data.json`, and short PM names when 2 PMs share a first name.
 

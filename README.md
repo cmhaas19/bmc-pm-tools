@@ -63,12 +63,13 @@ Claude Code usually writes the page to `readiness.html` in your working folder i
 ## Run it
 
 1. Paste the report link and ask for a readiness check, for example: "Check feature readiness for https://bmc.aha.io/bookmarks/custom_pivots/1234567890".
-2. Answer the 2 questions Claude asks:
+2. Answer the 3 questions Claude asks before it reads Aha!:
    - **Features waiting on a decision.** List any feature whose initiative is waiting on a decision outside your team, such as an initiative or goal that is not set up yet, with a short note. Those features show as Waiting, and the initiative check is left out of their score.
    - **A page label**, such as "Control-M SaaS · April 2027 release". It defaults to the report's name.
+   - **Whether to include the engineering review preview.** It is included by default and never changes the score. Leave it out for a faster run.
 3. Open the page Claude publishes.
 
-If you skip the questions, Claude goes ahead with no Waiting features and uses the report's name.
+If you skip the questions, Claude goes ahead with no Waiting features, uses the report's name, and includes the engineering review preview.
 
 The page shows:
 
@@ -77,7 +78,7 @@ The page shows:
 - Filters for search, PM, a missed check, and sort order.
 - Where points are lost: the share of features that pass each check.
 - One card per feature with its checks, score, PRD rating by category, and a to-do list for its PM. Every Aha! reference links to the record.
-- An engineering review preview on each card: intake basics, a technical review readiness score, a verdict, and the biggest gaps.
+- Unless you left it out, an engineering review preview on each card: intake basics, a technical review readiness score, a verdict, and the biggest gaps.
 
 **Before you share the page, check who will see it.** The page starts private to you. It can show customer names taken from PRDs, so do not share it publicly.
 

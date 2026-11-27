@@ -2,9 +2,11 @@
 
 Usage:
   python3 build.py --features judged.json --meta meta.json --host https://bmc.aha.io \
-      --prefixes CTM,CONTM --out readiness.html
+      --prefixes CTM,CONTM --out readiness.html [--no-eng]
 
-judged.json: a list of feature records in the shape score() documents below.
+judged.json: a list of feature records in the shape score() documents below. Fields in
+DEFAULTS may be left out. With --no-eng, intake, d, and blockers are not needed and the
+page leaves out the engineering review preview.
 meta.json: {"title", "eyebrow", "report_url", "pulled", "source"}.
 Writes the page (one self-contained HTML file) and data.json beside it.
 """
@@ -20,6 +22,21 @@ TYPE = {'S': 'initiative', 'E': 'master feature', 'G': 'goal', 'R': 'release', N
 # Set PREFIXES to the reference prefixes of the records you fetched (for example {'CTM', 'CONTM'}),
 # so IDs such as ISO-27001 in PRD text are not turned into Aha! links.
 PREFIXES = {'CTM', 'CONTM'}  # replaced by --prefixes
+REQUIRED = ['id', 'name', 'pm', 'status', 'kind', 'ini_s', 'goal_s', 'prd']
+ENG_FIELDS = ['intake', 'd', 'blockers']
+# Values used when a field is left out of a judged.json record.
+DEFAULTS = {'internal': False, 'mistyped': '', 'area': '', 'ini_id': '', 'ini_name': '', 'ini_note': '',
+            'goal_id': '', 'goal_name': '', 'goal_note': '', 'mf_s': 'na', 'mf_note': '', 'value': None,
+            'value_na': False, 'pa': False, 'pa_na': False, 'feature_goals': False, 'fb': {}, 'blockers': []}
+
+
+def fill(f, eng=True):
+    """Return the record with defaults filled in, or raise ValueError naming what is missing."""
+    need = REQUIRED + (ENG_FIELDS[:2] if eng else [])
+    missing = [k for k in need if k not in f]
+    if missing:
+        raise ValueError(f"feature {f.get('id', '?')} is missing {', '.join(missing)}")
+    return {**DEFAULTS, **f}
 
 def ref_re():
     p = '|'.join(sorted(map(re.escape, PREFIXES), key=len, reverse=True))
@@ -46,13 +63,14 @@ def verdict(d):
         lvl = max(0, lvl - 1)
     return trr, bands[lvl]
 
-def score(f, host):
+def score(f, host, eng=True):
     # f: id, name, pm (full name), status, kind, internal (bool), mistyped (reason or ''),
     # area, ini_id, ini_name, ini_s ('pass'|'fail'|'blocked'), ini_note, goal_id, goal_name,
     # goal_s ('pass'|'fail'|'blocked'), goal_note, mf_s ('pass'|'fail'|'na'), mf_note,
     # value (str or None), value_na (bool), pa (bool), pa_na (bool), feature_goals (bool),
     # prd: {Problem, Persona, Evidence, Scope: 0|1|2}, fb: {category: action text},
     # intake: [9 bools], d: [8 ints 0-4], blockers: [[dim index 0-7, text]]
+    f = fill(f, eng)
     cats, earned, avail, prd, prd_av = [], 0, 0, 0, 0
     for n in ['Problem', 'Persona', 'Evidence', 'Scope']:
         scored = not (f['internal'] and n in ('Persona', 'Evidence'))
@@ -84,9 +102,13 @@ def score(f, host):
     for c in cats:
         if c['v'] is not None and c['v'] < 2 and f['fb'].get(c['n']):
             todos.append([c['n'], link(f['fb'][c['n']], host)])
-    trr, verd = verdict(f['d'])
-    missing = [b for b, ok in zip(BASICS, f['intake']) if not ok]
-    ml = ', '.join(missing[:-1]) + (', and ' if len(missing) > 2 else ' and ') + missing[-1] if len(missing) > 1 else (missing[0] if missing else 'none')
+    eng_out = None
+    if eng:
+        trr, verd = verdict(f['d'])
+        missing = [b for b, ok in zip(BASICS, f['intake']) if not ok]
+        ml = ', '.join(missing[:-1]) + (', and ' if len(missing) > 2 else ' and ') + missing[-1] if len(missing) > 1 else (missing[0] if missing else 'none')
+        eng_out = {'trr': trr, 'verdict': verd, 'intake_n': sum(f['intake']), 'missing': ml,
+                   'd': f['d'], 'gaps': [[i, link(t, host)] for i, t in f['blockers']]}
     ini_html = (link(f['ini_id'], host, typed=False) + ' ' + html.escape(f['ini_name'])) if f['ini_id'] else 'No initiative'
     goal_html = (link(f['goal_id'], host, typed=False) + ' ' + html.escape(f['goal_name'])) if f['goal_id'] else link(f['goal_note'] or 'No goal', host)
     return {
@@ -98,14 +120,13 @@ def score(f, host):
         'val': f['value'], 'pa': bool(f['pa']), 'prd': prd, 'prd_avail': prd_av,
         'mistyped': bool(f['mistyped']), 'cats': cats, 'todos': todos,
         'waits': [link(f['ini_note'], host)] if f['ini_s'] == 'blocked' else [],
-        'eng': {'trr': trr, 'verdict': verd, 'intake_n': sum(f['intake']), 'missing': ml,
-                'd': f['d'], 'gaps': [[i, link(t, host)] for i, t in f['blockers']]},
+        'eng': eng_out,
     }
 
 
-def build(features, meta, host, out):
+def build(features, meta, host, out, eng=True):
     import os
-    scored = [score(f, host) for f in features]
+    scored = [score(f, host, eng) for f in features]
     firsts = {}
     for f in features:
         firsts.setdefault(f['pm'].split()[0], set()).add(f['pm'])
@@ -120,7 +141,7 @@ def build(features, meta, host, out):
     for f, s in zip(features, scored):
         if f['pm'] in fix:
             s['pm'] = fix[f['pm']]
-    data = {'meta': meta, 'pms': pms, 'features': scored}
+    data = {'meta': meta, 'pms': pms, 'eng': eng, 'features': scored}
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets')
     page = open(os.path.join(here, 'page.html')).read()
     css = open(os.path.join(here, 'app.css')).read()
@@ -141,9 +162,13 @@ if __name__ == '__main__':
     ap.add_argument('--host', default='https://bmc.aha.io')
     ap.add_argument('--prefixes', required=True)
     ap.add_argument('--out', default='readiness.html')
+    ap.add_argument('--no-eng', action='store_true', help='leave out the engineering review preview')
     a = ap.parse_args()
     PREFIXES = set(p.strip() for p in a.prefixes.split(',') if p.strip())
-    d = build(json.load(open(a.features)), json.load(open(a.meta)), a.host.rstrip('/'), a.out)
+    try:
+        d = build(json.load(open(a.features)), json.load(open(a.meta)), a.host.rstrip('/'), a.out, eng=not a.no_eng)
+    except ValueError as e:
+        raise SystemExit(f'judged.json: {e}')
     from collections import Counter
     c = Counter(f['state'] for f in d['features'])
     avg = round(sum(f['score'] for f in d['features']) / len(d['features'])) if d['features'] else 0

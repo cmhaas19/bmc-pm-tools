@@ -96,6 +96,33 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(self.s['DEMO-103']['eng']['missing'], 'success metrics and dependencies')
 
 
+class DefaultsTests(unittest.TestCase):
+    def test_lean_record_uses_defaults(self):
+        # DEMO-101 in the fixture leaves out every field that has a default.
+        f = load('judged.json')[0]
+        self.assertNotIn('mf_s', f)
+        s = build.score(f, HOST)
+        self.assertEqual((s['score'], s['state'], s['mf_s'], s['todos']), (100, 'Ready', 'pass', []))
+
+    def test_missing_product_area_defaults_to_not_linked(self):
+        f = dict(load('judged.json')[0])
+        del f['pa']
+        s = build.score(f, HOST)
+        self.assertEqual((s['score'], s['state']), (90, 'Not ready'))
+
+    def test_missing_required_field_names_it(self):
+        f = dict(load('judged.json')[0])
+        del f['ini_s']
+        with self.assertRaisesRegex(ValueError, 'DEMO-101 is missing ini_s'):
+            build.score(f, HOST)
+
+    def test_engineering_fields_required_only_with_preview(self):
+        f = {k: v for k, v in load('judged.json')[0].items() if k not in ('intake', 'd')}
+        with self.assertRaisesRegex(ValueError, 'missing intake, d'):
+            build.score(f, HOST)
+        self.assertIsNone(build.score(f, HOST, eng=False)['eng'])
+
+
 class LinkTests(unittest.TestCase):
     def test_adds_record_type_once(self):
         out = build.link('Move this to DEMO-S-3, under initiative DEMO-S-1.', HOST)
@@ -132,6 +159,33 @@ class BuildTests(unittest.TestCase):
             data = json.loads(read(os.path.join(tmp, 'data.json')))
             self.assertEqual(data['pms'], {'Alex R.': 'Alex Rivera', 'Alex C.': 'Alex Chen', 'Sam': 'Sam Patel'})
             self.assertEqual(len(data['features']), 5)
+
+    def run_cli(self, tmp, features, *extra):
+        out = os.path.join(tmp, 'readiness.html')
+        path = os.path.join(tmp, 'judged.json')
+        with open(path, 'w') as fh:
+            json.dump(features, fh)
+        r = subprocess.run([sys.executable, BUILD, '--features', path, '--meta', os.path.join(FIX, 'meta.json'),
+                            '--host', HOST, '--prefixes', 'DEMO', '--out', out, *extra], capture_output=True, text=True)
+        return r, out
+
+    def test_cli_without_engineering_preview(self):
+        lean = [{k: v for k, v in f.items() if k not in ('intake', 'd', 'blockers')} for f in load('judged.json')]
+        with tempfile.TemporaryDirectory() as tmp:
+            r, out = self.run_cli(tmp, lean, '--no-eng')
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn('2 ready, 2 not ready, 1 waiting, average 76', r.stdout)
+            data = json.loads(read(os.path.join(tmp, 'data.json')))
+            self.assertIs(data['eng'], False)
+            self.assertTrue(all(f['eng'] is None for f in data['features']))
+
+    def test_cli_reports_missing_field(self):
+        f = dict(load('judged.json')[1])
+        del f['prd']
+        with tempfile.TemporaryDirectory() as tmp:
+            r, _ = self.run_cli(tmp, [f])
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn('judged.json: feature DEMO-102 is missing prd', r.stderr)
 
     def test_closing_tags_in_data_cannot_end_the_script(self):
         f = dict(load('judged.json')[0], name='Ends with </script><b>x</b>')

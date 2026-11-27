@@ -26,21 +26,25 @@ This skill's folder holds everything else: `scripts/build.py` does the score mat
 
 ## Step 1: Ask before starting
 
-Ask the person, in one message:
+Ask the person, in one message, before fetching anything:
 1. Any features whose initiative is waiting on a decision outside the team (for example, an initiative or goal that is not set up yet). Those get the initiative check marked Waiting with the note they give, and it is left out of the score.
 2. A short label for the page header, such as "Control-M SaaS · April 2027 release". Default to the report's name.
+3. Whether to include the engineering review preview. Say it is included by default, never changes the score, and that leaving it out makes the run noticeably faster.
 
-If they don't answer, go ahead with no Waiting items and the report name, and say so in the final reply.
+If they don't answer, go ahead with no Waiting items, the report name, and the engineering review preview included, and say so in the final reply.
 
 ## Step 2: Fetch from Aha!
 
-1. Report ID: the first long number after `custom_pivots/` in the link. Call `get_report_data` with it. Collect every feature reference number in the rows (pattern like `ABC-123`, not `-S-`, `-E-`, `-G-`, or `-R-` records). Keep the report's name and URL.
-2. Features: `read_records` with `fields: "detailed"` in batches of about 10. Large results may be saved to a file; parse those with code instead of reading them whole. For each feature keep: name, description, requirements (name and description), workflow status, workflow kind (type), assignee (PM), `updated_at`, initiative reference, master feature reference, goals, custom field `Value`, custom object link `Product area`, and Jira links if present.
-3. Initiatives: read each distinct initiative (`detailed`) for its name, description, workflow status, and goals.
-4. Goals: read each distinct goal (`detailed`). The goal record lists its initiatives with their descriptions; use that list for initiative fit (Step 3).
-5. Master features: read each distinct master feature for its initiative.
-6. Product area names: resolve the `Product area` record IDs with `read_records` (record type `custom_table_record`). If that fails, show "Product area set" without the name.
-7. Note the time you finished fetching.
+Speed matters: a report can hold 50 or more features. Fetch in at most 4 rounds. Within a round, send every call in the same turn so they run in parallel. Each `read_records` call takes a list in `record_ids`; read many records per call instead of one at a time. Large results may be saved to a file; parse those with code instead of reading them whole.
+
+1. Report: the report ID is the first long number after `custom_pivots/` in the link. Call `get_report_data` with it. Collect every feature reference number in the rows (pattern like `ABC-123`, not `-S-`, `-E-`, `-G-`, or `-R-` records). Keep the report's name and URL.
+2. Features: `read_records` with `fields: "detailed"`, `include: ["requirement"]`, and `association_fields: "detailed"`, about 20 features per call, all calls in one turn. For each feature keep: name, description, requirements (name and description), workflow status, workflow kind (type), assignee (PM), `updated_at`, initiative reference, master feature reference, goals, custom field `Value`, custom object link `Product area`, and Jira links if present.
+3. In one turn, in parallel:
+   - Initiatives: every distinct initiative in one call (`fields: "detailed"`), for its name, description, workflow status, and goals.
+   - Master features: every distinct master feature in one call (`fields: "standard"`), for its initiative.
+   - Product area names: every distinct `Product area` record ID in one call (`record_type: "custom_table_record"`, `fields: "minimal"`). If that fails, show "Product area set" without the name.
+4. Goals: every distinct goal from the initiatives in one call (`fields: "detailed"`, `include: ["initiative"]`, `association_fields: "standard"`). The goal record lists its initiatives with their descriptions; use that list for initiative fit (Step 3).
+5. Note the time you finished fetching.
 
 ## Step 3: Judge each feature
 
@@ -87,7 +91,7 @@ Business value, success metrics, and an out-of-scope list are not scored. For tr
 
 ### Engineering review preview (shown, never scored)
 
-Apply the engineering team's PRD quality guide:
+Skip this section if the person chose to leave the preview out. Otherwise apply the engineering team's PRD quality guide:
 - Intake: 9 yes or no basics, in this order: problem, customer value, persona, success metrics, scope, numbered requirements, acceptance criteria, dependencies, risks.
 - Technical review readiness: score 8 dimensions from 0 (missing) to 4 (strong):
   - D1 Scope and completeness: what is missing that would block implementation or testing, unstated assumptions, missing scenarios.
@@ -103,17 +107,24 @@ Apply the engineering team's PRD quality guide:
 
 ## Step 4: Score and build the page
 
-Write `judged.json`: a list with one record per feature. Put all action and feedback text in plain text; the script escapes it and turns Aha! references into typed links. Fields:
+Write `judged.json`: a list with one record per feature. Put all action and feedback text in plain text; the script escapes it and turns Aha! references into typed links.
 
-- `id`, `name`, `pm` (full name), `status`, `kind` (the Aha! type), `area` (product area name or empty)
-- `internal`: true only for items typed Internal that you did not flag; `mistyped`: the one-sentence reason for a flagged Internal item, else empty
-- `ini_id`, `ini_name`, `ini_s` ("pass", "fail", or "blocked"), `ini_note` (the action, or the person's note when blocked)
-- `goal_id`, `goal_name` (the open goal, or the closed one), `goal_s` ("pass", "fail", or "blocked" when the initiative is blocked), `goal_note` (the action when failing)
-- `mf_s` ("pass", "fail", or "na" when there is no master feature), `mf_note`
-- `value` (the 1 to 5 value as text, or null), `value_na` (true if the workspace has no Value field), `pa` (true if a product area is linked), `pa_na` (true if the workspace has no product area link)
-- `feature_goals`: true if the feature itself lists goals
-- `prd`: `{"Problem": 0-2, "Persona": 0-2, "Evidence": 0-2, "Scope": 0-2}`, and `fb`: the action text for each category below 2
-- `intake`: 9 true or false values in the Step 3 order; `d`: 8 values from 0 to 4; `blockers`: up to 3 `[dimension index 0-7, text]` pairs
+Writing this file is the slowest part of a run, so keep it lean:
+- Leave out any field whose value is its default (shown in brackets below). The script fills it in.
+- Keep each note, feedback item, and blocker to one sentence.
+- Write `fb` only for PRD categories below 2.
+
+Fields:
+
+- `id`, `name`, `pm` (full name), `status`, `kind` (the Aha! type), `area` (product area name) [empty]
+- `internal`: true only for items typed Internal that you did not flag [false]; `mistyped`: the one-sentence reason for a flagged Internal item [empty]
+- `ini_id`, `ini_name` [empty], `ini_s` ("pass", "fail", or "blocked"), `ini_note` (the action, or the person's note when blocked) [empty]
+- `goal_id`, `goal_name` (the open goal, or the closed one) [empty], `goal_s` ("pass", "fail", or "blocked" when the initiative is blocked), `goal_note` (the action when failing) [empty]
+- `mf_s` ("pass", "fail", or "na" when there is no master feature) ["na"], `mf_note` [empty]
+- `value` (the 1 to 5 value as text) [null], `value_na` (true if the workspace has no Value field) [false], `pa` (true if a product area is linked) [false], `pa_na` (true if the workspace has no product area link) [false]
+- `feature_goals`: true if the feature itself lists goals [false]
+- `prd`: `{"Problem": 0-2, "Persona": 0-2, "Evidence": 0-2, "Scope": 0-2}`, and `fb`: the action text for each category below 2 [none]
+- Only with the engineering review preview: `intake`: 9 true or false values in the Step 3 order; `d`: 8 values from 0 to 4; `blockers`: up to 3 `[dimension index 0-7, text]` pairs [none]
 
 Write `meta.json`:
 
@@ -132,6 +143,8 @@ Run, from the working folder, with the reference prefixes of the records you fet
 ```
 python3 <this skill's folder>/scripts/build.py --features judged.json --meta meta.json --host https://bmc.aha.io --prefixes CTM,CONTM --out readiness.html
 ```
+
+Add `--no-eng` if the person chose to leave out the engineering review preview; the page then leaves it out too. If a record is missing a required field, the script stops and names the feature and the field; fix that record and run it again.
 
 It prints the counts and writes `readiness.html` (one self-contained page) and `data.json`. Ready means the initiative fits and rolls up to an open goal, the PRD states the problem, a Value is entered, and a product area is linked. Waiting means the initiative is blocked and the rest is met. The score is points earned over points available: PRD 40, initiative and open goal 25, master feature 15, Value 10, product area 10, leaving out checks that are blocked or not applicable.
 

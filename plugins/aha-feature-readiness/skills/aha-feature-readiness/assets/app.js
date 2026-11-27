@@ -46,7 +46,7 @@ document.getElementById('app').innerHTML = `
     </div>
     <div class="box">
       <h2>View</h2>
-      <p>Open a feature to see its to-do list and engineering review preview.</p>
+      <p id="viewnote">Open a feature to see its to-do list and engineering review preview.</p>
       <div class="tools"><button type="button" id="openall">Open all</button><button type="button" id="closeall">Close all</button><a href="#how" style="align-self:center;font-size:14px">How scoring works</a></div>
     </div>
   </aside>
@@ -68,7 +68,7 @@ document.getElementById('app').innerHTML = `
       <div><strong>Ready</strong><p>The right initiative under an open goal, a PRD that states the problem, a Value, and a product area. Waiting means the initiative is held for a decision and the other basics are met.</p></div>
       <div><strong>PRD</strong><p>Each category is 10 if complete, 5 if partial, and 0 if missing. Evidence means named accounts, cases, blocked deals, or a competitive gap. Business value, metrics, and an out-of-scope list are not scored this round.</p></div>
       <div><strong>Internal</strong><p>Same checks, but the PRD counts problem and scope only. Customer-facing items typed Internal are flagged to change to Feature and scored as Features.</p></div>
-      <div><strong>Engineering review preview</strong><p>Uses the engineering team's PRD quality guide and doesn't change the score. Intake counts 9 basics: problem, customer value, persona, success metrics, scope, numbered requirements, acceptance criteria, dependencies, and risks. Technical review readiness scores 8 weighted dimensions from 0 (missing) to 4 (strong) into a score out of 100: 85 and up is Ready, 70 to 84 Ready with conditions, 55 to 69 Needs revision, and below 55 Not ready. The verdict drops a level if risk or acceptance criteria score 1 or less, or two or more dimensions score 2 or less.</p></div>
+      <div id="engrule"><strong>Engineering review preview</strong><p>Uses the engineering team's PRD quality guide and doesn't change the score. Intake counts 9 basics: problem, customer value, persona, success metrics, scope, numbered requirements, acceptance criteria, dependencies, and risks. Technical review readiness scores 8 weighted dimensions from 0 (missing) to 4 (strong) into a score out of 100: 85 and up is Ready, 70 to 84 Ready with conditions, 55 to 69 Needs revision, and below 55 Not ready. The verdict drops a level if risk or acceptance criteria score 1 or less, or two or more dimensions score 2 or less.</p></div>
     </div>
   </div>
 </section>
@@ -85,6 +85,12 @@ if (/^https:\/\/[a-z0-9-]+\.aha\.io\//.test(M.report_url || '')) { const a = doc
 document.getElementById('source').textContent = M.source || '';
 
 const F = D.features, PMS = Object.keys(D.pms);
+const ENG = D.eng !== false;  /* false when the run left out the engineering review preview */
+if (!ENG) {
+  document.querySelector('#sort option[value=eng]').remove();
+  document.getElementById('engrule').remove();
+  document.getElementById('viewnote').textContent = 'Open a feature to see its to-do list.';
+}
 const DIMS = ['Scope & completeness','Risk','Testability','Coverage','Acceptance criteria','Release readiness','Regression & detection','Automation readiness'];
 const W = [14,16,14,12,16,14,10,4];
 const ORDER = {'Not ready':0,'Waiting':1,'Ready':2};
@@ -110,6 +116,7 @@ const ISSUES = [
 
 let S = {q:'', pm:'all', state:'all', issue:'all', sort:'state'};
 try { Object.assign(S, JSON.parse(localStorage.getItem('rr-filters') || '{}')); } catch (e) {}
+if (!ENG && S.sort === 'eng') S.sort = 'state';
 const open = new Set();
 const save = () => { try { localStorage.setItem('rr-filters', JSON.stringify(S)); } catch (e) {} };
 
@@ -164,7 +171,6 @@ function segs(d) {
 }
 function card(f) {
   const isOpen = open.has(f.id);
-  const vcls = {'Ready':'c2','Ready with conditions':'c1','Needs revision':'c1','Not ready':'c0'}[f.eng.verdict];
   const chips = f.cats.map(c => {
     const [k, w] = c.v === null ? ['cn', 'n/a'] : [['c0','c1','c2'][c.v], ['missing','partial','complete'][c.v]];
     return `<span class="chip ${k}">${esc(c.n)}: ${w}</span>`;
@@ -173,34 +179,41 @@ function card(f) {
     ? `<ol class="todo">${f.todos.map(([l, t]) => `<li><span><em>${esc(l)}</em>${t}</span></li>`).join('')}</ol>`
     : `<div class="done">✓ Nothing to do</div>`;
   const waits = f.waits.map(w => `<div class="wait"><b>Waiting</b>${w}</div>`).join('');
-  const dims = DIMS.map((n, i) => `<div class="dim"><span>${n} <span class="w">${W[i]}%</span></span>${segs(f.eng.d[i])}</div>`).join('');
-  const gaps = f.eng.gaps.map(([i, t]) => `<li><b>${DIMS[i]}</b>${t}</li>`).join('');
+  const e = f.eng;
+  let engCheck = '', engPanel = '';
+  if (e) {
+    const vcls = {'Ready':'c2','Ready with conditions':'c1','Needs revision':'c1','Not ready':'c0'}[e.verdict];
+    const dims = DIMS.map((n, i) => `<div class="dim"><span>${n} <span class="w">${W[i]}%</span></span>${segs(e.d[i])}</div>`).join('');
+    const gaps = e.gaps.map(([i, t]) => `<li><b>${DIMS[i]}</b>${t}</li>`).join('');
+    engCheck = `<span>Eng review <b style="color:${sm(e.trr)}">${e.trr}</b></span>`;
+    engPanel = `<div class="eng">
+      <h3>Engineering review preview</h3>
+      <p class="note">Doesn't change the score.</p>
+      <div class="engtop">
+        <div>Technical review readiness<b style="color:${col(e.trr)}">${e.trr}<small> / 100</small></b><span class="chip ${vcls}">${esc(e.verdict)}</span></div>
+        <div>Intake basics present<b>${e.intake_n}<small> / 9</small></b></div>
+      </div>
+      <div style="font-size:14px;color:var(--sub)">Missing basics: ${esc(e.missing)}.</div>
+      <div class="dims">${dims}</div>
+      ${gaps ? `<h3 style="margin-top:12px">Biggest gaps</h3><ul class="gaps">${gaps}</ul>` : ''}
+    </div>`;
+  }
   return `<article class="feat${isOpen ? ' open' : ''}" id="${esc(f.id)}">
   <button class="fh" type="button" aria-expanded="${isOpen}" data-id="${esc(f.id)}">
     <span><span class="fid">${esc(f.id)}<span class="chev" aria-hidden="true">›</span></span>
       <span class="fname" style="display:block">${esc(f.name)}</span>
       <span class="fmeta" style="display:block">${esc(D.pms[f.pm])} · ${esc(f.status)} · ${esc(f.kind)} · ${esc(f.area)}</span></span>
     <span class="fright"><span class="score" style="color:${col(f.score)}">${f.score}</span><span class="pill ${stc(f.state)}">${STLAB[f.state]}</span></span>
-    <span class="checks"><span>${sym(f.ini_s)}Initiative</span><span>${sym(f.goal_s)}Open goal</span><span>${sym(f.mf_s)}Master feature</span><span>${sym(f.val ? 'pass' : 'fail')}Value${f.val ? ' ' + esc(f.val) : ''}</span><span>${sym(f.pa ? 'pass' : 'fail')}Product area</span><span>PRD <b style="color:var(--ink)">${f.prd}/${f.prd_avail}</b></span><span>Eng review <b style="color:${sm(f.eng.trr)}">${f.eng.trr}</b></span></span>
+    <span class="checks"><span>${sym(f.ini_s)}Initiative</span><span>${sym(f.goal_s)}Open goal</span><span>${sym(f.mf_s)}Master feature</span><span>${sym(f.val ? 'pass' : 'fail')}Value${f.val ? ' ' + esc(f.val) : ''}</span><span>${sym(f.pa ? 'pass' : 'fail')}Product area</span><span>PRD <b style="color:var(--ink)">${f.prd}/${f.prd_avail}</b></span>${engCheck}</span>
   </button>
-  <div class="fb">
+  <div class="fb"${e ? '' : ' style="grid-template-columns:minmax(0,1fr)"'}>
     <div>
       <h3>Initiative</h3><p style="margin:0 0 14px;font-size:15px">${f.ini}</p><h3>Goal</h3><p style="margin:0 0 14px;font-size:15px">${f.goal}</p>
       <h3>PRD by category</h3><div class="chips">${chips}</div>
       <h3>To do</h3>${todos}${waits}
       <p style="margin:14px 0 0;font-size:14px"><a href="https://bmc.aha.io/features/${encodeURIComponent(f.id)}" target="_blank" rel="noopener">Open feature ${esc(f.id)} in Aha!</a></p>
     </div>
-    <div class="eng">
-      <h3>Engineering review preview</h3>
-      <p class="note">Doesn't change the score.</p>
-      <div class="engtop">
-        <div>Technical review readiness<b style="color:${col(f.eng.trr)}">${f.eng.trr}<small> / 100</small></b><span class="chip ${vcls}">${esc(f.eng.verdict)}</span></div>
-        <div>Intake basics present<b>${f.eng.intake_n}<small> / 9</small></b></div>
-      </div>
-      <div style="font-size:14px;color:var(--sub)">Missing basics: ${esc(f.eng.missing)}.</div>
-      <div class="dims">${dims}</div>
-      ${gaps ? `<h3 style="margin-top:12px">Biggest gaps</h3><ul class="gaps">${gaps}</ul>` : ''}
-    </div>
+    ${engPanel}
   </div>
 </article>`;
 }
