@@ -1,0 +1,47 @@
+# Tests
+
+Run the tests from the repo root:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+They need only Python 3 and its standard library.
+
+## What they cover
+
+`test_build.py` tests `scripts/build.py` in the skill folder:
+
+- Scores and states (Ready, Not ready, Waiting) for each sample feature, including checks left out when blocked or not applicable.
+- The lighter PRD rules for Internal items, and full rules for a mistyped Internal item.
+- The to-do list for each feature.
+- The engineering review score and verdict, including the downgrade rules, and that the preview never changes the score.
+- Aha! links: the right path per record type, the record type added once, other prefixes such as ISO-27001 left as text, and HTML escaped.
+- The command line: the printed summary, a page with every placeholder filled, `data.json`, and short PM names when 2 PMs share a first name.
+
+## Fixtures
+
+`fixtures/judged.json` and `fixtures/meta.json` are made-up sample input in the shape SKILL.md Step 4 describes. They use the `DEMO` prefix and no real customer names. Keep them that way.
+
+| Feature | Covers | Score | State |
+|---|---|---|---|
+| DEMO-101 | Every check passes | 100 | Ready |
+| DEMO-102 | Wrong initiative, closed goal, no Value, weak PRD | 45 | Not ready |
+| DEMO-103 | Initiative waiting on a decision | 87 | Waiting |
+| DEMO-104 | Internal item, workspace with no Value field | 93 | Ready |
+| DEMO-105 | Mistyped Internal item, master feature mismatch, goal on the feature, no product area | 55 | Not ready |
+
+If you change scoring or field names, update the fixtures and the expected values in `test_build.py` in the same change.
+
+## See the page
+
+To build the sample page and open it:
+
+```sh
+python3 plugins/aha-feature-readiness/skills/aha-feature-readiness/scripts/build.py \
+  --features tests/fixtures/judged.json --meta tests/fixtures/meta.json \
+  --host https://example.aha.io --prefixes DEMO --out tests/out/readiness.html
+open tests/out/readiness.html
+```
+
+`tests/out/` is in `.gitignore`.

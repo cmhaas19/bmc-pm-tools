@@ -1,31 +1,106 @@
 # BMC PM tools
 
-Skills for the BMC DBA product management teams.
+This repo distributes the aha-feature-readiness skill for Claude, built by Chris Haas, Senior Director, Control-M SaaS PM at BMC.
 
-## aha-feature-readiness
+## What aha-feature-readiness does
 
-Paste an Aha! report link and get a readiness review of every feature in it: initiative fit and open-goal rollup, master feature, Value, product area, PRD quality, and an engineering review preview, published as a web page.
+Paste an Aha! report link, and Claude checks every feature in the report for release readiness. For each feature it checks initiative fit and rollup to an open goal, the master feature, Value, product area, and PRD quality. It also adds an engineering review preview based on the engineering team's PRD quality guide. You get back an interactive web page with a score and a to-do list for every feature, plus a short summary in the chat.
 
-Everyone who runs it needs the BMC Aha! connector, and sees only the Aha! data their own access allows.
+It works for any team and any Aha! workspace. It only reads from Aha! and never changes anything there.
 
-### Install in Claude (chat)
+## Requirements
 
-1. Download `aha-feature-readiness.zip` from the latest release.
-2. In Claude, go to Customize > Skills and upload the zip.
+You need 3 things before you install the skill: the BMC Aha! connector, code execution, and a Claude app or Claude Code.
 
-### Install in Claude Code
+### Connect the BMC Aha! connector
 
-```
-claude plugin marketplace add <owner>/<repo>
+The skill reads Aha! through this connector. You see only the Aha! data your own Aha! access allows.
+
+1. In Claude, select **Plugins** in the sidebar, then the **Connectors** tab.
+2. If **BMC Aha!** is listed under **Your plugins**, it is already connected. Skip to step 4.
+3. Otherwise, search for **BMC Aha!**, select it, and select **Connect**. Sign in to Aha! when asked, and allow access.
+4. In the chat where you run the skill, select **+** at the lower left, then **Connectors**, and check that **BMC Aha!** is turned on.
+
+If BMC Aha! is not in the list, your Claude organization does not have it yet. Ask your Claude organization owner to add it under **Organization settings > Connectors**.
+
+### Turn on code execution
+
+The skill uses code execution to read Aha! data and build the page. Skills do not run without it.
+
+1. In Claude, go to **Settings > Capabilities**.
+2. Turn on **Code execution and file creation**. In newer versions of Claude it is called **Create and edit files**.
+
+If the setting is missing or you cannot turn it on, your organization owner controls it. Ask them to turn it on under **Organization settings > Capabilities**.
+
+### Use a Claude app or Claude Code
+
+The Claude web, desktop, and mobile apps all work. To use the skill in Claude Code, see [Install in Claude Code](#install-in-claude-code).
+
+## Install in the Claude app
+
+1. Download `aha-feature-readiness.zip` from the [latest release](https://github.com/cmhaas19/bmc-pm-tools/releases/latest).
+2. In Claude, select **Plugins** in the sidebar, then **Add**, and upload the zip.
+3. Check that **aha-feature-readiness** now shows on the **Skills** tab.
+
+Use this repo to share the skill with people in other Claude organizations. Skill sharing inside Claude works only within one organization.
+
+## Install in Claude Code
+
+Run:
+
+```sh
+claude plugin marketplace add cmhaas19/bmc-pm-tools
 claude plugin install aha-feature-readiness@bmc-pm-tools
 ```
 
-### Update
+Before you run it:
 
-Claude (chat): upload the zip from the newest release. Claude Code: `claude plugin marketplace update bmc-pm-tools`.
+- If this repo is private, you need read access to it on GitHub.
+- The BMC Aha! connector must be available in Claude Code. Sign in to Claude Code with the Claude account that has the connector, and run `/mcp` to check that it is listed.
 
-## Repository layout
+Claude Code usually writes the page to `readiness.html` in your working folder instead of publishing it. Open that file in a browser.
 
-- `.claude-plugin/marketplace.json` lists the plugins for Claude Code.
-- `plugins/aha-feature-readiness/skills/aha-feature-readiness/` is the skill itself: `SKILL.md`, `scripts/build.py`, `assets/`, and `references/`.
-- `scripts/package.sh` builds the zip for the Claude upload.
+## Run it
+
+1. Paste the report link and ask for a readiness check, for example: "Check feature readiness for https://bmc.aha.io/bookmarks/custom_pivots/1234567890".
+2. Answer the 2 questions Claude asks:
+   - **Features waiting on a decision.** List any feature whose initiative is waiting on a decision outside your team, such as an initiative or goal that is not set up yet, with a short note. Those features show as Waiting, and the initiative check is left out of their score.
+   - **A page label**, such as "Control-M SaaS · April 2027 release". It defaults to the report's name.
+3. Open the page Claude publishes.
+
+If you skip the questions, Claude goes ahead with no Waiting features and uses the report's name.
+
+The page shows:
+
+- How many features are Ready, Not ready, and Waiting, the average score, and when the data was pulled from Aha!.
+- Readiness by PM, with a bar per PM. Select a PM to filter the board.
+- Filters for search, PM, a missed check, and sort order.
+- Where points are lost: the share of features that pass each check.
+- One card per feature with its checks, score, PRD rating by category, and a to-do list for its PM. Every Aha! reference links to the record.
+- An engineering review preview on each card: intake basics, a technical review readiness score, a verdict, and the biggest gaps.
+
+**Before you share the page, check who will see it.** The page starts private to you. It can show customer names taken from PRDs, so do not share it publicly.
+
+## How scoring works
+
+Each feature earns up to 100 points:
+
+| Check | Points | Passes when |
+|---|---|---|
+| PRD | 40 | Problem, persona, evidence, and scope and use cases each earn 10 when complete, 5 when partial, and 0 when missing. Internal items count problem and scope only. |
+| Initiative and open goal | 25 | The feature's initiative is the one whose outcome it serves, and that initiative links to an open goal. |
+| Master feature | 15 | The feature has no master feature, or its master feature links to the same initiative. |
+| Value | 10 | The Value field holds 1 to 5. |
+| Product area | 10 | At least one product area is linked. |
+
+- **Score** is points earned over points available. Checks that are waiting on a decision or not applicable are left out.
+- **Ready** means the initiative fits under an open goal, the PRD states the problem, a Value is entered, and a product area is linked.
+- **Waiting** means the initiative is waiting on a decision and the rest of Ready is met.
+- **Open goal.** A goal is closed when its status is Abandoned or Achieved, its progress is 100, or its time frame is Deprecated or has ended. Every other goal is open.
+- **Internal items.** An item typed Internal that customers see, buy, or ask for gets a to-do to change its type to Feature, and is scored as a Feature.
+- **Engineering review preview** is shown on each card but never changes the score.
+
+## Update
+
+- **Claude app:** download `aha-feature-readiness.zip` from the [latest release](https://github.com/cmhaas19/bmc-pm-tools/releases/latest) and upload it again from **Plugins > Add**.
+- **Claude Code:** run `claude plugin marketplace update bmc-pm-tools`.

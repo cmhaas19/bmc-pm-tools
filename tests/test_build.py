@@ -1,0 +1,145 @@
+"""Tests for the aha-feature-readiness build script. Run from the repo root:
+
+    python3 -m unittest discover -s tests -v
+"""
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SKILL = os.path.join(ROOT, 'plugins', 'aha-feature-readiness', 'skills', 'aha-feature-readiness')
+BUILD = os.path.join(SKILL, 'scripts', 'build.py')
+FIX = os.path.join(ROOT, 'tests', 'fixtures')
+HOST = 'https://example.aha.io'
+
+spec = importlib.util.spec_from_file_location('build', BUILD)
+build = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(build)
+build.PREFIXES = {'DEMO'}
+
+
+def read(path):
+    with open(path) as fh:
+        return fh.read()
+
+
+def load(name):
+    with open(os.path.join(FIX, name)) as fh:
+        return json.load(fh)
+
+
+class ScoreTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.raw = {f['id']: f for f in load('judged.json')}
+        cls.s = {i: build.score(f, HOST) for i, f in cls.raw.items()}
+
+    def test_scores_and_states(self):
+        want = {
+            'DEMO-101': (100, 'Ready'),      # everything passes
+            'DEMO-102': (45, 'Not ready'),   # wrong initiative, closed goal, no Value
+            'DEMO-103': (87, 'Waiting'),     # initiative blocked, left out: 65 of 75
+            'DEMO-104': (93, 'Ready'),       # Internal, no Value field: 65 of 70
+            'DEMO-105': (55, 'Not ready'),   # no product area, master feature mismatch
+        }
+        for i, (score, state) in want.items():
+            with self.subTest(feature=i):
+                self.assertEqual((self.s[i]['score'], self.s[i]['state']), (score, state))
+
+    def test_internal_prd_counts_problem_and_scope_only(self):
+        f = self.s['DEMO-104']
+        self.assertEqual((f['prd'], f['prd_avail']), (15, 20))
+        self.assertEqual({c['n']: c['v'] for c in f['cats']},
+                         {'Problem': 2, 'Persona': None, 'Evidence': None, 'Scope': 1})
+
+    def test_mistyped_internal_is_scored_as_feature(self):
+        f = self.s['DEMO-105']
+        self.assertEqual(f['prd_avail'], 40)
+        self.assertTrue(f['mistyped'])
+        self.assertEqual(f['todos'][0][0], 'Type')
+
+    def test_todos(self):
+        labels = lambda i: [t[0] for t in self.s[i]['todos']]
+        self.assertEqual(labels('DEMO-101'), [])
+        self.assertEqual(labels('DEMO-102'), ['Initiative', 'Goal', 'Value', 'Problem', 'Persona', 'Evidence'])
+        self.assertEqual(labels('DEMO-103'), ['Evidence', 'Scope'])
+        self.assertEqual(labels('DEMO-105'), ['Type', 'Goal', 'Master feature', 'Product area', 'Persona', 'Evidence', 'Scope'])
+        self.assertEqual(len(self.s['DEMO-103']['waits']), 1)
+
+    def test_engineering_preview_never_changes_score(self):
+        f = dict(self.raw['DEMO-101'], d=[0] * 8, intake=[False] * 9)
+        self.assertEqual(build.score(f, HOST)['score'], 100)
+
+    def test_engineering_verdicts(self):
+        want = {
+            'DEMO-101': (99, 'Ready'),
+            'DEMO-102': (34, 'Not ready'),
+            'DEMO-103': (75, 'Ready with conditions'),
+            'DEMO-104': (78, 'Needs revision'),  # two dimensions at 2 or less drops a level
+            'DEMO-105': (50, 'Not ready'),
+        }
+        for i, (trr, verdict) in want.items():
+            with self.subTest(feature=i):
+                e = self.s[i]['eng']
+                self.assertEqual((e['trr'], e['verdict']), (trr, verdict))
+
+    def test_risk_at_one_drops_a_level(self):
+        self.assertEqual(build.verdict([4, 4, 4, 4, 4, 4, 4, 4]), (100, 'Ready'))
+        self.assertEqual(build.verdict([4, 1, 4, 4, 4, 4, 4, 4]), (88, 'Ready with conditions'))
+
+    def test_missing_basics_list(self):
+        self.assertEqual(self.s['DEMO-101']['eng']['missing'], 'none')
+        self.assertEqual(self.s['DEMO-103']['eng']['missing'], 'success metrics and dependencies')
+
+
+class LinkTests(unittest.TestCase):
+    def test_adds_record_type_once(self):
+        out = build.link('Move this to DEMO-S-3, under initiative DEMO-S-1.', HOST)
+        self.assertIn(f'initiative <a href="{HOST}/initiatives/DEMO-S-3"', out)
+        self.assertNotIn('initiative initiative', out)
+        self.assertEqual(out.count('initiative'), 4)  # 2 words, 2 URLs
+
+    def test_paths_by_type(self):
+        out = build.link('DEMO-1 DEMO-E-2 DEMO-G-3 DEMO-1-4', HOST)
+        for path in ['/features/DEMO-1"', '/epics/DEMO-E-2"', '/strategic_imperatives/DEMO-G-3"', '/requirements/DEMO-1-4"']:
+            self.assertIn(path, out)
+
+    def test_other_prefixes_are_not_links(self):
+        self.assertNotIn('<a', build.link('Meets ISO-27001.', HOST))
+
+    def test_text_is_escaped(self):
+        self.assertIn('&lt;usage&gt;', build.link('Name the <usage> accounts.', HOST))
+
+
+class BuildTests(unittest.TestCase):
+    def test_cli_writes_page_and_data(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, 'readiness.html')
+            r = subprocess.run([sys.executable, BUILD, '--features', os.path.join(FIX, 'judged.json'),
+                                '--meta', os.path.join(FIX, 'meta.json'), '--host', HOST + '/',
+                                '--prefixes', 'DEMO', '--out', out], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(r.stdout.strip(),
+                             f'5 features: 2 ready, 2 not ready, 1 waiting, average 76. Wrote {out}')
+            page = read(out)
+            for placeholder in ['__TITLE__', '__CSS__', '__JS__', '__DATA__']:
+                self.assertNotIn(placeholder, page)
+            self.assertIn('<title>Demo team · Sample release feature readiness</title>', page)
+            data = json.loads(read(os.path.join(tmp, 'data.json')))
+            self.assertEqual(data['pms'], {'Alex R.': 'Alex Rivera', 'Alex C.': 'Alex Chen', 'Sam': 'Sam Patel'})
+            self.assertEqual(len(data['features']), 5)
+
+    def test_closing_tags_in_data_cannot_end_the_script(self):
+        f = dict(load('judged.json')[0], name='Ends with </script><b>x</b>')
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, 'readiness.html')
+            build.build([f], load('meta.json'), HOST, out)
+            self.assertEqual(read(out).count('</script>'), 2)  # only the page's own 2 tags
+
+
+if __name__ == '__main__':
+    unittest.main()

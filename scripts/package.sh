@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds dist/aha-feature-readiness.zip for upload in Claude > Customize > Skills.
+# Builds dist/aha-feature-readiness.zip for upload in Claude > Plugins > Add.
 set -e
 cd "$(dirname "$0")/../plugins/aha-feature-readiness/skills"
 mkdir -p ../../../dist

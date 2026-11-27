@@ -1,0 +1,71 @@
+# CLAUDE.md
+
+This repo distributes one Claude skill, aha-feature-readiness, as a Claude Code plugin marketplace and as a zip for upload in the Claude app. The skill reads an Aha! report through the BMC Aha! connector, judges every feature for release readiness, and builds an interactive web page. README.md is for the PMs who install it. This file is for maintaining it.
+
+## Layout
+
+- `.claude-plugin/marketplace.json`: the marketplace manifest. Claude Code reads it on `claude plugin marketplace add cmhaas19/bmc-pm-tools`. It names the marketplace `bmc-pm-tools` and lists the one plugin.
+- `plugins/aha-feature-readiness/.claude-plugin/plugin.json`: the plugin manifest. Its `version` is the release version.
+- `plugins/aha-feature-readiness/skills/aha-feature-readiness/`: the skill. This folder is what goes in the zip.
+  - `SKILL.md`: the instructions Claude follows. It covers what to ask, what to fetch from Aha!, how to judge each check, the `judged.json` and `meta.json` fields, how to run `build.py`, and what to reply.
+  - `scripts/build.py`: scores each feature, turns Aha! references into typed links, and writes one self-contained `readiness.html` plus `data.json` beside it. `score()` documents the input fields in a comment.
+  - `assets/page.html`, `assets/app.css`, `assets/app.js`: the page design. `build.py` inlines all three into the HTML. `app.js` also holds the "How scoring works" text shown on the page.
+  - `references/engineering-prd-quality-guide.md`: the engineering team's PRD quality guide. The engineering review preview follows it.
+- `scripts/package.sh`: builds `dist/aha-feature-readiness.zip` from the skill folder.
+- `tests/`: unit tests for `build.py` and sample fixtures. See `tests/README.md`.
+- `dist/` and `tests/out/`: build output. Both are in `.gitignore`.
+
+## Rules
+
+- **Change SKILL.md and scripts/build.py together.** They must agree on field names and scoring. The field list is in SKILL.md Step 4 and in the comment in `score()`. Scoring is stated in SKILL.md Step 4 and computed in `build.py`. The README scoring table and the "How scoring works" section in `assets/app.js` also state the weights, so a scoring change touches those too. Update the tests to match.
+- **Change assets/ only when asked.** It holds the page design.
+- **Never put customer data, real judged.json output, or API keys in the repo.** Fixtures use made-up feature IDs (prefix `DEMO`) and no real customer names.
+- **Ask before committing, pushing, or creating a release.**
+
+## Test a change
+
+1. Run the tests from the repo root:
+
+   ```sh
+   python3 -m unittest discover -s tests -v
+   ```
+
+2. Build the sample page and open it in a browser:
+
+   ```sh
+   python3 plugins/aha-feature-readiness/skills/aha-feature-readiness/scripts/build.py \
+     --features tests/fixtures/judged.json --meta tests/fixtures/meta.json \
+     --host https://example.aha.io --prefixes DEMO --out tests/out/readiness.html
+   open tests/out/readiness.html
+   ```
+
+   Check the counts in the header, the PM chart, the filters, and an open feature card.
+
+3. Validate both manifests:
+
+   ```sh
+   claude plugin validate .
+   claude plugin validate ./plugins/aha-feature-readiness
+   ```
+
+   The plugin validate reports a missing LICENSE and icon. Those matter only for a submission to the Claude plugin directory, and the result still passes.
+
+## Release
+
+1. Bump `version` in `plugins/aha-feature-readiness/.claude-plugin/plugin.json`.
+2. Commit and push.
+3. Build the zip:
+
+   ```sh
+   sh scripts/package.sh
+   ```
+
+4. Create the GitHub release with the zip attached:
+
+   ```sh
+   gh release create vX.Y.Z dist/aha-feature-readiness.zip --title "vX.Y.Z" --notes "<what changed>"
+   ```
+
+   If `gh` is not available, use the website: open the repo on GitHub, select **Releases**, then **Draft a new release**. Create the tag `vX.Y.Z`, set the title to `vX.Y.Z`, describe what changed, attach `dist/aha-feature-readiness.zip`, and select **Publish release**.
+
+Claude app users update by uploading the new zip. Claude Code users update with `claude plugin marketplace update bmc-pm-tools`.
