@@ -2,15 +2,19 @@
 
 Usage:
   python3 build.py --features judged.json --meta meta.json --host https://bmc.aha.io \
-      --prefixes CTM,CONTM --out readiness.html [--no-eng]
+      --prefixes CTM,CONTM --out readiness.html [--no-eng] [--prepared prepared/mechanical.json]
 
 judged.json: a list of feature records in the shape score() documents below. Fields in
 DEFAULTS may be left out. With --no-eng, intake, d, and blockers are not needed and the
 page leaves out the engineering review preview.
+With --prepared, judged.json holds only the judgment fields and merge() fills in the rest
+from prepare.py's output; a value Claude wrote wins over the prepared one.
 meta.json: {"title", "eyebrow", "report_url", "pulled", "source"}.
 Writes the page (one self-contained HTML file) and data.json beside it.
 """
-import json, html, re
+import json, html, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from prepare import mf_note
 
 W = [14, 16, 14, 12, 16, 14, 10, 4]
 BASICS = ['problem', 'customer value', 'persona', 'success metrics', 'scope',
@@ -124,6 +128,34 @@ def score(f, host, eng=True):
     }
 
 
+def merge(prepared, judged):
+    """Combine prepare.py's records with Claude's judgment records, in judged.json order.
+
+    Claude's values win. mf_target (the initiative a mismatched master feature should move
+    under) rewrites the default mf_note, and a blocked initiative blocks the goal check
+    unless Claude set goal_s itself.
+    """
+    ids = [j.get('id') for j in judged]
+    missing = [i for i in prepared if i not in ids]
+    extra = [i for i in ids if i not in prepared]
+    if missing or extra:
+        raise ValueError('judged.json and the prepared records do not match: '
+                         + '; '.join(p for p in [missing and 'not judged: ' + ', '.join(missing),
+                                                 extra and 'not prepared: ' + ', '.join(map(str, extra))] if p))
+    out = []
+    for j in judged:
+        m = dict(prepared[j['id']])
+        if j.get('mf_target') and m['mf_s'] == 'fail':
+            m['mf_note'] = mf_note(m['mf_id'], m['mf_ini'], j['mf_target'])
+        if j.get('ini_s') == 'blocked' and 'goal_s' not in j:
+            m['goal_s'] = 'blocked'
+        m.update({k: v for k, v in j.items() if k != 'mf_target'})
+        for k in ('mf_id', 'mf_ini'):
+            m.pop(k, None)
+        out.append(m)
+    return out
+
+
 def build(features, meta, host, out, eng=True):
     import os
     scored = [score(f, host, eng) for f in features]
@@ -143,14 +175,17 @@ def build(features, meta, host, out, eng=True):
             s['pm'] = fix[f['pm']]
     data = {'meta': meta, 'pms': pms, 'eng': eng, 'features': scored}
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets')
-    page = open(os.path.join(here, 'page.html')).read()
-    css = open(os.path.join(here, 'app.css')).read()
-    js = open(os.path.join(here, 'app.js')).read()
+    def read(name):
+        with open(os.path.join(here, name), encoding='utf-8') as fh:
+            return fh.read()
+    page, css, js = read('page.html'), read('app.css'), read('app.js')
     blob = json.dumps(data, separators=(',', ':')).replace('</', '<\\/')
     page = (page.replace('__TITLE__', html.escape(meta.get('title', 'Feature readiness')))
                 .replace('__CSS__', css).replace('__JS__', js).replace('__DATA__', blob))
-    open(out, 'w').write(page)
-    json.dump(data, open(os.path.join(os.path.dirname(os.path.abspath(out)), 'data.json'), 'w'), indent=1)
+    with open(out, 'w', encoding='utf-8') as fh:
+        fh.write(page)
+    with open(os.path.join(os.path.dirname(os.path.abspath(out)), 'data.json'), 'w', encoding='utf-8') as fh:
+        json.dump(data, fh, indent=1)
     return data
 
 
@@ -163,10 +198,14 @@ if __name__ == '__main__':
     ap.add_argument('--prefixes', required=True)
     ap.add_argument('--out', default='readiness.html')
     ap.add_argument('--no-eng', action='store_true', help='leave out the engineering review preview')
+    ap.add_argument('--prepared', help="prepare.py's mechanical.json, merged under judged.json")
     a = ap.parse_args()
     PREFIXES = set(p.strip() for p in a.prefixes.split(',') if p.strip())
     try:
-        d = build(json.load(open(a.features)), json.load(open(a.meta)), a.host.rstrip('/'), a.out, eng=not a.no_eng)
+        feats = json.load(open(a.features, encoding='utf-8'))
+        if a.prepared:
+            feats = merge(json.load(open(a.prepared, encoding='utf-8')), feats)
+        d = build(feats, json.load(open(a.meta, encoding='utf-8')), a.host.rstrip('/'), a.out, eng=not a.no_eng)
     except ValueError as e:
         raise SystemExit(f'judged.json: {e}')
     from collections import Counter

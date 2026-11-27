@@ -1,0 +1,7 @@
+{
+  "_about": "Phrases condense.py counts in each feature's condensed text and writes to hints.json. They are hints for Claude only and never set a score. When the PRD template changes, edit the phrases here. Matching ignores case.",
+  "acceptance_criteria": ["acceptance criteria", "acceptance criterion", "given ", " then ", "pass criteria", "fail criteria"],
+  "persona": ["persona", "administrator", "admin ", "operator", "engineer", "end user", "developer", "scheduler"],
+  "support_cases": ["support case", "salesforce", "case #", "/browse/wbl-", "sev1", "sev 1", "escalation"],
+  "customer_evidence": ["customer", "account", "blocked deal", "deal ", "prospect", "competitor"]
+}

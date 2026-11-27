@@ -7,19 +7,24 @@ This repo distributes one Claude skill, aha-feature-readiness, as a Claude Code 
 - `.claude-plugin/marketplace.json`: the marketplace manifest. Claude Code reads it on `claude plugin marketplace add cmhaas19/bmc-pm-tools`. It names the marketplace `bmc-pm-tools` and lists the one plugin.
 - `plugins/aha-feature-readiness/.claude-plugin/plugin.json`: the plugin manifest. Its `version` is the release version.
 - `plugins/aha-feature-readiness/skills/aha-feature-readiness/`: the skill. This folder is what goes in the zip.
-  - `SKILL.md`: the instructions Claude follows. It covers what to ask, what to fetch from Aha!, how to judge each check, the `judged.json` and `meta.json` fields, how to run `build.py`, and what to reply.
-  - `scripts/build.py`: scores each feature, turns Aha! references into typed links, and writes one self-contained `readiness.html` plus `data.json` beside it. `score()` documents the input fields in a comment.
+  - `SKILL.md`: the instructions Claude follows. It covers what to ask, what to fetch from Aha!, how the scripts and Claude split the checks, the judging rules, the `judged.json` and `meta.json` fields, and what to reply.
+  - `scripts/extract.py`: pulls the needed fields out of Aha! `read_records` results (saved files or JSON) into one compact file per record type. Fails with the record ID when an expected field is missing.
+  - `scripts/prepare.py`: applies the rule-based checks (open-goal rollup, master feature, Value, product area) and writes `mechanical.json`, plus a catalog of initiatives under open goals for judging initiative fit.
+  - `scripts/condense.py`: shortens each feature's PRD text without truncating. It strips only lines that appear in more than half the features, flags features that lose too much, and lists copied requirements.
+  - `scripts/build.py`: merges `mechanical.json` with Claude's `judged.json` (`--prepared`), scores each feature, turns Aha! references into typed links, and writes one self-contained `readiness.html` plus `data.json` beside it. `score()` documents the input fields in a comment.
   - `assets/page.html`, `assets/app.css`, `assets/app.js`: the page design. `build.py` inlines all three into the HTML. `app.js` also holds the "How scoring works" text shown on the page.
   - `references/engineering-prd-quality-guide.md`: the engineering team's PRD quality guide. The engineering review preview follows it.
+  - `references/condense-hints.json`: phrases `condense.py` counts as hints for Claude. Hints never set a score. Edit this file, not the script, when the PRD template changes.
 - `scripts/package.sh`: builds `dist/aha-feature-readiness.zip` from the skill folder.
-- `tests/`: unit tests for `build.py` and sample fixtures. See `tests/README.md`.
-- `dist/` and `tests/out/`: build output. Both are in `.gitignore`.
+- `tests/`: unit tests, made-up `DEMO` fixtures, and regression tests that run on a real-run fixture kept only on your machine. See `tests/README.md`.
+- `dist/`, `tests/out/`, and `tests/fixtures/real/`: build output and the local-only fixture. All are in `.gitignore`.
 
 ## Rules
 
-- **Change SKILL.md and scripts/build.py together.** They must agree on field names and scoring. The field list is in SKILL.md Step 4 and in the comment in `score()`. Scoring is stated in SKILL.md Step 4 and computed in `build.py`. The README scoring table and the "How scoring works" section in `assets/app.js` also state the weights, so a scoring change touches those too. Update the tests to match.
+- **Change SKILL.md and the scripts together.** They must agree on field names and scoring. The field list is in SKILL.md Step 4 and in the comment in `score()`. Scoring is stated in SKILL.md Step 4 and computed in `build.py`. The open-goal, master feature, Value, and product area rules are stated in SKILL.md Step 3 and applied in `prepare.py`. The README scoring table and the "How scoring works" section in `assets/app.js` also state the weights, so a scoring change touches those too. Update the tests to match.
+- **Speed changes never change scoring.** Make a run faster by moving rule-based work into scripts or cutting what Claude reads and writes, never by relaxing a check or having Claude read less of the PRD. The regression tests must pass. Never edit a test or fixture to make a change pass.
 - **Change assets/ only when asked.** It holds the page design.
-- **Never put customer data, real judged.json output, or API keys in the repo.** Fixtures use made-up feature IDs (prefix `DEMO`) and no real customer names.
+- **Never put customer data, real judged.json output, or API keys in the repo.** The repo is public. Committed fixtures use made-up feature IDs (prefix `DEMO`) and no real customer names. The real-run fixture stays in `tests/fixtures/real/`, which git ignores.
 - **Ask before committing, pushing, or creating a release.**
 
 ## Test a change
