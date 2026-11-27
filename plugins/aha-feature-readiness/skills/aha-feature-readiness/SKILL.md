@@ -1,6 +1,6 @@
 ---
 name: aha-feature-readiness
-description: Audit the features in an Aha! report for release readiness (initiative and open-goal rollup, master feature, Value, product area, PRD quality, engineering review preview) and publish the results as an interactive web page.
+description: Check every feature in an Aha! report for release readiness and publish the results as an interactive web page with a score and to-do list per feature (initiative and open-goal rollup, master feature, Value, product area, PRD quality, engineering review preview). Use this whenever someone shares an Aha! report link (aha.io/bookmarks/custom_pivots/...) and asks about feature readiness, release readiness, whether features are ready, or a readiness check, audit, or review. Load it before calling any Aha! tool, instead of answering from the Aha! connector alone.
 ---
 
 # Aha! feature readiness
