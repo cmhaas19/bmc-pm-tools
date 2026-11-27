@@ -1,0 +1,146 @@
+---
+name: aha-feature-readiness
+description: Audit the features in an Aha! report for release readiness (initiative and open-goal rollup, master feature, Value, product area, PRD quality, engineering review preview) and publish the results as an interactive web page.
+---
+
+# Aha! feature readiness
+
+Use this when someone gives an Aha! report link (bmc.aha.io/bookmarks/custom_pivots/...) and wants each feature checked for release readiness, or asks to run the feature readiness audit. It works for any team and any workspace. The output is a published web page with a summary, readiness by PM, filters, and one card per feature with a to-do list and an engineering review preview.
+
+## What you need
+
+- The BMC Aha! connector (tools named like `get_report_data` and `read_records`). If it is not connected, stop and ask the person to connect it.
+- Code execution, to parse Aha! output, run `scripts/build.py`, and write the page.
+- A way to publish an HTML page as an artifact. If there is none, deliver the HTML file instead.
+
+This skill's folder holds everything else: `scripts/build.py` does the score math and builds the page, and `assets/` holds the page's design (`page.html`, `app.css`, `app.js`). Do not rewrite or restyle them.
+
+## Ground rules
+
+- Read-only. Never change anything in Aha!. Every recommendation is text for the feature's PM to act on.
+- Never recommend clearing a feature's initiative, editing a master feature (epic), or linking a feature directly to a goal.
+- Nothing invented. Feedback names what is or is not in the PRD. Never guess an account, a number, or a quote. If a field is missing, say it is missing.
+- Every Aha! reference in text is a link and names its record type: "feature CTM-2289", "initiative CTM-S-12", "master feature CTM-E-190", "goal CONTM-G-10", "requirement CTM-2380-4". Paths: features `/features/`, initiatives `/initiatives/`, master features `/epics/`, goals `/strategic_imperatives/`, requirements `/requirements/`, all under the account's aha.io host. Jira keys link to the team's Jira site if the feature shows one.
+- Plain words, sentence case, no em-dashes or en-dashes, serial comma. Each feedback item is one or two sentences the PM can act on without asking what you meant. "Strengthen evidence" is not acceptable; "Name the accounts behind this ask (the PRD mentions 'several banks' but names none)" is.
+- Record when data was pulled, in the person's time zone, and put it on the page.
+
+## Step 1: Ask before starting
+
+Ask the person, in one message:
+1. Any features whose initiative is waiting on a decision outside the team (for example, an initiative or goal that is not set up yet). Those get the initiative check marked Waiting with the note they give, and it is left out of the score.
+2. A short label for the page header, such as "Control-M SaaS · April 2027 release". Default to the report's name.
+
+If they don't answer, go ahead with no Waiting items and the report name, and say so in the final reply.
+
+## Step 2: Fetch from Aha!
+
+1. Report ID: the first long number after `custom_pivots/` in the link. Call `get_report_data` with it. Collect every feature reference number in the rows (pattern like `ABC-123`, not `-S-`, `-E-`, `-G-`, or `-R-` records). Keep the report's name and URL.
+2. Features: `read_records` with `fields: "detailed"` in batches of about 10. Large results may be saved to a file; parse those with code instead of reading them whole. For each feature keep: name, description, requirements (name and description), workflow status, workflow kind (type), assignee (PM), `updated_at`, initiative reference, master feature reference, goals, custom field `Value`, custom object link `Product area`, and Jira links if present.
+3. Initiatives: read each distinct initiative (`detailed`) for its name, description, workflow status, and goals.
+4. Goals: read each distinct goal (`detailed`). The goal record lists its initiatives with their descriptions; use that list for initiative fit (Step 3).
+5. Master features: read each distinct master feature for its initiative.
+6. Product area names: resolve the `Product area` record IDs with `read_records` (record type `custom_table_record`). If that fails, show "Product area set" without the name.
+7. Note the time you finished fetching.
+
+## Step 3: Judge each feature
+
+### Open-goal rollup
+
+A feature rolls up to an open goal when its initiative links to at least one goal that is open. Do not use goal name prefixes; this works for any team.
+
+A goal is closed if any of these is true, and open otherwise:
+- Its status is Abandoned or Achieved. Every other status is open. The status is the goal's workflow status (`workflow_status.name` on the goal record), not the status of its success metric.
+- Its progress is 100.
+- Its time frame is Deprecated or a dated period that has ended (for example FY26 once FY27 has started).
+
+If the goal record shows no status at all, treat the status as open and list those goals in the final reply. An initiative whose workflow status category is done or will-not-do does not count, whatever its goal.
+
+- Pass: the initiative is open and links to an open goal.
+- Fail: no initiative, the initiative has no goal, or all its goals are closed. Action: name the open goal and an initiative under it that fits the feature, or say none fits and name the closest.
+- If the feature itself lists goals, add a to-do: "Clear the goal on the feature. Features link to initiatives, never to goals." This is not scored.
+
+### Initiative fit (25 points)
+
+Compare the feature (name, description, requirements, product area) with the initiatives under the open goals in the same workspace, using each initiative's outcome. Pass when the current initiative is the one whose outcome the feature serves and it rolls up to an open goal. Otherwise fail, with a one-sentence action naming the target initiative. A feature that serves two outcomes gets a split recommendation naming both. If the person marked the feature as waiting, the check is Waiting with their note.
+
+### Master feature (15 points)
+
+Pass if the feature has no master feature, or its master feature links to the same initiative. Otherwise fail with this action: remove master feature X, which links to initiative Y, and pick one under initiative Z if one exists, or leave it empty. If the initiative check is Waiting, still judge the master feature.
+
+### Value (10 points) and product area (10 points)
+
+Value passes if the `Value` field holds 1 to 5. Product area passes if at least one is linked. If the workspace has no such field at all, mark the check not applicable and leave it out of the score.
+
+### Feature type
+
+If a feature is typed Internal but the work is customer-facing (customers see, buy, or ask for it), flag it: to-do "Change the type to Feature" with a one-sentence reason, and score it as a Feature. Otherwise an Internal item is scored with the lighter PRD rules below.
+
+### PRD (40 points)
+
+Read the description and every requirement. Score 4 categories as 2 complete, 1 partial, or 0 missing, and write one specific action for anything below complete:
+- Problem: the customer or business problem, from the customer's side, not the solution restated.
+- Persona: who uses or buys it (admin, operator, migration engineer, and so on).
+- Evidence: named accounts, support cases, blocked deals, or a named competitive gap. A Customers field with names counts as partial unless the PRD ties them to the problem.
+- Scope and use cases: enough for engineering to size it. An out-of-scope list is not required.
+
+Business value, success metrics, and an out-of-scope list are not scored. For true Internal items (typed Internal and not flagged), score Problem and Scope only.
+
+### Engineering review preview (shown, never scored)
+
+Apply the engineering team's PRD quality guide:
+- Intake: 9 yes or no basics, in this order: problem, customer value, persona, success metrics, scope, numbered requirements, acceptance criteria, dependencies, risks.
+- Technical review readiness: score 8 dimensions from 0 (missing) to 4 (strong):
+  - D1 Scope and completeness: what is missing that would block implementation or testing, unstated assumptions, missing scenarios.
+  - D2 Risk: what existing workflows could break, worst realistic outcome, highest-risk dependency.
+  - D3 Testability: can each requirement be verified, are inputs, outputs, and limits stated.
+  - D4 Coverage: positive, negative, edge, and error cases, upgrade and compatibility paths.
+  - D5 Acceptance criteria: pass or fail criteria per requirement.
+  - D6 Release readiness: rollout, flags, migration, documentation, support handoff, rollback.
+  - D7 Regression and detection: what to retest, how failures in production are detected.
+  - D8 Automation readiness: can the tests be automated, are the hooks and data there.
+- The full guide is in `references/engineering-prd-quality-guide.md`; read it when a call is close.
+- Up to 3 blockers, each tagged with its dimension and specific to the feature. A requirement copied from another feature counts against D1, and the blocker names the feature it came from.
+
+## Step 4: Score and build the page
+
+Write `judged.json`: a list with one record per feature. Put all action and feedback text in plain text; the script escapes it and turns Aha! references into typed links. Fields:
+
+- `id`, `name`, `pm` (full name), `status`, `kind` (the Aha! type), `area` (product area name or empty)
+- `internal`: true only for items typed Internal that you did not flag; `mistyped`: the one-sentence reason for a flagged Internal item, else empty
+- `ini_id`, `ini_name`, `ini_s` ("pass", "fail", or "blocked"), `ini_note` (the action, or the person's note when blocked)
+- `goal_id`, `goal_name` (the open goal, or the closed one), `goal_s` ("pass", "fail", or "blocked" when the initiative is blocked), `goal_note` (the action when failing)
+- `mf_s` ("pass", "fail", or "na" when there is no master feature), `mf_note`
+- `value` (the 1 to 5 value as text, or null), `value_na` (true if the workspace has no Value field), `pa` (true if a product area is linked), `pa_na` (true if the workspace has no product area link)
+- `feature_goals`: true if the feature itself lists goals
+- `prd`: `{"Problem": 0-2, "Persona": 0-2, "Evidence": 0-2, "Scope": 0-2}`, and `fb`: the action text for each category below 2
+- `intake`: 9 true or false values in the Step 3 order; `d`: 8 values from 0 to 4; `blockers`: up to 3 `[dimension index 0-7, text]` pairs
+
+Write `meta.json`:
+
+```json
+{
+  "title": "<label> feature readiness",
+  "eyebrow": "<label>",
+  "report_url": "<the report link>",
+  "pulled": "Pulled from Aha! on <date> at <time and zone>.",
+  "source": "Source: Aha! report <report name>, with each feature's description, requirements, initiative, goal, master feature, Value, and product area."
+}
+```
+
+Run, from the working folder, with the reference prefixes of the records you fetched (for example CTM,CONTM):
+
+```
+python3 <this skill's folder>/scripts/build.py --features judged.json --meta meta.json --host https://bmc.aha.io --prefixes CTM,CONTM --out readiness.html
+```
+
+It prints the counts and writes `readiness.html` (one self-contained page) and `data.json`. Ready means the initiative fits and rolls up to an open goal, the PRD states the problem, a Value is entered, and a product area is linked. Waiting means the initiative is blocked and the rest is met. The score is points earned over points available: PRD 40, initiative and open goal 25, master feature 15, Value 10, product area 10, leaving out checks that are blocked or not applicable.
+
+## Step 5: Publish the page
+
+Publish `readiness.html` as an HTML artifact titled "<label> feature readiness", using the artifact tool this session has. Publish the file as it is; do not retype or edit it. If no artifact tool is available, send the person `readiness.html` as a file.
+
+To re-run the same report later, rebuild and republish to the same artifact.
+
+## Step 6: Reply
+
+Lead with the counts: how many are Ready, Not ready, and Waiting, and the average score. Then name, in one or two sentences each: features on closed goals or with no goal, mistyped Internal items, and anything you could not read. Say the page is private until they share it, and that sharing it publicly exposes customer names in the PRDs. Do not restate every feature; the page carries them.

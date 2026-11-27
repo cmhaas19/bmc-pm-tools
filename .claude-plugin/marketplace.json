@@ -1,0 +1,12 @@
+{
+  "name": "bmc-pm-tools",
+  "description": "Product management skills for the BMC DBA PM teams",
+  "owner": { "name": "Chris Haas" },
+  "plugins": [
+    {
+      "name": "aha-feature-readiness",
+      "source": "./plugins/aha-feature-readiness",
+      "description": "Audit the features in an Aha! report for release readiness and publish the results as a web page"
+    }
+  ]
+}
