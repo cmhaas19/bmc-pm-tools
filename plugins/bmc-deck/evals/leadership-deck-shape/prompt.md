@@ -1,5 +1,5 @@
 ---
-description: A leadership deck request that answers all three intake questions, with notes that contain open questions. Checks the skill builds without stopping to ask (a run that stops to ask produces no deck and fails), there is no questions slide, the deck opens with a promise and ends on the asks that keep it with no logo slide after, fits the slide budget, and comes with a contact sheet.
+description: A leadership deck request that answers all three intake questions, with notes that contain open questions. Checks the skill builds without stopping to ask (a run that stops to ask produces no deck and fails), there is no questions slide, the second slide states the answer rather than previewing the deck, the deck ends on the asks with no logo slide after, fits the slide budget, and comes with a contact sheet.
 tags: [intake, build, rules]
 runs: 2
 max_turns: 60

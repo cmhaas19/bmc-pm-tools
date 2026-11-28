@@ -143,7 +143,7 @@ Ask for a BMC deck, and give Claude the content: notes, a document, or an existi
 
 - **Who the deck is for:** your leadership or the ELT, engineering or product leaders, customers or the field, or an enablement session. This sets the deck's structure, and only a customer or field deck uses photos.
 - **How long:** under 10 slides, 10 to 20, or a time slot such as "30 minutes". Detail that does not fit goes in an appendix.
-- **What the audience should do afterward:** approve an ask, agree on a direction, or just be informed. This sets the second slide, which promises what the audience will be able to decide or know by the end, and the last slide, which keeps that promise.
+- **What the audience should do afterward:** approve an ask, agree on a direction, or just be informed. This sets the second slide, which states the deck's answer up front, and the last slide, which comes back to it with the asks or the takeaway.
 
 Each question has a default, so you can skip any of them. To skip the questions entirely, answer them in your request, for example: "Build a BMC deck for my leadership team, under 10 slides, to get the two headcount asks approved."
 

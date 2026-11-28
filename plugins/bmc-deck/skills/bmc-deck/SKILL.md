@@ -65,7 +65,7 @@ Ask every question left unanswered, all together in one message, before reading 
 
 1. **Who is the deck for?** Your leadership or the ELT · Engineering or product leaders · Customers or the field · An enablement or training session. Default: your leadership. This picks the deck arc below and the rules that go with it: only a customer or field deck uses photography, and a leadership deck leads with the answer and puts detail in an appendix.
 2. **How long?** Under 10 slides · 10 to 20 slides · Fit a time slot, such as "30 minutes", at about two minutes a slide. Default: what the content needs, at most 15 slides. Hold the main deck to that budget, counting the cover. Detail that does not fit goes in an appendix after the last content slide, and never into smaller type.
-3. **What should the room do afterward?** Approve an ask · Agree on a direction · Be informed. Default: approve an ask when the material contains one, otherwise be informed. This sets both ends of the deck: the promise on the slide after the cover, and the last slide, which keeps it. For an ask, the last slide is the asks, as Deck arcs describes. For a direction, it is the recommendation and what it commits the team to. For being informed, it is the one takeaway the audience should leave with. The deck never ends on next steps, on questions or on a logo.
+3. **What should the room do afterward?** Approve an ask · Agree on a direction · Be informed. Default: approve an ask when the material contains one, otherwise be informed. This sets both ends of the deck: the answer on the slide after the cover, and the last slide. For an ask, the last slide is the asks, as Deck arcs describes. For a direction, it is the recommendation and what it commits the team to. For being informed, it is the one takeaway the audience should leave with. The deck never ends on next steps, on questions or on a logo.
 
 Every slide makes one point, and the title states that point as a sentence rather than naming a topic. "Renewals hold at 94%" beats "Renewals."
 
@@ -73,11 +73,11 @@ Every slide makes one point, and the title states that point as a sentence rathe
 
 Three things hold a deck together. Settle them at the start of the outline, before any slide.
 
-- **One idea.** Name the single idea the deck exists to land, as a short phrase someone could repeat in a meeting without explaining it, such as "guided setup pays for itself." It is one idea, never two or three. If the material will not reduce to one, the request is two decks, so say so. Use the same phrase, word for word, on the promise slide, the last slide, and the slide where the argument turns. Do not paraphrase it.
-- **The promise.** The slide after the cover tells the audience what they will know or be able to decide by the end, in terms of the intake answer: "By the end, you can approve two hires that keep onboarding on pace," not "An update on onboarding." It states the one idea. It is a designed slide like any other, never an agenda.
-- **The promise kept.** The last slide answers the promise in its own words, so the audience hears the promise made and then kept. It is the slide that stays on screen while people respond, so it carries the asks, the recommendation or the takeaway, with the one idea in its title.
+- **One idea.** Name the single idea the deck exists to land, as a short phrase someone could repeat in a meeting without explaining it, in the form "[what changed] pays for itself" or "[the metric] moves with [the driver]". Write it from the user's material. It is one idea, never two or three. If the material will not reduce to one, the request is two decks, so say so. Use the same phrase, word for word, on the slide after the cover, the last slide, and the slide where the argument turns. Do not paraphrase it.
+- **The answer first.** The slide after the cover states the one idea as a claim, with the evidence that carries it, as the answer to what the room is there for. It never previews the deck: no "By the end, you'll see…", "Today we'll cover…", "In this deck…" or "What you'll learn". A topic title like "Where [the metric] comes from" over "By the end, you'll see why…" becomes the claim itself: "[The metric] grows when [the driver]."
+- **The same idea last.** The last slide returns to the one idea in the same words and carries the asks, the recommendation or the takeaway. It is the slide that stays on screen while people respond.
 
-Between the two ends, every slide moves the audience toward the promise. A slide that does not is cut or moved to the appendix.
+Between the two ends, every slide is evidence for the one idea. A slide that does not is cut or moved to the appendix.
 
 ## Designing each slide
 
@@ -159,6 +159,8 @@ Captured from the brand guide. This is what keeps a freely designed slide on bra
 
 ## Slide text
 
+Every word, name and number on a slide comes from the user's request or material. The quoted examples in this skill and its references show form only, so never reuse their wording, products or figures in a deck.
+
 Slide text follows the writing style in `<skill>/references/writing-style.md`. It is a default, not a brand rule. When the user gives their own writing rules, asks for a different tone, or shares a document whose voice the deck should match, theirs win. The brand rules in this file and in `references/brand.md`, for color, type, layout and graphics, do not change with the user's writing style.
 
 ## Deck defaults
@@ -168,7 +170,7 @@ Slide text follows the writing style in `<skill>/references/writing-style.md`. I
 - A switch of ground can mark a new section on its own, so a light run between dark ones can stand in for a divider. In a long deck, avoid more than four or five slides in a row on one ground, and avoid flipping on every slide.
 - The cover and the dividers stay dark.
 - Every deck opens with the `cover` pattern. It holds the title and the subtitle only.
-- No logo closing slide. A deck ends on its last content slide, the promise kept, because that is the slide on screen while people respond. A slide with only the BMC logo, "Thank you", or a list of contributors is the same mistake as a questions slide. Add the logo closing slide only when the user asks for one, as described in `references/layouts.md` under layout 5. An appendix, when there is one, follows the last content slide behind a divider.
+- No logo closing slide. A deck ends on its last content slide, because that is the slide on screen while people respond. A slide with only the BMC logo, "Thank you", or a list of contributors is the same mistake as a questions slide. Add the logo closing slide only when the user asks for one, as described in `references/layouts.md` under layout 5. An appendix, when there is one, follows the last content slide behind a divider.
 - The `cover` carries no "BMC Confidential" badge. When a deck has to carry the badge, open with layout 14 instead, which adds it automatically, and leave its presenter name and date placeholders unfilled so they are removed.
 - Status chips, such as "Product position", "Proposed" or "Illustrative", mark where a slide stands. Use `chip()`, one per slide at most.
 - Footers and slide numbers come from the layouts. Leave them alone.
@@ -177,7 +179,7 @@ Slide text follows the writing style in `<skill>/references/writing-style.md`. I
 
 ## Deck arcs
 
-Starting points for the order of a deck, not for its look. Every arc opens with the cover and the promise and ends on the promise kept, as The deck's spine describes. The arcs list what goes between. Each slide in these arcs still goes through the design pass. Add light slides wherever the content and the pacing call for them, and cut anything the meeting does not need.
+Starting points for the order of a deck, not for its look. Every arc opens with the cover and the answer and ends on the same idea, as The deck's spine describes. The arcs list what goes between. Each slide in these arcs still goes through the design pass. Add light slides wherever the content and the pacing call for them, and cut anything the meeting does not need.
 
 **Exec or QBR review.** Cover, where things landed and what is being asked for, the numbers that matter, a divider into results, a slide per program, risks and what is needed to clear them, the asks. Lead with the answer and the ask. Detail goes in the appendix after the asks.
 
@@ -185,7 +187,7 @@ End on the ask rather than on next steps. Name the number of asks in the title, 
 
 **Roadmap and strategy.** Cover, the problem worth solving, the numbers behind it, a divider into the plan, the investment themes, a slide per horizon or theme, what ships when, the investment ask.
 
-**Product or customer advisory session.** Cover, the promise, the platform position, where the product has come from, who it serves, a slide per capability, any integration flow, what ships when, what we want from the room.
+**Product or customer advisory session.** Cover, the answer, the platform position, where the product has come from, who it serves, a slide per capability, any integration flow, what ships when, what we want from the room.
 
 **Customer or field-facing.** Cover, the opening position, what the product does, how it fits together, a customer proof point, a quote, what we propose the customer does next, stated as the ask. Heavier on photography and full-bleed images than an internal deck.
 
@@ -213,12 +215,16 @@ Then look at it as a designer, against the reference sheet:
 - Card grids on more than a quarter of the slides, or a slide that would look the same with different content poured into it.
 - Anything that reads as an agenda: a numbered list of headings with nothing else to say about them.
 - A slide of questions, or a title phrased as a question, unless the user asked for one.
-- A deck that ends on a logo, "Thank you" or next steps instead of the promise kept, unless the user asked for a logo closing slide.
-- A promise slide that names a topic instead of what the audience will know or decide, or a last slide that does not answer it.
-- No single idea you can point to, or the idea phrased differently on the promise slide and the last slide.
+- A deck that ends on a logo, "Thank you" or next steps instead of the one idea and the asks or takeaway, unless the user asked for a logo closing slide.
+- A slide that previews the deck instead of stating its point: "By the end…", "Today we'll…", "You'll see…", or a topic title in the form "Where [the metric] comes from".
+- No single idea you can point to, or the idea phrased differently on the second slide and the last slide.
 - A photo in an internal deck.
 - Orange on more than one or two things on a slide, or covering a large area.
 - Two neighbouring slides with the same composition, a long run on one ground, or a deck that flips ground on every slide.
+- The same composition used twice anywhere in the deck, such as two rows of big numbers or two slides of identical rings, unless the repetition carries meaning.
+- A chart with a value axis, gridlines or tick labels. Charts label their values directly, as Visual vocabulary describes.
+- Three or more identical shapes in a row, such as rings or gauges, carrying numbers that one chart would compare better.
+- A slide that could merge with a neighbour: two slides about the same numbers, or a slide whose content is one small element, such as a short table or a single statement over decoration, that belongs on another slide. Merge them into one composition.
 - Empty bands where the content bunched at the top or bottom of the slide.
 
 ## Delivering

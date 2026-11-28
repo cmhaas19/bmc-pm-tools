@@ -5,7 +5,7 @@ Eval cases for `claude plugin eval`. Each case sends a prompt to Claude with the
 | Case | Builds a deck | Checks |
 |---|---|---|
 | `intake-asks-when-unclear` | No | A bare request gets the intake questions before anything is built. |
-| `leadership-deck-shape` | Yes | A request that answers the intake questions builds without asking. The deck has no questions slide, opens with a promise, ends on the asks that keep it with no logo slide after, stays under 10 slides, and comes with a contact sheet. No PDF or build script is left in the delivery folder. |
+| `leadership-deck-shape` | Yes | A request that answers the intake questions builds without asking. The deck has no questions slide, states its answer on the second slide without a "By the end" preview, ends on the asks with no logo slide after, stays under 10 slides, and comes with a contact sheet. No PDF or build script is left in the delivery folder. The design checks hold (no axis or gridline charts, no repeated compositions, no mergeable slides), and no wording is borrowed from the skill's examples. |
 | `writing-style-override` | Yes | A user's own writing rule (Title Case titles) replaces the default style, and the BMC look stays. |
 
 The prompts use made-up notes. Keep them free of customer names.

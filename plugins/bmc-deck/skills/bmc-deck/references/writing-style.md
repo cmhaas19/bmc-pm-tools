@@ -7,7 +7,7 @@ The default style for slide text. Slide text is prose the user will present, so 
 - Plain words: use not utilize, because not due to the fact that. Is, are, has - not serves as, represents, features.
 - State the ask, not the diagnosis. "We need two additional heads," not "the shortfall is two hires."
 - Identify roles by function, never by req number.
-- Proof is specific: what was done, with numbers and dates. "Shipped guided setup in March and completion rose from 41% to 63%," not "Significant progress on onboarding."
+- Proof is specific: what was done, with numbers and dates. "Shipped [the feature] in [month] and [the metric] rose from [x] to [y]," not "Significant progress on [the area]."
 - First person plural for commitments: "We'll size the ask."
 - Frame a conditional as a decision not yet made: "If we decide to move forward with the pilot."
 - No not-X-but-Y. No triads for rhythm. No closing line that restates the slide.
