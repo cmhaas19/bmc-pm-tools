@@ -55,7 +55,7 @@ Tenorite is often not installed where the render runs, so renders substitute a w
 2. **Outline.** Start with the deck's one idea, as described under The deck's spine. Then one line per slide: dark or light, the hero and the composition in your own words, and the title. Never a pattern name. Read it top to bottom as a designer would and fix runs on one ground, neighbours with the same composition and stretches of boxes. When the deck redesigns or extends existing material, put the outline in chat and start building in the same turn, so the user can redirect without waiting on an approval round. When the content is new and the direction is unclear, get the outline approved first.
 3. **Build.** Read `references/building.md`, `references/layouts.md` and `references/brand.md` first. Then write one script, `build.py`, that imports `bmc.py` and builds every slide in order. A rerun always starts clean from the shell.
 4. **Verify.** `bash render.sh build.py` builds, lints and writes `sheet.png`. Read it, then render the slides you want to inspect closely at a larger size with `bash render.sh build.py 4 9`. Fix, re-run, repeat until the checks in Verifying come back clean. Expect two or three rounds.
-5. **Deliver.** Save the deck and its final contact sheet where the user can open them. See Delivering.
+5. **Deliver.** Give the user the `.pptx` and show its final contact sheet, and nothing else. See Delivering.
 
 ### Intake questions
 
@@ -223,16 +223,18 @@ Then look at it as a designer, against the reference sheet:
 
 ## Delivering
 
-Save the deck under its name, such as `Q3 roadmap review.pptx`, and the contact sheet from the final render beside it as `Q3 roadmap review - slides.png`. Re-run `render.sh` after the last fix so the sheet matches the deck you deliver.
+The user gets one file: the deck, saved under its name, such as `Q3 roadmap review.pptx`. Never deliver the PDF, `build.py`, `deck.pptx`, the per-slide PNGs or anything else the build and render leave behind. They stay in your working folder.
 
-- In the Claude app, copy both to `/mnt/user-data/outputs/`, and show the contact sheet in the reply so the user sees the whole deck without opening PowerPoint.
-- In Claude Code, save both in the folder the user is working in, or the one they name, and give the path to each.
+Show the contact sheet from the final render with the deck, so the user sees the whole deck without opening PowerPoint. Re-run `render.sh` after the last fix so the sheet matches the deck, and name it after the deck, such as `Q3 roadmap review - slides.png`.
 
-Tell the user the file names in plain language, and invite them to name any slide by its number on the sheet to change it.
+- In the Claude app, copy exactly two files to `/mnt/user-data/outputs/`: the `.pptx` and the contact sheet. The contact sheet shows as a picture in the reply, and the `.pptx` is the one file to download.
+- In Claude Code, save the `.pptx` in the folder the user is working in, or the one they name, and the contact sheet beside it, and give the path to the deck.
+
+Tell the user the deck's file name in plain language, and invite them to name any slide by its number on the sheet to change it.
 
 If the deck is open in PowerPoint, say so, because the copy on disk is replaced while the version in memory is not, and saving from PowerPoint puts the old one back.
 
-For a revision, edit `build.py` and rebuild. When the build script is gone, because the session that made it ended, either rebuild from the delivered deck's content in a new script or edit the delivered file directly, whichever is less work. Keep `build.py` next to the deck until the user is done with it, and offer it to them so a later session can pick up the revision.
+For a revision, edit `build.py` in your working folder and rebuild. When the build script is gone, because the session that made it ended, rebuild from the delivered deck's content in a new script or edit the delivered file directly, whichever is less work. Deliver the PDF or the build script only when the user asks for it.
 
 ## Pattern library
 
