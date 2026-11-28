@@ -69,7 +69,7 @@ Customer story with challenge, solution and three results. `customer-story` is t
 `25` customer logo | `0` title (20pt) | `23` challenge (14pt) | `24` solution (14pt) | `21` customer quote (24pt) | `22` name and role (12pt) | `16` `18` `20` result numbers (60pt, ~5 chars each) | `13` `17` `19` result labels (14pt) | `26` disclaimer | `3` footer
 
 ## 5 - Logo_Only
-Closing slide. The layout is empty despite the name, so it gives a plain Midnight slide and nothing else. Add the logo:
+A logo closing slide, only when the user asks for one, since a deck ends on its last content slide by default. The layout is empty despite the name, so it gives a plain Midnight slide and nothing else. Add the logo:
 
 ```python
 closing = add(5)

@@ -25,9 +25,7 @@ q = R(s, 1.5, 1.95, 3.0, 1.95, fill=WHITE, line=ORANGE, lw=2.5)
 label(q, [[("Ranks first", {"bold": True, "size": 22, "color": ORANGE})],
           [("High value, low effort", {"size": 13, "color": MEDBLUE})]], after=3)
 
-closing = add(5)
-pic = closing.shapes.add_picture(LOGO, I(0), I(0), width=I(2.6))
-pic.left = int((SW - pic.width) / 2); pic.top = int((SH - pic.height) / 2)
+# the deck ends on its last content slide, so no logo closing slide unless asked
 
 save(OUT)
 ```
@@ -65,7 +63,7 @@ Shapes and text, in inches:
 - `photo()`, `back()`, `lift()` - images and lifted parts, for the rare deck that needs them.
 - Pattern fields: `find()`, `findall()`, `retext()`, `setruns()`, `trim()`, `statfields()`, `cover_title()`, `fit()`, `force()`.
 
-Colors: `MIDNIGHT`, `WHITE`, `ORANGE`, `CLOUD`, `SKY`, `TINT` (body text on dark), `MUTED`, `MEDBLUE`, `LILAC`, `PLUM`, `ELECTRIC`, `TRACK`, `PALE`, `CARD`. Slide size `SW`, `SH`, and `LOGO` for the closing slide.
+Colors: `MIDNIGHT`, `WHITE`, `ORANGE`, `CLOUD`, `SKY`, `TINT` (body text on dark), `MUTED`, `MEDBLUE`, `LILAC`, `PLUM`, `ELECTRIC`, `TRACK`, `PALE`, `CARD`. Slide size `SW`, `SH`, and `LOGO` for a logo closing slide when the user asks for one.
 
 Notes that save rework:
 

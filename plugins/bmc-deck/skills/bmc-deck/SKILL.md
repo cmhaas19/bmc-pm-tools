@@ -9,7 +9,7 @@ The baseline for every deck is `BMC_CorporateOverviewDeck_2026`. Its master, lay
 
 ## The bar
 
-`<skill>/assets/examples/eng_leaders_v2.png` is the contact sheet of a 21-slide internal deck that sets the level of design and professionalism every deck should reach. `<skill>/assets/examples/eng_leaders_v2_build.py` is the script that built it. Look at the contact sheet before designing any deck, and hold every slide to it: a strong hero on every slide, large confident type, glows, gradients, rings, arcs and thin line work on Midnight, crisp diagrams on Cloud and White, orange used only for the point, and no two neighbouring slides built the same way. When a slide in a new deck has the same shape of content as one in the reference, read how the reference built it and reuse the approach.
+`<skill>/assets/examples/eng_leaders_v2.png` is the contact sheet of a 21-slide internal deck that sets the level of design and professionalism every deck should reach. `<skill>/assets/examples/eng_leaders_v2_build.py` is the script that built it. Look at the contact sheet before designing any deck, and hold every slide to it: a strong hero on every slide, large confident type, glows, gradients, rings, arcs and thin line work on Midnight, crisp diagrams on Cloud and White, orange used only for the point, and no two neighbouring slides built the same way. When a slide in a new deck has the same shape of content as one in the reference, read how the reference built it and reuse the approach. Follow its design, not its ending: it closes on a logo slide, which is no longer the default. See The deck's spine.
 
 Most decks this skill builds are for an internal audience: managers, the ELT, engineering leaders, product leaders. Unless the user says the deck is for customers or the field, three rules follow:
 
@@ -29,7 +29,7 @@ Everything the skill needs ships in this skill's own folder, called `<skill>` be
 - `<skill>/scripts/bmc.py` - every build helper, as one module. Build scripts import it and hold nothing but slides.
 - `<skill>/scripts/render.sh` - builds a deck and renders a contact sheet in one command.
 - `<skill>/assets/examples/` - the reference deck's contact sheet and build script. See The bar.
-- `<skill>/assets/logos/` - the BMC logo in standard, reversed and all-midnight versions, as png and svg. The closing slide uses `BMC Logo_reversed.png`, which `bmc.py` exposes as `LOGO`.
+- `<skill>/assets/logos/` - the BMC logo in standard, reversed and all-midnight versions, as png and svg. `bmc.py` exposes the reversed one as `LOGO`, for a logo closing slide when the user asks for one.
 - `<skill>/assets/BMC_Layout_Probe.pptx` - one slide per layout with placeholder indices labeled.
 - `<skill>/references/building.md` - how a build script is written, every helper in `bmc.py`, and where titles and content sit. Read it before writing `build.py`.
 - `<skill>/references/layouts.md` - the layout catalog: which layout to use, its placeholders and their limits. Read it before writing `build.py`.
@@ -52,7 +52,7 @@ Tenorite is often not installed where the render runs, so renders substitute a w
 ## Workflow
 
 1. **Gather.** Find `<skill>` and read the source material, then ask the intake questions below.
-2. **Outline.** One line per slide: dark or light, the hero and the composition in your own words, and the title. Never a pattern name. Read it top to bottom as a designer would and fix runs on one ground, neighbours with the same composition and stretches of boxes. When the deck redesigns or extends existing material, put the outline in chat and start building in the same turn, so the user can redirect without waiting on an approval round. When the content is new and the direction is unclear, get the outline approved first.
+2. **Outline.** Start with the deck's one idea, as described under The deck's spine. Then one line per slide: dark or light, the hero and the composition in your own words, and the title. Never a pattern name. Read it top to bottom as a designer would and fix runs on one ground, neighbours with the same composition and stretches of boxes. When the deck redesigns or extends existing material, put the outline in chat and start building in the same turn, so the user can redirect without waiting on an approval round. When the content is new and the direction is unclear, get the outline approved first.
 3. **Build.** Read `references/building.md`, `references/layouts.md` and `references/brand.md` first. Then write one script, `build.py`, that imports `bmc.py` and builds every slide in order. A rerun always starts clean from the shell.
 4. **Verify.** `bash render.sh build.py` builds, lints and writes `sheet.png`. Read it, then render the slides you want to inspect closely at a larger size with `bash render.sh build.py 4 9`. Fix, re-run, repeat until the checks in Verifying come back clean. Expect two or three rounds.
 5. **Deliver.** Save the deck and its final contact sheet where the user can open them. See Delivering.
@@ -64,10 +64,20 @@ Before outlining, settle three things. A question is answered only when the user
 Ask every question left unanswered, all together in one message, before reading the references or writing an outline. Use a multiple-choice question tool when you have one, and otherwise ask in your reply and end your turn there. Give each question its default so the user can skip it. Use a default only when the user skips that question or tells you to go ahead, and then say which defaults you used when you share the outline. When the request answers all three, do not ask anything and go straight on.
 
 1. **Who is the deck for?** Your leadership or the ELT · Engineering or product leaders · Customers or the field · An enablement or training session. Default: your leadership. This picks the deck arc below and the rules that go with it: only a customer or field deck uses photography, and a leadership deck leads with the answer and puts detail in an appendix.
-2. **How long?** Under 10 slides · 10 to 20 slides · Fit a time slot, such as "30 minutes", at about two minutes a slide. Default: what the content needs, at most 15 slides. Hold the main deck to that budget, counting the cover and the closing slide. Detail that does not fit goes in an appendix after the closing slide, and never into smaller type.
-3. **What should the room do afterward?** Approve an ask · Agree on a direction · Be informed. Default: approve an ask when the material contains one, otherwise be informed. This sets the last content slide before the closing slide. For an ask, it is the asks, as Deck arcs describes. For a direction, it is the recommendation and what it commits the team to. For being informed, it is the one takeaway the audience should leave with. The deck never ends on next steps or on questions.
+2. **How long?** Under 10 slides · 10 to 20 slides · Fit a time slot, such as "30 minutes", at about two minutes a slide. Default: what the content needs, at most 15 slides. Hold the main deck to that budget, counting the cover. Detail that does not fit goes in an appendix after the last content slide, and never into smaller type.
+3. **What should the room do afterward?** Approve an ask · Agree on a direction · Be informed. Default: approve an ask when the material contains one, otherwise be informed. This sets both ends of the deck: the promise on the slide after the cover, and the last slide, which keeps it. For an ask, the last slide is the asks, as Deck arcs describes. For a direction, it is the recommendation and what it commits the team to. For being informed, it is the one takeaway the audience should leave with. The deck never ends on next steps, on questions or on a logo.
 
 Every slide makes one point, and the title states that point as a sentence rather than naming a topic. "Renewals hold at 94%" beats "Renewals."
+
+## The deck's spine
+
+Three things hold a deck together. Settle them at the start of the outline, before any slide.
+
+- **One idea.** Name the single idea the deck exists to land, as a short phrase someone could repeat in a meeting without explaining it, such as "guided setup pays for itself." It is one idea, never two or three. If the material will not reduce to one, the request is two decks, so say so. Use the same phrase, word for word, on the promise slide, the last slide, and the slide where the argument turns. Do not paraphrase it.
+- **The promise.** The slide after the cover tells the audience what they will know or be able to decide by the end, in terms of the intake answer: "By the end, you can approve two hires that keep onboarding on pace," not "An update on onboarding." It states the one idea. It is a designed slide like any other, never an agenda.
+- **The promise kept.** The last slide answers the promise in its own words, so the audience hears the promise made and then kept. It is the slide that stays on screen while people respond, so it carries the asks, the recommendation or the takeaway, with the one idea in its title.
+
+Between the two ends, every slide moves the audience toward the promise. A slide that does not is cut or moved to the appendix.
 
 ## Designing each slide
 
@@ -156,8 +166,9 @@ Slide text follows the writing style in `<skill>/references/writing-style.md`. I
 - Dark and light together. Midnight `#052140` and the light grounds (White, Cloud, Sky) are both part of the house look, and moving between them changes the feel of the deck, which matters most in a long one. Choose the ground slide by slide, for what the content needs and for how the deck flows. There is no default ratio.
 - Light suits dense tables and charts, anything read closely, a screenshot of a light UI, a working-session slide and a change of pace after a run of dark slides. Dark suits statements, big figures, glows, gradients, diagrams and every pattern.
 - A switch of ground can mark a new section on its own, so a light run between dark ones can stand in for a divider. In a long deck, avoid more than four or five slides in a row on one ground, and avoid flipping on every slide.
-- The cover, the dividers and the closing slide stay dark.
+- The cover and the dividers stay dark.
 - Every deck opens with the `cover` pattern. It holds the title and the subtitle only.
+- No logo closing slide. A deck ends on its last content slide, the promise kept, because that is the slide on screen while people respond. A slide with only the BMC logo, "Thank you", or a list of contributors is the same mistake as a questions slide. Add the logo closing slide only when the user asks for one, as described in `references/layouts.md` under layout 5. An appendix, when there is one, follows the last content slide behind a divider.
 - The `cover` carries no "BMC Confidential" badge. When a deck has to carry the badge, open with layout 14 instead, which adds it automatically, and leave its presenter name and date placeholders unfilled so they are removed.
 - Status chips, such as "Product position", "Proposed" or "Illustrative", mark where a slide stands. Use `chip()`, one per slide at most.
 - Footers and slide numbers come from the layouts. Leave them alone.
@@ -166,21 +177,21 @@ Slide text follows the writing style in `<skill>/references/writing-style.md`. I
 
 ## Deck arcs
 
-Starting points for the order of a deck, not for its look. Each slide in these arcs still goes through the design pass. Add light slides wherever the content and the pacing call for them, and cut anything the meeting does not need.
+Starting points for the order of a deck, not for its look. Every arc opens with the cover and the promise and ends on the promise kept, as The deck's spine describes. The arcs list what goes between. Each slide in these arcs still goes through the design pass. Add light slides wherever the content and the pacing call for them, and cut anything the meeting does not need.
 
-**Exec or QBR review.** Cover, where things landed and what is being asked for, the numbers that matter, a divider into results, a slide per program, risks and what is needed to clear them, closing. Lead with the answer and the ask. Detail goes in the appendix after the closing slide.
+**Exec or QBR review.** Cover, where things landed and what is being asked for, the numbers that matter, a divider into results, a slide per program, risks and what is needed to clear them, the asks. Lead with the answer and the ask. Detail goes in the appendix after the asks.
 
 End on the ask rather than on next steps. Name the number of asks in the title, give each one a heading in first person plural and a sentence saying what it means in practice, and leave the internal to-do list out or put it in the appendix. Two asks on one slide is better than an awareness slide followed by a four-row next-steps slide.
 
-**Roadmap and strategy.** Cover, the problem worth solving, the numbers behind it, a divider into the plan, the investment themes, a slide per horizon or theme, what ships when, the investment ask, closing.
+**Roadmap and strategy.** Cover, the problem worth solving, the numbers behind it, a divider into the plan, the investment themes, a slide per horizon or theme, what ships when, the investment ask.
 
-**Product or customer advisory session.** Cover, the agenda, the platform position, where the product has come from, who it serves, a slide per capability, any integration flow, what ships when, closing.
+**Product or customer advisory session.** Cover, the promise, the platform position, where the product has come from, who it serves, a slide per capability, any integration flow, what ships when, what we want from the room.
 
-**Customer or field-facing.** Cover, the opening position, what the product does, how it fits together, a customer proof point, a quote, next steps, closing. Heavier on photography and full-bleed images than an internal deck.
+**Customer or field-facing.** Cover, the opening position, what the product does, how it fits together, a customer proof point, a quote, what we propose the customer does next, stated as the ask. Heavier on photography and full-bleed images than an internal deck.
 
-**Internal enablement.** Cover, what the audience will be able to do afterward, a divider per module, anything dense enough to need reading on light slides, closing.
+**Internal enablement.** Cover, what the audience will be able to do afterward, a divider per module, anything dense enough to need reading on light slides, what the audience can now do.
 
-**A business case or a working session.** Cover, the shape of the thing as an org or flow diagram, the numbers, who carries what today, a quote if the evidence is somebody else's words, today against the proposal, the scope, the in-and-out-of-scope boundary, the asks, closing.
+**A business case or a working session.** Cover, the shape of the thing as an org or flow diagram, the numbers, who carries what today, a quote if the evidence is somebody else's words, today against the proposal, the scope, the in-and-out-of-scope boundary, the asks.
 
 ## Verifying
 
@@ -202,6 +213,9 @@ Then look at it as a designer, against the reference sheet:
 - Card grids on more than a quarter of the slides, or a slide that would look the same with different content poured into it.
 - Anything that reads as an agenda: a numbered list of headings with nothing else to say about them.
 - A slide of questions, or a title phrased as a question, unless the user asked for one.
+- A deck that ends on a logo, "Thank you" or next steps instead of the promise kept, unless the user asked for a logo closing slide.
+- A promise slide that names a topic instead of what the audience will know or decide, or a last slide that does not answer it.
+- No single idea you can point to, or the idea phrased differently on the promise slide and the last slide.
 - A photo in an internal deck.
 - Orange on more than one or two things on a slide, or covering a large area.
 - Two neighbouring slides with the same composition, a long run on one ground, or a deck that flips ground on every slide.
