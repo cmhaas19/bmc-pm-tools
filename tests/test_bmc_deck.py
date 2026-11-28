@@ -189,5 +189,33 @@ class Motion(unittest.TestCase):
             self.assertIn("titles do not animate", r.stderr)
 
 
+@unittest.skipUnless(HAVE_PPTX, "python-pptx not installed")
+class TitleFit(unittest.TestCase):
+    """save() stops on a title that would wrap on layouts 9 and 19."""
+
+    def run_titles(self, code):
+        with tempfile.TemporaryDirectory() as d:
+            return run_build(code + "save('deck.pptx')\n", d)
+
+    def test_long_dark_title_stops(self):
+        r = self.run_titles("dark('RELEASE 27.04', [[('Migration carries ', None), ('11 of the 30', ORANGE), (' April features', None)]])\n")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("slide 1 title runs to two lines", r.stderr)
+
+    def test_long_light_title_stops(self):
+        r = self.run_titles("light('Migration carries 11 of the 30 April features')\n")
+        self.assertIn("runs to two lines", r.stderr)
+
+    def test_smaller_size_or_shorter_title_passes(self):
+        r = self.run_titles("dark('E', 'Migration carries 11 of the 30 April features', size=36)\n"
+                            "dark('E', 'Migration carries 11 of 30 features')\n")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_top_title_is_not_measured(self):
+        r = self.run_titles("s = dark('E', 'A statement long enough to run onto a second line on purpose')\n"
+                            "top_title(s, I(0.7), I(2.5), I(8), I(2))\n")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

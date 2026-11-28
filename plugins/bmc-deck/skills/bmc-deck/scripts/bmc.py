@@ -112,6 +112,7 @@ def use(name):
     """Claim a pattern slide that ships in the shell."""
     slide = prs.slides[PATTERNS[name]["idx"]]
     DECK.append(slide)
+    FREE_TITLES.add(slide.part)      # a pattern keeps its own title box
     return slide
 
 def prune_anim(slide):
@@ -159,6 +160,53 @@ def prune_anim(slide):
     if not list(timing.iter(qn("p:spTgt"))):
         el.remove(timing)
     return removed
+
+
+# ---------------------------------------------------------------- title fit
+# Layout 9 anchors its title to the bottom of a one-line box, so a second line
+# grows upward over the eyebrow and any chip. Layout 19 grows it downward over
+# the standfirst. Renders use a wider font than Tenorite and do not show this
+# reliably, so save() measures every title on those layouts instead.
+FREE_TITLES = set()          # pattern slides and titles top_title() placed on purpose
+TITLE_SCALE = 1.09
+
+def _em(ch):
+    """Rough advance width of one character in a bold sans, in ems."""
+    if ch == " ": return 0.25
+    if ch in "il.,:;'|!": return 0.28
+    if ch in "mwMW%": return 0.85
+    if ch.isupper(): return 0.66
+    if ch.isdigit(): return 0.56
+    return 0.52
+
+def title_width(text, size=40):
+    """Estimated width in inches of a one-line title at size points. Scaled so
+    a measured 40pt title (36 characters, 9.55in) comes out 5% wider than it
+    is, which leaves a margin for the font and for heavier words."""
+    return sum(_em(c) for c in text) * size / 72.0 * TITLE_SCALE
+
+def _title_problems(slides):
+    one_line = {LAYOUTS[9].name, LAYOUTS[19].name}
+    bad = []
+    for n, s in enumerate(slides, 1):
+        if s.slide_layout.name not in one_line or s.part in FREE_TITLES:
+            continue
+        try:
+            ph = s.placeholders[0]
+        except KeyError:
+            continue
+        txt = ph.text_frame.text
+        if not txt.strip() or "\n" in txt or "\x0b" in txt:
+            continue
+        sizes = [r.font.size.pt for p in ph.text_frame.paragraphs for r in p.runs if r.font.size]
+        size = max(sizes) if sizes else 40
+        room = ph.width / 914400 - 0.2
+        need = title_width(txt, size)
+        if need > room:
+            keep = int(len(txt) * room / need)
+            bad.append('slide %d title runs to two lines at %gpt: "%s" (%d characters, room for about %d). '
+                       "Shorten it, or pass size=36 (never below 34)." % (n, size, txt, len(txt), keep))
+    return bad
 
 
 # ---------------------------------------------------------------- motion
@@ -306,6 +354,9 @@ def save(path=OUT, motion=True, more_motion=False):
     els = list(lst)
     pmap = {el: prs.part.rels[el.get(RID)].target_part for el in els}
     keep = [s.part for s in DECK]
+    long_titles = _title_problems(DECK)
+    if long_titles:
+        raise SystemExit("\n".join(long_titles))
     for s in DECK:
         prune_anim(s)
     _apply_motion(DECK, motion)
@@ -894,6 +945,9 @@ def arrowhead(conn):
     return conn
 
 def top_title(slide, l, t, w, h):
+    """Move the title and anchor it to the top, so extra lines grow downward.
+    Its title may run to more than one line, so save() does not measure it."""
+    FREE_TITLES.add(slide.part)
     ph = place(slide, 0, l=l, t=t, w=w, h=h)
     ph.text_frame.vertical_anchor = MSO_ANCHOR.TOP; ph.text_frame.word_wrap = True
     return ph

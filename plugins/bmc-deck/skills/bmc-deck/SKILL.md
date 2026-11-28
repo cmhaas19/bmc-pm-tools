@@ -213,7 +213,7 @@ End on the ask rather than on next steps. Name the number of asks in the title, 
 
 Check every slide for:
 
-- A title wrapping to a second line, or crowding the eyebrow or a chip.
+- A title wrapping to a second line, or crowding the eyebrow or a chip. `save()` stops on a title too long for a `dark()` or `light()` slide. Check pattern and `top_title()` titles by eye, because the render's wider font can hide or invent a wrap.
 - Text running past its box, overlapping a neighbour, or clipped at the slide edge.
 - Text inside a circle or pill breaking mid-word or sitting off centre, which means it was laid on top instead of written in with `label()`.
 - Prompt text like "Click to edit" that survived.
