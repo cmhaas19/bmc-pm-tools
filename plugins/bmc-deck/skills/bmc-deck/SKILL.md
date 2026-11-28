@@ -157,6 +157,18 @@ Captured from the brand guide. This is what keeps a freely designed slide on bra
 - **Icons.** Line icons, one color, small and supporting a label. Never the hero.
 - **Imagery.** Internal decks use none. A customer or field-facing deck can use the overview deck's photography full bleed or half bleed, never as small framed thumbnails.
 
+## Motion
+
+Motion is quiet and rare, and every piece of it has a job: reveal points in the order the presenter makes them, show one thing changing, or bring the eye to the point. Nothing moves for decoration. `bmc.py` holds the motion helpers, documented in `references/building.md`.
+
+- **Every slide fades in.** `save()` gives every slide the same short Fade, and replaces any other transition a pattern brought with it. Never use another transition style.
+- **Builds, on at most 3 slides.** `build()` reveals parts of a slide one click at a time, at most 4 clicks per slide. Use it only where the presenter walks through a sequence: steps in a process, milestones on a timeline, items in a ranked list, or the asks. Each click reveals the next part of the visual and its label together. Titles, subheads and paragraphs never animate, and nothing exits, spins, bounces or flies in.
+- **Morph, on at most 2 slides.** `morph()` moves matching shapes from the slide before to this one, so a change is seen rather than described: plan then forecast, today then proposed, the whole diagram then the part that matters. Build the two slides as a pair with the same layout, and give each shape that changes the same `pair()` key on both.
+- **The deck reads with motion off.** A build only reveals, so each slide's final state is complete, and the printed deck and the contact sheet show every slide whole. Never hide anything behind a click that the slide needs.
+- **No motion when it will not be presented.** When the user says the deck is a pre-read, a handout or only for printing, call `save(path, motion=False)`.
+
+`save()` stops the build when motion goes over the budget. Pass `more_motion=True` only when the user asked for more.
+
 ## Slide text
 
 Every word, name and number on a slide comes from the user's request or material. The quoted examples in this skill and its references show form only, so never reuse their wording, products or figures in a deck.
@@ -226,6 +238,7 @@ Then look at it as a designer, against the reference sheet:
 - Three or more identical shapes in a row, such as rings or gauges, carrying numbers that one chart would compare better.
 - A slide that could merge with a neighbour: two slides about the same numbers, or a slide whose content is one small element, such as a short table or a single statement over decoration, that belongs on another slide. Merge them into one composition.
 - Empty bands where the content bunched at the top or bottom of the slide.
+- Motion without a job: a build on a slide that is not a sequence, a build whose clicks do not follow the order the presenter speaks, or a Morph between slides that do not show the same thing changing.
 
 ## Delivering
 

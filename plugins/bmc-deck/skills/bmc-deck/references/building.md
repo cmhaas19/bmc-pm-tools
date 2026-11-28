@@ -63,6 +63,30 @@ Shapes and text, in inches:
 - `photo()`, `back()`, `lift()` - images and lifted parts, for the rare deck that needs them.
 - Pattern fields: `find()`, `findall()`, `retext()`, `setruns()`, `trim()`, `statfields()`, `cover_title()`, `fit()`, `force()`.
 
+Motion, following the Motion section of SKILL.md:
+- `build(s, steps, effect="fade")` - reveal parts of a slide one click at a time. `steps` is a list whose items are a shape or a list of shapes that appear together on one click, such as a circle and its label. `effect="wipe"` wipes in from the left, for bars and timelines. Shapes left out of `steps` are on the slide from the start. Call it after the slide is fully built. At most 4 clicks, on at most 3 slides.
+- `pair(shape, key)` - name a shape so Morph matches it with the shape of the same key on the other slide of the pair. Returns the shape, so `bar = pair(R(s, ...), "expansion")` works.
+- `morph(s)` - Morph into this slide from the one before. Paired shapes move, resize and change color between the two slides, and the rest fade. At most 2 per deck.
+- `transition(s, kind)` - set one slide's transition by hand. Rarely needed, because `save()` gives every slide the Fade.
+- `save(path, motion=False)` writes the deck with no transitions or animations, for a pre-read or a printout. `save(path, more_motion=True)` lifts the budget, only when the user asked for more.
+
+A Morph pair, plan then forecast:
+
+```python
+a = light("Expansion plan", bg=CLOUD)
+pair(R(a, 1.0, 3.5, 4.0, 0.8, fill=MEDBLUE), "expansion")
+b = light("Expansion is forecast at half its plan", bg=CLOUD)
+pair(R(b, 1.0, 3.5, 2.0, 0.8, fill=ORANGE), "expansion")
+morph(b)
+```
+
+A process revealed one step per click, each circle with its label inside it:
+
+```python
+steps = [label(dot(s, 2.2 + i * 4.2, 4.3, 1.6, fill=MIDNIGHT, line=LILAC), name) for i, name in enumerate(names)]
+build(s, steps)
+```
+
 Colors: `MIDNIGHT`, `WHITE`, `ORANGE`, `CLOUD`, `SKY`, `TINT` (body text on dark), `MUTED`, `MEDBLUE`, `LILAC`, `PLUM`, `ELECTRIC`, `TRACK`, `PALE`, `CARD`. Slide size `SW`, `SH`, and `LOGO` for a logo closing slide when the user asks for one.
 
 Notes that save rework:
@@ -71,7 +95,7 @@ Notes that save rework:
 - Build a schedule from dates, not hand-placed inches: a function that maps a date or a week to x, as the reference does on slides 8, 15, 16 and 20, keeps every bar, tick and milestone aligned and makes a date change a one-line edit.
 - When labels crowd, alternate them above and below the line and narrow the crowded side.
 - `ph.insert_picture(path)` only works on a PICTURE placeholder.
-- A pattern you claim with `use()` keeps its own animations. `save()` prunes any step that lost its shape when you deleted or trimmed one.
+- A pattern you claim with `use()` loses the animations it came with when you save, unless you call `build()` on it. Its transition becomes the deck's Fade.
 - To fix a slide, edit `build.py` and re-run. Never patch the saved pptx by hand, because the next build overwrites it.
 
 ## Titles and placement

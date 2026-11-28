@@ -112,5 +112,82 @@ class Build(unittest.TestCase):
             self.assertEqual(len(Presentation(os.path.join(d, "deck.pptx")).slides), len(pats) + 3)
 
 
+MOTION_DECK = """
+cover = use("cover")
+s = dark("PROCESS", "Three steps")
+build(s, [dot(s, 2 + i * 4, 4.3, 1.5, fill=MIDNIGHT) for i in range(3)])
+a = light("Plan", bg=CLOUD)
+pair(R(a, 1, 3.5, 4, 0.8, fill=MEDBLUE), "bar")
+b = light("Forecast", bg=CLOUD)
+pair(R(b, 1, 3.5, 9, 0.8, fill=ORANGE), "bar")
+morph(b)
+p = use("timeline-4")
+save("deck.pptx"%s)
+"""
+
+
+def slide_xml(path):
+    from pptx import Presentation
+    prs = Presentation(path)
+    return [s._element for s in prs.slides]
+
+
+@unittest.skipUnless(HAVE_PPTX, "python-pptx not installed")
+class Motion(unittest.TestCase):
+
+    def build_deck(self, code, d):
+        r = run_build(code, d)
+        return r, os.path.join(d, "deck.pptx")
+
+    def test_fade_builds_and_morph(self):
+        from lxml import etree
+        with tempfile.TemporaryDirectory() as d:
+            r, path = self.build_deck(MOTION_DECK % "", d)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("1 build slides, 1 morphs", r.stdout)
+            xml = [etree.tostring(e).decode() for e in slide_xml(path)]
+            self.assertEqual(len(xml), 5)
+            for i, x in enumerate(xml):
+                if i == 3:
+                    self.assertIn("p159:morph", x)
+                else:
+                    self.assertIn("<p:fade/>", x)
+                self.assertEqual(x.count("<p:transition"), 2)       # Choice and Fallback, nothing else
+            self.assertEqual(xml[1].count('nodeType="clickEffect"'), 3)
+            self.assertNotIn("<p:timing", xml[4])                   # the pattern's own animation is gone
+            self.assertEqual(xml[2].count('name="!!bar"'), 1)
+            self.assertEqual(xml[3].count('name="!!bar"'), 1)
+
+    def test_motion_off(self):
+        from lxml import etree
+        with tempfile.TemporaryDirectory() as d:
+            r, path = self.build_deck(MOTION_DECK % ", motion=False", d)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            for e in slide_xml(path):
+                x = etree.tostring(e).decode()
+                self.assertNotIn("<p:transition", x)
+                self.assertNotIn("<p:timing", x)
+
+    def test_budget(self):
+        code = "".join("s = dark('E', 'Slide %d')\nbuild(s, [dot(s, 2, 4, 1)])\n" % i for i in range(4))
+        with tempfile.TemporaryDirectory() as d:
+            r, _ = self.build_deck(code + "save('deck.pptx')\n", d)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("motion over budget", r.stderr)
+            r, _ = self.build_deck(code + "save('deck.pptx', more_motion=True)\n", d)
+            self.assertEqual(r.returncode, 0, r.stderr)
+        code = "s = dark('E', 'Five clicks')\nbuild(s, [dot(s, 1 + i * 2, 4, 1) for i in range(5)])\nsave('deck.pptx')\n"
+        with tempfile.TemporaryDirectory() as d:
+            r, _ = self.build_deck(code, d)
+            self.assertIn("a build has 5 clicks", r.stderr)
+
+    def test_titles_do_not_build(self):
+        code = "s = dark('E', 'Title')\nbuild(s, [s.shapes.title])\nsave('deck.pptx')\n"
+        with tempfile.TemporaryDirectory() as d:
+            r, _ = self.build_deck(code, d)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("titles do not animate", r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -160,15 +160,157 @@ def prune_anim(slide):
         el.remove(timing)
     return removed
 
-def save(path=OUT):
+
+# ---------------------------------------------------------------- motion
+# Every slide gets one quiet Fade on save(). morph() and build() are the only
+# other motion, within the budget below. Pattern slides lose the animations
+# they came with unless build() is called on them.
+NS_MC   = "http://schemas.openxmlformats.org/markup-compatibility/2006"
+NS_P14  = "http://schemas.microsoft.com/office/powerpoint/2010/main"
+NS_P159 = "http://schemas.microsoft.com/office/powerpoint/2015/09/main"
+MOTION  = {"morph": set(), "build": {}}     # slide part -> click count
+BUDGET  = {"build_slides": 3, "clicks": 4, "morph_slides": 2}
+FADE_MS, MORPH_MS = 400, 1000
+EFFECTS = {"fade": ("10", "0", "fade", 400), "wipe": ("22", "8", "wipe(left)", 500)}
+
+def _drop_transition(el):
+    for child in list(el):
+        tag = etree.QName(child).localname
+        if tag == "transition" or (tag == "AlternateContent" and child.find(".//" + qn("p:transition")) is not None):
+            el.remove(child)
+
+def _place_transition(el, node):
+    """Insert after clrMapOvr (or cSld), before timing and extLst."""
+    _drop_transition(el)
+    anchor = el.find(qn("p:clrMapOvr"))
+    if anchor is None:
+        anchor = el.find(qn("p:cSld"))
+    anchor.addnext(node)
+
+def _transition_xml(kind):
+    if kind == "morph":
+        choice = ('<mc:Choice Requires="p159"><p:transition xmlns:p14="%s" spd="slow" p14:dur="%d">'
+                  '<p159:morph option="byObject"/></p:transition></mc:Choice>' % (NS_P14, MORPH_MS))
+        extra = 'xmlns:p159="%s"' % NS_P159
+    else:
+        choice = ('<mc:Choice Requires="p14"><p:transition spd="fast" p14:dur="%d"><p:fade/></p:transition>'
+                  '</mc:Choice>' % FADE_MS)
+        extra = 'xmlns:p14="%s"' % NS_P14
+    xml = ('<mc:AlternateContent xmlns:mc="%s" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" %s>'
+           '%s<mc:Fallback><p:transition spd="fast"><p:fade/></p:transition></mc:Fallback>'
+           '</mc:AlternateContent>') % (NS_MC, extra, choice)
+    return etree.fromstring(xml)
+
+def transition(slide, kind="fade"):
+    """Set a slide's transition: "fade" (the deck default) or "morph"."""
+    _place_transition(slide._element, _transition_xml(kind))
+
+def pair(shape, key):
+    """Name a shape so Morph matches it with the shape of the same key on the
+    next slide. Use the same key on both slides."""
+    shape.name = "!!" + key
+    return shape
+
+def morph(slide):
+    """Morph into this slide from the one before it. Shapes named with the same
+    pair() key on both slides move and resize between them, and the rest fade."""
+    MOTION["morph"].add(slide.part)
+    transition(slide, "morph")
+    return slide
+
+def build(slide, steps, effect="fade"):
+    """Reveal shapes one click at a time, in the order the presenter speaks.
+    steps: a list whose items are a shape or a list of shapes that appear
+    together on one click. effect: "fade" or "wipe" (left to right). Shapes not
+    in steps are on the slide from the start. Nothing exits or moves."""
+    preset, subtype, filt, dur = EFFECTS[effect]
+    el = slide._element
+    old = el.find(qn("p:timing"))
+    if old is not None:
+        el.remove(old)
+    ids = iter(range(3, 10000))
+    clicks = []
+    for step in steps:
+        shapes = step if isinstance(step, (list, tuple)) else [step]
+        inner = []
+        for k, sh in enumerate(shapes):
+            if sh.is_placeholder and str(sh.placeholder_format.type).startswith(("TITLE", "CENTER_TITLE")):
+                raise SystemExit("build(): titles do not animate - leave the title out of the steps")
+            spid = sh.shape_id
+            a, b, c = next(ids), next(ids), next(ids)
+            inner.append(
+                '<p:par><p:cTn id="%d" presetID="%s" presetClass="entr" presetSubtype="%s" fill="hold" nodeType="%s">'
+                '<p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>'
+                '<p:set><p:cBhvr><p:cTn id="%d" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn>'
+                '<p:tgtEl><p:spTgt spid="%d"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst>'
+                '</p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set>'
+                '<p:animEffect transition="in" filter="%s"><p:cBhvr><p:cTn id="%d" dur="%d"/>'
+                '<p:tgtEl><p:spTgt spid="%d"/></p:tgtEl></p:cBhvr></p:animEffect>'
+                '</p:childTnLst></p:cTn></p:par>'
+                % (a, preset, subtype, "clickEffect" if k == 0 else "withEffect", b, spid, filt, c, dur, spid))
+        o, i = next(ids), next(ids)
+        clicks.append('<p:par><p:cTn id="%d" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst>'
+                      '<p:par><p:cTn id="%d" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>%s'
+                      '</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>' % (o, i, "".join(inner)))
+    xml = ('<p:timing xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:tnLst><p:par>'
+           '<p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>'
+           '<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>%s'
+           '</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>'
+           '</p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>'
+           '</p:nextCondLst></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>') % "".join(clicks)
+    node = etree.fromstring(xml)
+    ext = el.find(qn("p:extLst"))
+    if ext is not None:
+        ext.addprevious(node)
+    else:
+        el.append(node)
+    MOTION["build"][slide.part] = len(steps)
+    return slide
+
+def _apply_motion(slides, motion):
+    """Fade on every slide but the morphs, and drop animations nobody asked for."""
+    for s in slides:
+        el = s._element
+        if not motion:
+            _drop_transition(el)
+            t = el.find(qn("p:timing"))
+            if t is not None:
+                el.remove(t)
+            continue
+        if s.part not in MOTION["morph"]:
+            transition(s, "fade")
+        if s.part not in MOTION["build"]:
+            t = el.find(qn("p:timing"))
+            if t is not None:
+                el.remove(t)
+
+def _motion_budget(more_motion):
+    builds, morphs = MOTION["build"], MOTION["morph"]
+    over = []
+    if len(builds) > BUDGET["build_slides"]:
+        over.append("%d slides have builds (at most %d)" % (len(builds), BUDGET["build_slides"]))
+    for n in builds.values():
+        if n > BUDGET["clicks"]:
+            over.append("a build has %d clicks (at most %d)" % (n, BUDGET["clicks"]))
+    if len(morphs) > BUDGET["morph_slides"]:
+        over.append("%d morph slides (at most %d)" % (len(morphs), BUDGET["morph_slides"]))
+    print("motion: fade on every slide,", len(builds), "build slides,", len(morphs), "morphs")
+    if over and not more_motion:
+        raise SystemExit("motion over budget: " + "; ".join(over) + ". Cut it, or pass more_motion=True only when the user asked for more.")
+
+def save(path=OUT, motion=True, more_motion=False):
     """Write the deck in call order, drop unclaimed patterns, prune animation
-    steps left pointing at deleted shapes, lint the result."""
+    steps left pointing at deleted shapes, apply the deck's motion, lint the
+    result. motion=False writes a deck with no transitions or animations."""
     lst = prs.slides._sldIdLst
     els = list(lst)
     pmap = {el: prs.part.rels[el.get(RID)].target_part for el in els}
     keep = [s.part for s in DECK]
     for s in DECK:
         prune_anim(s)
+    _apply_motion(DECK, motion)
+    if motion:
+        _motion_budget(more_motion)
     for el in els:
         lst.remove(el)
     for el in els:

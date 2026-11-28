@@ -25,6 +25,7 @@ They need only Python 3 and its standard library, except the bmc-deck build test
 
 - Every file SKILL.md points to is in the skill folder.
 - The pattern names in SKILL.md, `PATTERNS` in `scripts/bmc.py`, and the tables in `references/patterns.md` match, including which patterns trim.
+- With python-pptx: the motion helpers write a Fade on every slide, click builds and a Morph pair, drop a pattern's own animations, stop the build when motion goes over budget or a title is animated, and write no motion with `motion=False`.
 - With python-pptx: the reference deck builds with 21 slides and a clean lint, the shell holds one slide per pattern, and a deck that claims every pattern and trims every pattern that trims builds clean.
 
 ## Fixtures

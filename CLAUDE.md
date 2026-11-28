@@ -73,7 +73,7 @@ This repo distributes two Claude skills. aha-feature-readiness reads an Aha! rep
    open sheet.png deck.pptx
    ```
 
-4. For a change to the shell or to slide geometry, open `deck.pptx` in PowerPoint and confirm it opens without a repair prompt.
+4. For a change to the shell, to slide geometry or to the motion helpers, open `deck.pptx` in PowerPoint and confirm it opens without a repair prompt. Renders never show motion, so for a motion change, also play the slideshow in PowerPoint and check the fades, builds and Morph.
 5. Run the evals for any change to SKILL.md behaviour, such as the intake questions or a deck rule. See `plugins/bmc-deck/evals/README.md`. The intake case is cheap. The build cases cost a few dollars and need LibreOffice.
 6. When a deck shows a new composition worth keeping, add it to "Compositions the reference deck proved" in SKILL.md.
 

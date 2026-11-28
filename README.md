@@ -149,6 +149,8 @@ Each question has a default, so you can skip any of them. To skip the questions 
 
 Claude then names the one idea the deck exists to land, outlines the slides, builds the deck, and checks the render. The deck ends on its last content slide, such as the asks, because that slide stays on screen while people respond. Ask for a BMC logo closing slide if you want one. You get the `.pptx` file and a contact sheet image of every slide, so you can review the whole deck at a glance and ask for changes by slide number. Open the `.pptx` in PowerPoint for the final look, since renders substitute a font for Tenorite.
 
+Decks come with quiet motion. Every slide fades in, a few slides that walk through a sequence reveal it one click at a time, and one or two slides can use Morph to show something changing. Every slide is complete without the motion, so the deck still works printed. If the deck is a pre-read or a handout, say so and Claude leaves the motion out.
+
 Slide text follows a default writing style: sentence case titles, plain words, no semicolons or em-dashes. If your team writes differently, say so, for example "use Title Case for titles," and your rules replace the defaults. The BMC brand rules for color, type and layout stay the same.
 
 ### Update
