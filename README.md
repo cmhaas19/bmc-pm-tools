@@ -139,7 +139,17 @@ brew install poppler
 
 ### Run it
 
-Ask for a BMC deck, and give Claude the content: notes, a document, or an existing deck to redesign. Say who the audience is if it is not obvious. Claude outlines the slides, builds the deck, checks the render, and gives you the `.pptx` file. Open it in PowerPoint for the final look, since renders substitute a font for Tenorite.
+Ask for a BMC deck, and give Claude the content: notes, a document, or an existing deck to redesign. Unless your request already says, Claude asks 3 questions before it starts:
+
+- **Who the deck is for:** your leadership or the ELT, engineering or product leaders, customers or the field, or an enablement session. This sets the deck's structure, and only a customer or field deck uses photos.
+- **How long:** under 10 slides, 10 to 20, or a time slot such as "30 minutes". Detail that does not fit goes in an appendix.
+- **What the audience should do afterward:** approve an ask, agree on a direction, or just be informed. This sets the last slide before the closing slide.
+
+Each question has a default, so you can skip any of them. To skip the questions entirely, answer them in your request, for example: "Build a BMC deck for my leadership team, under 10 slides, to get the two headcount asks approved."
+
+Claude then outlines the slides, builds the deck, and checks the render. You get the `.pptx` file and a contact sheet image of every slide, so you can review the whole deck at a glance and ask for changes by slide number. Open the `.pptx` in PowerPoint for the final look, since renders substitute a font for Tenorite.
+
+Slide text follows a default writing style: sentence case titles, plain words, no semicolons or em-dashes. If your team writes differently, say so, for example "use Title Case for titles," and your rules replace the defaults. The BMC brand rules for color, type and layout stay the same.
 
 ### Update
 

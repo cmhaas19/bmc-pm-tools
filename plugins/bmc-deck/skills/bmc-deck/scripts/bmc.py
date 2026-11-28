@@ -7,7 +7,7 @@ Importing opens a fresh copy of BMC_Template_Shell.pptx from the skill's
 assets folder beside this one (or $BMC_ASSETS), so every build
 starts clean. Slides go into the deck in the order add() and use() are
 called, and save(path) writes the file, drops unclaimed patterns and lints.
-The API is documented in the bmc-deck skill under Building.
+The API is documented in the bmc-deck skill in references/building.md.
 """
 from pptx import Presentation
 from pptx.util import Pt, Inches

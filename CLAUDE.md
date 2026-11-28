@@ -13,10 +13,11 @@ This repo distributes two Claude skills. aha-feature-readiness reads an Aha! rep
   - `references/engineering-prd-quality-guide.md`: the engineering team's PRD quality guide. The engineering review preview follows it.
 - `plugins/bmc-deck/.claude-plugin/plugin.json`: bmc-deck's manifest. Its `version` is bmc-deck's release version.
 - `plugins/bmc-deck/skills/bmc-deck/`: the skill. This folder is what goes in the zip.
-  - `SKILL.md`: the design rules, the layout catalog, the brand reference and the helper API.
+  - `SKILL.md`: the intake questions, workflow, design rules, deck defaults and arcs, verification and delivery. It loads on every run, so keep it lean and put detail Claude needs only while building in `references/`.
   - `scripts/bmc.py`: every build helper, and `PATTERNS`, the pattern slide index and trim geometry. `scripts/render.sh` builds a deck and renders a contact sheet.
   - `assets/`: `BMC_Template_Shell.pptx` (the template with its 27 pattern slides), `BMC_Layout_Probe.pptx`, `logos/`, and `examples/`, the reference deck's contact sheet and build script.
-  - `references/patterns.md`: the handles and trim geometry for each pattern, and the steps to add patterns.
+  - `references/`: `building.md` (the build script and every `bmc.py` helper), `layouts.md` (the layout catalog), `brand.md` (palette, house finish, typography), `writing-style.md` (the default writing style, which a user's own rules override), and `patterns.md` (the handles and trim geometry for each pattern, and the steps to add patterns).
+- `plugins/bmc-deck/evals/`: `claude plugin eval` cases for bmc-deck. See its README.
 - `maintainer/bmc-deck/`: files for changing bmc-deck that do not ship in the zip. `tools/` holds the scripts that built the shell (`import_cab.py`, `restyle.py`, `tidy.py`, `cover.py`, `prune_anim.py`), `sources/` the decks the patterns came from, and `brand/` the BMC brand guides and eps logos.
 - `scripts/package.sh`: builds `dist/<plugin>.zip` from a skill folder. `sh scripts/package.sh` builds aha-feature-readiness, `sh scripts/package.sh bmc-deck` builds bmc-deck, and `sh scripts/package.sh all` builds both.
 - `tests/`: unit tests for `build.py` and sample fixtures. See `tests/README.md`.
@@ -73,7 +74,8 @@ This repo distributes two Claude skills. aha-feature-readiness reads an Aha! rep
    ```
 
 4. For a change to the shell or to slide geometry, open `deck.pptx` in PowerPoint and confirm it opens without a repair prompt.
-5. When a deck shows a new composition worth keeping, add it to "Compositions the reference deck proved" in SKILL.md.
+5. Run the evals for any change to SKILL.md behaviour, such as the intake questions or a deck rule. See `plugins/bmc-deck/evals/README.md`. The intake case is cheap. The build cases cost a few dollars and need LibreOffice.
+6. When a deck shows a new composition worth keeping, add it to "Compositions the reference deck proved" in SKILL.md.
 
 ## Release
 

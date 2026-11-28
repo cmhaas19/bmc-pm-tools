@@ -26,11 +26,15 @@ Decks are visual. A slide makes its point with one strong visual idea, and the w
 Everything the skill needs ships in this skill's own folder, called `<skill>` below: the folder this SKILL.md is in. Find its absolute path once at the start and use it everywhere.
 
 - `<skill>/assets/BMC_Template_Shell.pptx` - the corporate template built from the overview deck, carrying its master, 35 layouts and the 27 pattern slides. 16MB. Every deck starts from a fresh copy, which importing `bmc.py` opens for you.
-- `<skill>/scripts/bmc.py` - every build helper, as one module. Build scripts import it and hold nothing but slides. See Building.
+- `<skill>/scripts/bmc.py` - every build helper, as one module. Build scripts import it and hold nothing but slides.
 - `<skill>/scripts/render.sh` - builds a deck and renders a contact sheet in one command.
 - `<skill>/assets/examples/` - the reference deck's contact sheet and build script. See The bar.
 - `<skill>/assets/logos/` - the BMC logo in standard, reversed and all-midnight versions, as png and svg. The closing slide uses `BMC Logo_reversed.png`, which `bmc.py` exposes as `LOGO`.
 - `<skill>/assets/BMC_Layout_Probe.pptx` - one slide per layout with placeholder indices labeled.
+- `<skill>/references/building.md` - how a build script is written, every helper in `bmc.py`, and where titles and content sit. Read it before writing `build.py`.
+- `<skill>/references/layouts.md` - the layout catalog: which layout to use, its placeholders and their limits. Read it before writing `build.py`.
+- `<skill>/references/brand.md` - the BMC palette, the house finish for cards and chips, and typography. Read it before writing `build.py`.
+- `<skill>/references/writing-style.md` - the default writing style for slide text. Read it before writing any slide text. See Slide text.
 - `<skill>/references/patterns.md` - the handles and trim geometry for the pattern slides. Read it only when claiming a pattern. See Pattern library.
 
 The full corporate overview deck is not bundled. If the user needs a photo or a whole slide from it, ask them for the file. The BMC brand guides are kept with the repo's maintainer files, not in the skill, and the visual language section below captures what matters for slides.
@@ -47,11 +51,21 @@ Tenorite is often not installed where the render runs, so renders substitute a w
 
 ## Workflow
 
-1. **Gather.** Find `<skill>` and read the source material. Ask for the audience and the decision the deck drives toward only when neither the request nor the material makes them clear.
+1. **Gather.** Find `<skill>` and read the source material, then ask the intake questions below.
 2. **Outline.** One line per slide: dark or light, the hero and the composition in your own words, and the title. Never a pattern name. Read it top to bottom as a designer would and fix runs on one ground, neighbours with the same composition and stretches of boxes. When the deck redesigns or extends existing material, put the outline in chat and start building in the same turn, so the user can redirect without waiting on an approval round. When the content is new and the direction is unclear, get the outline approved first.
-3. **Build.** One script, `build.py`, that imports `bmc.py` and builds every slide in order. A rerun always starts clean from the shell.
+3. **Build.** Read `references/building.md`, `references/layouts.md` and `references/brand.md` first. Then write one script, `build.py`, that imports `bmc.py` and builds every slide in order. A rerun always starts clean from the shell.
 4. **Verify.** `bash render.sh build.py` builds, lints and writes `sheet.png`. Read it, then render the slides you want to inspect closely at a larger size with `bash render.sh build.py 4 9`. Fix, re-run, repeat until the checks in Verifying come back clean. Expect two or three rounds.
-5. **Deliver.** Save `deck.pptx` under the deck's name where the user can open it. See Delivering.
+5. **Deliver.** Save the deck and its final contact sheet where the user can open them. See Delivering.
+
+### Intake questions
+
+Before outlining, settle three things. A question is answered only when the user's request or material states the answer outright, such as "for my leadership team", "under 10 slides" or "to get the headcount approved". A guess from the material, however likely, does not answer it.
+
+Ask every question left unanswered, all together in one message, before reading the references or writing an outline. Use a multiple-choice question tool when you have one, and otherwise ask in your reply and end your turn there. Give each question its default so the user can skip it. Use a default only when the user skips that question or tells you to go ahead, and then say which defaults you used when you share the outline. When the request answers all three, do not ask anything and go straight on.
+
+1. **Who is the deck for?** Your leadership or the ELT · Engineering or product leaders · Customers or the field · An enablement or training session. Default: your leadership. This picks the deck arc below and the rules that go with it: only a customer or field deck uses photography, and a leadership deck leads with the answer and puts detail in an appendix.
+2. **How long?** Under 10 slides · 10 to 20 slides · Fit a time slot, such as "30 minutes", at about two minutes a slide. Default: what the content needs, at most 15 slides. Hold the main deck to that budget, counting the cover and the closing slide. Detail that does not fit goes in an appendix after the closing slide, and never into smaller type.
+3. **What should the room do afterward?** Approve an ask · Agree on a direction · Be informed. Default: approve an ask when the material contains one, otherwise be informed. This sets the last content slide before the closing slide. For an ask, it is the asks, as Deck arcs describes. For a direction, it is the recommendation and what it commits the team to. For being informed, it is the one takeaway the audience should leave with. The deck never ends on next steps or on questions.
 
 Every slide makes one point, and the title states that point as a sentence rather than naming a topic. "Renewals hold at 94%" beats "Renewals."
 
@@ -133,24 +147,9 @@ Captured from the brand guide. This is what keeps a freely designed slide on bra
 - **Icons.** Line icons, one color, small and supporting a label. Never the hero.
 - **Imagery.** Internal decks use none. A customer or field-facing deck can use the overview deck's photography full bleed or half bleed, never as small framed thumbnails.
 
-## Slide copy style
+## Slide text
 
-Slide text is prose the user will present, so it follows these writing rules:
-
-- Sentence case headings. No bold labels on bullets. No emoji, no arrows.
-- No em-dashes, no semicolons.
-- Plain words: use not utilize, because not due to the fact that. Is, are, has - not serves as, represents, features.
-- State the ask, not the diagnosis. "We need two additional heads," not "the shortfall is two hires."
-- Identify roles by function, never by req number.
-- First person plural for commitments: "We'll size the ask."
-- Frame a conditional as a decision not yet made: "If we decide to move forward with the pilot."
-- No not-X-but-Y. No triads for rhythm. No closing line that restates the slide.
-- Bullets carry facts, not fragments of one sentence chopped up. Three to five bullets per slide, one line each where possible.
-- End the sentence at the last new fact and cut the clause that draws out the consequence. "Aha already has a separate internal RFE workspace next to the customer portal" and not that plus "so there is no tool to buy."
-- No three-beat fragments for rhythm. "No visibility into whether the idea was received or how it was actioned" and not "No status. No record. No reason to send a second one."
-- A title names the thing, and a label in front of it is fine. "Solution: the internal Aha! RFE workspace" beats "The channel exists, it needs finishing," which only lands once the slide has been read.
-- Abbreviate to fit a tight box. "PM sets status and rationale" inside a 2.72" card.
-- Label every connector in a diagram with the channel or handoff it carries, using the same words the subhead uses.
+Slide text follows the writing style in `<skill>/references/writing-style.md`. It is a default, not a brand rule. When the user gives their own writing rules, asks for a different tone, or shares a document whose voice the deck should match, theirs win. The brand rules in this file and in `references/brand.md`, for color, type, layout and graphics, do not change with the user's writing style.
 
 ## Deck defaults
 
@@ -164,17 +163,6 @@ Slide text is prose the user will present, so it follows these writing rules:
 - Footers and slide numbers come from the layouts. Leave them alone.
 - Speaker notes only when asked.
 - No questions slides. A deck never ends on, or includes, a slide of questions: not "Open questions", "What we are testing", "N questions the plan has to answer", "Questions?" or "Discussion". When the material leaves something open, settle it where it comes up: state the answer, or turn it into one of the asks, naming the decision needed. Build a questions slide only when the user asks for one.
-
-## Titles and placement
-
-The layouts drop the title block into the middle of the slide, so a dark slide on layout 9 goes through `topblock()`, which moves the eyebrow, title and subhead to `0.60"`, `1.06"` and `1.73"`. `dark()` does this for you. Content then runs from about `2.4"` to `6.5"`, with the footer rule at about `6.95"`. On layout 19 the title stays at `0.38"` and a one-line standfirst sits at `1.15"`, which `light()` places, and content runs from about `1.8"` to `6.7"`.
-
-- A title is one line. At the default 40pt that is about 36 characters in the render, and at `size=36` about 42. Layout 9's title box is anchored to its bottom edge, so a second line grows upward into the eyebrow. Shorten the title before reaching for a smaller size, and never go below 34pt.
-- A title that has to sit somewhere else, such as a statement in the middle of the slide or a title over the left half, goes through `top_title()`, which moves it with `place()` and anchors it to the top so extra lines grow downward. It stays a placeholder, so PowerPoint's outline and accessibility still see it.
-- A standfirst on a light slide is one line. Keep it under about 95 characters, or under about 70 when a chip sits beside it.
-- Status chips such as "Product position", "Proposed" or "Illustrative" sit top right. On a dark slide `chip()` puts them at `y=0.55`, on the eyebrow line. On a light slide, or under any title long enough to reach them, put them at `y=1.17` and pass `subw=` to `light()` so the standfirst stops short of the chip.
-
-`place()` copies the layout's geometry onto a placeholder only when it has none of its own, then moves it. Any placeholder moved without it is written as an offset with no size, which PowerPoint draws as a zero-width box running one character per line down the left edge while the render shows it correctly. `save()` lints for exactly that.
 
 ## Deck arcs
 
@@ -193,219 +181,6 @@ End on the ask rather than on next steps. Name the number of asks in the title, 
 **Internal enablement.** Cover, what the audience will be able to do afterward, a divider per module, anything dense enough to need reading on light slides, closing.
 
 **A business case or a working session.** Cover, the shape of the thing as an org or flow diagram, the numbers, who carries what today, a quote if the evidence is somebody else's words, today against the proposal, the scope, the in-and-out-of-scope boundary, the asks, closing.
-
-## Layout catalog
-
-Index is the position in `prs.slide_masters[0].slide_layouts`. Character budgets are estimates from box geometry at the layout's own type size - treat them as a warning line, and let the render decide.
-
-### 14 - CoverSlide_option5
-The older title slide, for a deck that has to carry the BMC Confidential badge. Otherwise open with the `cover` pattern. Carries the BMC logo, the BMC Confidential badge and the background art.
-`0` title (set with `fit()`) | `10` subtitle (20pt) | `11` presenter name (20pt) | `12` date or venue (20pt)
-
-The title box is narrow and the type is large, so at 60pt even a short title runs past the box. Set the title size by length with `fit()` rather than leaving it at 60pt. Fill `0` and `10` only, so the name and date placeholders are removed.
-
-### Dividers - 12, 4, 8, 11
-Same placeholder map, different background art. Pick by topic.
-`0` title (set with `fit()`) | `10` summary paragraph (16pt, ~300 chars) | `11` eyebrow, all caps (18pt, ~30 chars)
-
-Divider titles overflow the same way the cover does. Run them through `fit()` too.
-
-- `12` **1_DividerSlide_AI** - orbital line art. AI, platform, architecture.
-- `4` **6_DividerSlide_Growth** - concentric rings, title sits higher on the slide. Growth, business, market.
-- `8` **5_DividerSlide_DataTrend** - bar chart art. Metrics, results, financials.
-- `11` **10_DividerSlide_Visibility** - prism art. Observability, operations, visibility. Renders slowly.
-
-### 9 - prefered layout _ dark
-The workhorse for a dark built slide. `dark()` creates it and runs `topblock()`, because the layout puts the title block too low.
-`15` eyebrow, all caps (18pt) | `0` title (40pt, **one line**, ~45 chars) | `14` subhead (20pt, 2 lines, ~170 chars) | `11` body content (14pt, 3.24" tall) | `12` source or footnote (7pt) | `3` footer
-
-Leave `11` out and build shapes in the content band instead.
-
-### 19 - Title and Content - White
-The workhorse for a light built slide: diagrams, tables, charts, anything that needs to be read closely. `light()` creates it.
-`0` title (40pt, ~45 chars per line) | `11` content (18pt, 5.08" tall)
-
-For a Cloud or Sky ground, pass `bg=CLOUD` or `bg=SKY` to `light()`.
-
-For a native table, fill `11` with an empty string so `add()` keeps it, `pin()` it, read `left`, `top` and `width`, remove it, and build the table at that geometry with `shapes.add_table`. Style the cells rather than relying on the default table style: Midnight fill with white bold text on the header row, and White and Cloud alternating underneath with Midnight text. A table drawn from rules and text, as on slide 18 of the reference, usually looks better.
-
-### 6 - 3_Title and 3 boxes
-Three parallel items of equal weight when the content is short.
-`0` title (36pt, 2 lines, ~96 chars) | `12` `13` `14` the three boxes | `3` footer
-
-Each box has two levels: level 1 is the 18pt heading and level 2 is the 12pt body. Pass a list of `(text, level)` pairs. The boxes sit high with space beneath them, so a built slide usually looks better.
-
-### 17 - BigStats_1
-Three headline metrics with no supporting sentence. `stat-row-4` is the better slide when each figure needs a line of context.
-`0` title (40pt, ~58 chars) | `16` `17` `18` the numbers (80pt, **4 characters each**) | `13` `14` `15` the label under each number (15pt, ~64 chars)
-
-At 80pt in a 3.31" box, five characters already wrap. "$4.2M" breaks to a second line. Round to "$4M", or move the precision into the label.
-
-The title and the three labels inherit a text color that lands dark on the dark background, so they come out invisible while the numbers show. Force them after filling: `force(s, 0, size=40, color=WHITE, bold=True)` and `force(s, i, size=15, color=TINT)` for 13, 14 and 15.
-
-### 18 - BigQuote_slide_Dark
-One quote or one big idea. The right slide for evidence in somebody else's words.
-`0` quote (58pt, **~90 chars**) | `1` attribution (20pt)
-
-The quote box is 0.44" wider than the slide, so a long line runs off the right edge and is cut. Check the render.
-
-### 2 - Specialty - 15 Hero - Big Image Statement
-A statement over a full-bleed image. Customer-facing decks only.
-`13` picture, full bleed | `0` title (40pt, 3 lines, ~63 chars) | `12` supporting text (15pt, ~250 chars) | `3` footer
-
-### 20 - 2_Slide layout with photography
-Content on the left, photo down the right side. Customer-facing decks only. `stats-photo` is this layout already filled in.
-`0` title (40pt, ~58 chars) | `12` body (15pt, ~250 chars) | `10` picture (6.38" wide, right edge) | `3` footer
-
-### 1 - Core - 12 Image - Full Bleed
-`10` picture, nothing else.
-
-### 13 - 3_Customer_Story_light
-Customer story with challenge, solution and three results. `customer-story` is this layout already filled in, and starting from the pattern is easier than filling fourteen placeholders.
-`25` customer logo | `0` title (20pt) | `23` challenge (14pt) | `24` solution (14pt) | `21` customer quote (24pt) | `22` name and role (12pt) | `16` `18` `20` result numbers (60pt, ~5 chars each) | `13` `17` `19` result labels (14pt) | `26` disclaimer | `3` footer
-
-### 5 - Logo_Only
-Closing slide. The layout is empty despite the name, so it gives a plain Midnight slide and nothing else. Add the logo:
-
-```python
-closing = add(5)
-pic = closing.shapes.add_picture(LOGO, I(0), I(0), width=I(2.6))
-pic.left = int((SW - pic.width) / 2); pic.top = int((SH - pic.height) / 2)
-```
-
-### Layouts used by the patterns
-0 `Core - 05 Dark Content`, 7 `1_Standard_Layout_Dark` and 22 `27_Custom Layout` carry patterns and are worth knowing, but build new slides on 9 or 19.
-
-27 to 34 are the CAB deck's own layouts, brought in with the CAB patterns and named with a `CAB ` prefix: 27 `Standard_Layout_Normal`, 28 `1_dark_layout_1`, 29 `2_Standard_Layout_Normal`, 30 `4_Standard_Layout`, 31 `2_no-eyebrow_Layout_Dark`, 32 `prefered layout _ dark`, 33 `1_Standard_Layout_Normal`, 34 `1_Logo_Only`, which carries the cover's wave art. They exist so the CAB patterns keep their own title position and footer. Build new slides on 9 or 19.
-
-### Layouts to avoid
-3, 15, 16, 21, 23, 24, 25, 26 are near-duplicates of 9 and 19 or Google Slides import leftovers. Layout 10 crashes LibreOffice, so it cannot be render-verified. Use 11 instead, which is the same layout with the same art.
-
-## Brand reference
-
-### Core palette
-| Name | Hex | Use |
-|---|---|---|
-| BMC Orange | `#FF5A4D` | Accents, large text, CTAs. Sparingly, to add emphasis rather than dominate. |
-| Midnight | `#052140` | Primary text on light backgrounds, and the primary dark background. Used in place of black. |
-| White | `#FFFFFF` | |
-| Sky | `#EDFBFF` | Light background, alternate to white. |
-| Cloud | `#F7F8FD` | Subtle blue-gray background, alternate to white. |
-
-### House style
-
-The card and chip look below is the house finish for a card, a panel or a chip when a slide uses one. It is a finish, not a layout, and it does not mean a slide should be made of cards. On a dark slide:
-
-- Panels and cards: a wash that is clear at the top and plum at the bottom, `accent3` at 0% alpha to `accent6` (Plum `#914796`) at 34%. `wash()` applies it.
-- Outlines on cards, panels and chips: a 0.75pt gradient from indigo `#443598` to rose `#A5455B`. `rim()` applies it. Chips have no fill, so the wash behind them shows through.
-- Card headings and eyebrows inside cards: Lilac `#758CE5`. Body text: Cloud `#F7F8FD` or tint `#D6E2EE`.
-- Orange `#FF5A4D` for numbers, step numbers, line icons, the slide eyebrow, a phrase in a headline, a milestone and a highlighted value, and nowhere else.
-- No flat navy cards, no solid orange or blue outlines on cards, no glows on cards. A glow belongs behind the hero, drawn with `orb()`.
-
-`box()` produces this by default, as `style="panel"` for a card and `style="chip"` for a pill. `style="solid"` brings back the flat fill for the one element on a slide that has to stand apart.
-
-On a light slide the rim carries the family resemblance and the wash does not travel:
-
-- Cards and panels: a flat Cloud fill on a White ground, or White on a Cloud or Sky ground. `box(..., style="light")` applies it, and `fill=` picks the card color.
-- Titles and body text Midnight. Headings Medium Blue `#264580`. Orange for numbers, step numbers and line icons, as on dark.
-- Never the plum wash, which turns pale pink on white, and never Cloud, tint or muted text, which disappears. `T()` and `box()` default to White text, so pass `color=` on every light slide.
-
-### Extended palette
-Illustration and supporting graphics only.
-Plum `#914796` | Medium Blue `#264580` | Electric Blue `#4040D9` (minimal amounts, hairlines and glows) | Lilac `#758CE5` | Orbit `#15232E`
-
-Track `#1B3A63` is the unfilled part of a ring on a dark slide. On a light slide pass `track=CLOUD`.
-
-For charts, build series from Medium Blue, Lilac, Plum and Electric Blue, and reserve BMC Orange for the one value that carries the point.
-
-### Typography
-Tenorite is the BMC typeface for PowerPoint and the rest of Microsoft Office, and it installs automatically when a document using it is opened. The template's theme already sets it. Do not override the font on a run unless there is a reason, such as layout 17's invisible text.
-
-Sofia Pro is the primary brand typeface for design work. It is not used in PowerPoint.
-
-Type hierarchy from the brand guide:
-
-- Eyebrow: bold or light, all caps, tracking +25
-- Headline: semibold or bold, sentence case, tracking -30
-- Subhead: light or extra light, sentence case, tracking -10
-- Body: light or regular, left aligned
-- At least two weights of difference between headline and body
-
-## Building
-
-A build script imports the helpers and holds nothing but slides:
-
-```python
-import sys, os, math, datetime as dt
-sys.path.insert(0, "<skill>/scripts")   # the absolute path of this skill's scripts folder
-from bmc import *
-
-OUT = os.path.join(os.getcwd(), "deck.pptx")
-
-cover = use("cover")
-cover_title(cover, "Product process and release planning")   # subtitle handle: references/patterns.md
-
-s = dark("HOW WE DECIDE WHAT TO BUILD", [[("Themes are where ", None), ("strategy meets evidence", ORANGE)]], size=36)
-orb(s, I(6.7), I(4.3), I(6), color=PLUM, strength=40)
-band = R(s, 3.15, 4.7, 7.05, 0.62, fill=MIDNIGHT, line=ORANGE, lw=2.0)
-label(band, [[("Themes", {"bold": True, "size": 18, "color": ORANGE})]], align=PP_ALIGN.LEFT, m=0.22)
-arrowhead(H(s, 2.75, 2.55, 2.75, 4.95, color=ORANGE, w=2.0))
-
-s = light([[("Features rank on ", None), ("value against effort", ORANGE)]], bg=CLOUD)
-q = R(s, 1.5, 1.95, 3.0, 1.95, fill=WHITE, line=ORANGE, lw=2.5)
-label(q, [[("Ranks first", {"bold": True, "size": 22, "color": ORANGE})],
-          [("High value, low effort", {"size": 13, "color": MEDBLUE})]], after=3)
-
-closing = add(5)
-pic = closing.shapes.add_picture(LOGO, I(0), I(0), width=I(2.6))
-pic.left = int((SW - pic.width) / 2); pic.top = int((SH - pic.height) / 2)
-
-save(OUT)
-```
-
-Read `<skill>/assets/examples/eng_leaders_v2_build.py` for the full range: it builds every composition in the reference deck from these same calls.
-
-### The helpers in bmc.py
-
-Positions in the short helpers are plain inches. The long-form helpers take EMU, so wrap inches in `I()`.
-
-Slides and structure:
-- `dark(eyebrow, title, sub=None, size=None)` - a layout 9 slide with the title block at the top. `title` is a string or `headline()` runs.
-- `light(title, sub=None, bg=None, size=None, subw=11.8)` - a layout 19 slide with an optional one-line standfirst. `bg=CLOUD` or `SKY` for a tinted ground.
-- `add(layout, fills)`, `use(pattern)`, `save(path)` - the underlying calls. `save()` drops unclaimed patterns, prunes orphaned animation steps and lints.
-- `headline(s, lines, size=None)` - a title with colored runs: `[[("Plain ", None), ("orange point", ORANGE)]]`.
-- `top_title(s, l, t, w, h)` - move the title and anchor it to the top.
-- `place(s, idx, l, t, w, h)`, `pin(s, idx)`, `topblock(s)`, `center(s, top, bottom, shapes=None)` - placeholder geometry.
-- `chip(s, text, x=10.35, y=0.55, w=2.3)` - a status pill.
-- `eyebrow(s, I(l), I(t), I(w), text, color=ORANGE)` - small tracked caps inside the content, in EMU.
-
-Shapes and text, in inches:
-- `T(s, x, y, w, h, paras, size=14, color=WHITE, bold=False, align, anchor, spacing, after)` - a free text box. `paras` is a string or a list of paragraphs, each a string or a list of `(text, {"color", "bold", "size", "spc"})` runs.
-- `R(s, x, y, w, h, fill=None, line=None, lw=0.75, kind=MSO_SHAPE.RECTANGLE, alpha=None)` - any shape.
-- `dot(s, cx, cy, d, fill=None, line=None)` - a circle by its centre.
-- `H(s, x1, y1, x2, y2, color=LILAC, w=0.75, alpha=None)` - a hairline. Wrap it in `arrowhead()` or `dashed()`.
-- `label(shape, paras, size, color, bold, align=CENTER, anchor=MIDDLE, m=0.05, after)` - write text inside a shape, centred both ways. Use it for every circle, pill, bar and band that carries text.
-- `outline(s, cx, cy, d, color=LILAC, lw, alpha)` - an unfilled ring, for repetition around a hub.
-- `figure(s, l, t, w, h, num, unit, size=96, color=ORANGE)` - a big number with a raised unit.
-- `ring(s, cx, cy, d, pct)` - a progress ring. `arcseg(s, cx, cy, d, a0, a1, color)` - one donut segment, 270 being twelve o'clock.
-- `orb(s, cx, cy, d, color=ELECTRIC, strength=60)` - a radial glow. Add it before what sits on it.
-- `gradient(shape, stops, angle)`, `veil(s, l, t, w, h, stops, angle)`, `wash(shape)`, `rim(shape)` - fills.
-- `box(s, l, t, w, h, text, style="panel"|"chip"|"light"|"solid")` - the house card, chip or panel.
-- `bar_chart(s, l, t, w, h, cats, vals, highlight=i, ink=WHITE)` - a one-point chart.
-- `adjust(shape, **vals)` - preset geometry: angles in degrees times 60000, ratios times 100000.
-- `photo()`, `back()`, `lift()` - images and lifted parts, for the rare deck that needs them.
-- Pattern fields: `find()`, `findall()`, `retext()`, `setruns()`, `trim()`, `statfields()`, `cover_title()`, `fit()`, `force()`.
-
-Colors: `MIDNIGHT`, `WHITE`, `ORANGE`, `CLOUD`, `SKY`, `TINT` (body text on dark), `MUTED`, `MEDBLUE`, `LILAC`, `PLUM`, `ELECTRIC`, `TRACK`, `PALE`, `CARD`. Slide size `SW`, `SH`, and `LOGO` for the closing slide.
-
-Notes that save rework:
-
-- Draw the glow first, then the shapes on it, then the text. Shapes stack in the order they are added.
-- Build a schedule from dates, not hand-placed inches: a function that maps a date or a week to x, as the reference does on slides 8, 15, 16 and 20, keeps every bar, tick and milestone aligned and makes a date change a one-line edit.
-- When labels crowd, alternate them above and below the line and narrow the crowded side.
-- `ph.insert_picture(path)` only works on a PICTURE placeholder.
-- A pattern you claim with `use()` keeps its own animations. `save()` prunes any step that lost its shape when you deleted or trimmed one.
-- To fix a slide, edit `build.py` and re-run. Never patch the saved pptx by hand, because the next build overwrites it.
 
 ## Verifying
 
@@ -434,7 +209,12 @@ Then look at it as a designer, against the reference sheet:
 
 ## Delivering
 
-Save the deck under its name, such as `Q3 roadmap review.pptx`. In the Claude app, copy it to `/mnt/user-data/outputs/` so the user can download it. In Claude Code, save it in the folder the user is working in, or the one they name. Tell the user the file name in plain language.
+Save the deck under its name, such as `Q3 roadmap review.pptx`, and the contact sheet from the final render beside it as `Q3 roadmap review - slides.png`. Re-run `render.sh` after the last fix so the sheet matches the deck you deliver.
+
+- In the Claude app, copy both to `/mnt/user-data/outputs/`, and show the contact sheet in the reply so the user sees the whole deck without opening PowerPoint.
+- In Claude Code, save both in the folder the user is working in, or the one they name, and give the path to each.
+
+Tell the user the file names in plain language, and invite them to name any slide by its number on the sheet to change it.
 
 If the deck is open in PowerPoint, say so, because the copy on disk is replaced while the version in memory is not, and saving from PowerPoint puts the old one back.
 

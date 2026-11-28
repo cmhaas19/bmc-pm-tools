@@ -1,0 +1,88 @@
+# Building
+
+How a build script is written, the helpers in `bmc.py`, and where titles and content sit on the slide. Read it before writing `build.py`.
+
+A build script imports the helpers and holds nothing but slides:
+
+```python
+import sys, os, math, datetime as dt
+sys.path.insert(0, "<skill>/scripts")   # the absolute path of this skill's scripts folder
+from bmc import *
+
+OUT = os.path.join(os.getcwd(), "deck.pptx")
+
+cover = use("cover")
+cover_title(cover, "Product process and release planning")   # subtitle handle: references/patterns.md
+
+s = dark("HOW WE DECIDE WHAT TO BUILD", [[("Themes are where ", None), ("strategy meets evidence", ORANGE)]], size=36)
+orb(s, I(6.7), I(4.3), I(6), color=PLUM, strength=40)
+band = R(s, 3.15, 4.7, 7.05, 0.62, fill=MIDNIGHT, line=ORANGE, lw=2.0)
+label(band, [[("Themes", {"bold": True, "size": 18, "color": ORANGE})]], align=PP_ALIGN.LEFT, m=0.22)
+arrowhead(H(s, 2.75, 2.55, 2.75, 4.95, color=ORANGE, w=2.0))
+
+s = light([[("Features rank on ", None), ("value against effort", ORANGE)]], bg=CLOUD)
+q = R(s, 1.5, 1.95, 3.0, 1.95, fill=WHITE, line=ORANGE, lw=2.5)
+label(q, [[("Ranks first", {"bold": True, "size": 22, "color": ORANGE})],
+          [("High value, low effort", {"size": 13, "color": MEDBLUE})]], after=3)
+
+closing = add(5)
+pic = closing.shapes.add_picture(LOGO, I(0), I(0), width=I(2.6))
+pic.left = int((SW - pic.width) / 2); pic.top = int((SH - pic.height) / 2)
+
+save(OUT)
+```
+
+Read `<skill>/assets/examples/eng_leaders_v2_build.py` for the full range: it builds every composition in the reference deck from these same calls.
+
+## The helpers in bmc.py
+
+Positions in the short helpers are plain inches. The long-form helpers take EMU, so wrap inches in `I()`.
+
+Slides and structure:
+- `dark(eyebrow, title, sub=None, size=None)` - a layout 9 slide with the title block at the top. `title` is a string or `headline()` runs.
+- `light(title, sub=None, bg=None, size=None, subw=11.8)` - a layout 19 slide with an optional one-line standfirst. `bg=CLOUD` or `SKY` for a tinted ground.
+- `add(layout, fills)`, `use(pattern)`, `save(path)` - the underlying calls. `save()` drops unclaimed patterns, prunes orphaned animation steps and lints.
+- `headline(s, lines, size=None)` - a title with colored runs: `[[("Plain ", None), ("orange point", ORANGE)]]`.
+- `top_title(s, l, t, w, h)` - move the title and anchor it to the top.
+- `place(s, idx, l, t, w, h)`, `pin(s, idx)`, `topblock(s)`, `center(s, top, bottom, shapes=None)` - placeholder geometry.
+- `chip(s, text, x=10.35, y=0.55, w=2.3)` - a status pill.
+- `eyebrow(s, I(l), I(t), I(w), text, color=ORANGE)` - small tracked caps inside the content, in EMU.
+
+Shapes and text, in inches:
+- `T(s, x, y, w, h, paras, size=14, color=WHITE, bold=False, align, anchor, spacing, after)` - a free text box. `paras` is a string or a list of paragraphs, each a string or a list of `(text, {"color", "bold", "size", "spc"})` runs.
+- `R(s, x, y, w, h, fill=None, line=None, lw=0.75, kind=MSO_SHAPE.RECTANGLE, alpha=None)` - any shape.
+- `dot(s, cx, cy, d, fill=None, line=None)` - a circle by its centre.
+- `H(s, x1, y1, x2, y2, color=LILAC, w=0.75, alpha=None)` - a hairline. Wrap it in `arrowhead()` or `dashed()`.
+- `label(shape, paras, size, color, bold, align=CENTER, anchor=MIDDLE, m=0.05, after)` - write text inside a shape, centred both ways. Use it for every circle, pill, bar and band that carries text.
+- `outline(s, cx, cy, d, color=LILAC, lw, alpha)` - an unfilled ring, for repetition around a hub.
+- `figure(s, l, t, w, h, num, unit, size=96, color=ORANGE)` - a big number with a raised unit.
+- `ring(s, cx, cy, d, pct)` - a progress ring. `arcseg(s, cx, cy, d, a0, a1, color)` - one donut segment, 270 being twelve o'clock.
+- `orb(s, cx, cy, d, color=ELECTRIC, strength=60)` - a radial glow. Add it before what sits on it.
+- `gradient(shape, stops, angle)`, `veil(s, l, t, w, h, stops, angle)`, `wash(shape)`, `rim(shape)` - fills.
+- `box(s, l, t, w, h, text, style="panel"|"chip"|"light"|"solid")` - the house card, chip or panel.
+- `bar_chart(s, l, t, w, h, cats, vals, highlight=i, ink=WHITE)` - a one-point chart.
+- `adjust(shape, **vals)` - preset geometry: angles in degrees times 60000, ratios times 100000.
+- `photo()`, `back()`, `lift()` - images and lifted parts, for the rare deck that needs them.
+- Pattern fields: `find()`, `findall()`, `retext()`, `setruns()`, `trim()`, `statfields()`, `cover_title()`, `fit()`, `force()`.
+
+Colors: `MIDNIGHT`, `WHITE`, `ORANGE`, `CLOUD`, `SKY`, `TINT` (body text on dark), `MUTED`, `MEDBLUE`, `LILAC`, `PLUM`, `ELECTRIC`, `TRACK`, `PALE`, `CARD`. Slide size `SW`, `SH`, and `LOGO` for the closing slide.
+
+Notes that save rework:
+
+- Draw the glow first, then the shapes on it, then the text. Shapes stack in the order they are added.
+- Build a schedule from dates, not hand-placed inches: a function that maps a date or a week to x, as the reference does on slides 8, 15, 16 and 20, keeps every bar, tick and milestone aligned and makes a date change a one-line edit.
+- When labels crowd, alternate them above and below the line and narrow the crowded side.
+- `ph.insert_picture(path)` only works on a PICTURE placeholder.
+- A pattern you claim with `use()` keeps its own animations. `save()` prunes any step that lost its shape when you deleted or trimmed one.
+- To fix a slide, edit `build.py` and re-run. Never patch the saved pptx by hand, because the next build overwrites it.
+
+## Titles and placement
+
+The layouts drop the title block into the middle of the slide, so a dark slide on layout 9 goes through `topblock()`, which moves the eyebrow, title and subhead to `0.60"`, `1.06"` and `1.73"`. `dark()` does this for you. Content then runs from about `2.4"` to `6.5"`, with the footer rule at about `6.95"`. On layout 19 the title stays at `0.38"` and a one-line standfirst sits at `1.15"`, which `light()` places, and content runs from about `1.8"` to `6.7"`.
+
+- A title is one line. At the default 40pt that is about 36 characters in the render, and at `size=36` about 42. Layout 9's title box is anchored to its bottom edge, so a second line grows upward into the eyebrow. Shorten the title before reaching for a smaller size, and never go below 34pt.
+- A title that has to sit somewhere else, such as a statement in the middle of the slide or a title over the left half, goes through `top_title()`, which moves it with `place()` and anchors it to the top so extra lines grow downward. It stays a placeholder, so PowerPoint's outline and accessibility still see it.
+- A standfirst on a light slide is one line. Keep it under about 95 characters, or under about 70 when a chip sits beside it.
+- Status chips such as "Product position", "Proposed" or "Illustrative" sit top right. On a dark slide `chip()` puts them at `y=0.55`, on the eyebrow line. On a light slide, or under any title long enough to reach them, put them at `y=1.17` and pass `subw=` to `light()` so the standfirst stops short of the chip.
+
+`place()` copies the layout's geometry onto a placeholder only when it has none of its own, then moves it. Any placeholder moved without it is written as an offset with no size, which PowerPoint draws as a zero-width box running one character per line down the left edge while the render shows it correctly. `save()` lints for exactly that.

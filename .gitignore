@@ -3,3 +3,4 @@ __pycache__/
 .DS_Store
 tests/out/
 tests/fixtures/real/
+plugins/*/evals/results/
