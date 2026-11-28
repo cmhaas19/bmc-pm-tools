@@ -163,6 +163,7 @@ Slide text is prose the user will present, so it follows these writing rules:
 - Status chips, such as "Product position", "Proposed" or "Illustrative", mark where a slide stands. Use `chip()`, one per slide at most.
 - Footers and slide numbers come from the layouts. Leave them alone.
 - Speaker notes only when asked.
+- No questions slides. A deck never ends on, or includes, a slide of questions: not "Open questions", "What we are testing", "N questions the plan has to answer", "Questions?" or "Discussion". When the material leaves something open, settle it where it comes up: state the answer, or turn it into one of the asks, naming the decision needed. Build a questions slide only when the user asks for one.
 
 ## Titles and placement
 
@@ -191,7 +192,7 @@ End on the ask rather than on next steps. Name the number of asks in the title, 
 
 **Internal enablement.** Cover, what the audience will be able to do afterward, a divider per module, anything dense enough to need reading on light slides, closing.
 
-**A business case or a working session.** Cover, the shape of the thing as an org or flow diagram, the numbers, who carries what today, a quote if the evidence is somebody else's words, today against the proposal, the scope, the in-and-out-of-scope boundary, open questions, the asks, closing.
+**A business case or a working session.** Cover, the shape of the thing as an org or flow diagram, the numbers, who carries what today, a quote if the evidence is somebody else's words, today against the proposal, the scope, the in-and-out-of-scope boundary, the asks, closing.
 
 ## Layout catalog
 
@@ -425,6 +426,7 @@ Then look at it as a designer, against the reference sheet:
 - Does each slide have a clear hero? Does it look as finished as the reference?
 - Card grids on more than a quarter of the slides, or a slide that would look the same with different content poured into it.
 - Anything that reads as an agenda: a numbered list of headings with nothing else to say about them.
+- A slide of questions, or a title phrased as a question, unless the user asked for one.
 - A photo in an internal deck.
 - Orange on more than one or two things on a slide, or covering a large area.
 - Two neighbouring slides with the same composition, a long run on one ground, or a deck that flips ground on every slide.
