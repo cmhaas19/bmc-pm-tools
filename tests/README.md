@@ -6,7 +6,7 @@ Run the tests from the repo root:
 python3 -m unittest discover -s tests -v
 ```
 
-They need only Python 3 and its standard library.
+They need only Python 3 and its standard library, except the bmc-deck build tests, which need python-pptx (`pip3 install python-pptx Pillow`) and are skipped without it.
 
 ## What they cover
 
@@ -20,6 +20,12 @@ They need only Python 3 and its standard library.
 - Builds without the engineering review preview (`--no-eng`).
 - Aha! links: the right path per record type, the record type added once, other prefixes such as ISO-27001 left as text, and HTML escaped.
 - The command line: the printed summary, a page with every placeholder filled, `data.json`, and short PM names when 2 PMs share a first name.
+
+`test_bmc_deck.py` tests the bmc-deck skill:
+
+- Every file SKILL.md points to is in the skill folder.
+- The pattern names in SKILL.md, `PATTERNS` in `scripts/bmc.py`, and the tables in `references/patterns.md` match, including which patterns trim.
+- With python-pptx: the reference deck builds with 21 slides and a clean lint, the shell holds one slide per pattern, and a deck that claims every pattern and trims every pattern that trims builds clean.
 
 ## Fixtures
 

@@ -1,17 +1,24 @@
 # CLAUDE.md
 
-This repo distributes one Claude skill, aha-feature-readiness, as a Claude Code plugin marketplace and as a zip for upload in the Claude app. The skill reads an Aha! report through the BMC Aha! connector, judges every feature for release readiness, and builds an interactive web page. README.md is for the PMs who install it. This file is for maintaining it.
+This repo distributes two Claude skills. aha-feature-readiness reads an Aha! report through the BMC Aha! connector, judges every feature for release readiness, and builds an interactive web page. bmc-deck builds BMC-branded PowerPoint decks from the corporate template. Both ship as a Claude Code plugin marketplace and as zips on GitHub releases. README.md is for the PMs who install them. This file is for maintaining them.
 
 ## Layout
 
-- `.claude-plugin/marketplace.json`: the marketplace manifest. Claude Code reads it on `claude plugin marketplace add cmhaas19/bmc-pm-tools`. It names the marketplace `bmc-pm-tools` and lists the one plugin.
+- `.claude-plugin/marketplace.json`: the marketplace manifest. Claude Code reads it on `claude plugin marketplace add cmhaas19/bmc-pm-tools`. It names the marketplace `bmc-pm-tools` and lists both plugins.
 - `plugins/aha-feature-readiness/.claude-plugin/plugin.json`: the plugin manifest. Its `version` is the release version.
 - `plugins/aha-feature-readiness/skills/aha-feature-readiness/`: the skill. This folder is what goes in the zip.
   - `SKILL.md`: the instructions Claude follows. It covers what to ask, what to fetch from Aha!, how to judge each check, the `judged.json` and `meta.json` fields, how to run `build.py`, and what to reply.
   - `scripts/build.py`: scores each feature, turns Aha! references into typed links, and writes one self-contained `readiness.html` plus `data.json` beside it. `score()` documents the input fields in a comment.
   - `assets/page.html`, `assets/app.css`, `assets/app.js`: the page design. `build.py` inlines all three into the HTML. `app.js` also holds the "How scoring works" text shown on the page.
   - `references/engineering-prd-quality-guide.md`: the engineering team's PRD quality guide. The engineering review preview follows it.
-- `scripts/package.sh`: builds `dist/aha-feature-readiness.zip` from the skill folder.
+- `plugins/bmc-deck/.claude-plugin/plugin.json`: bmc-deck's manifest. Its `version` is bmc-deck's release version.
+- `plugins/bmc-deck/skills/bmc-deck/`: the skill. This folder is what goes in the zip.
+  - `SKILL.md`: the design rules, the layout catalog, the brand reference and the helper API.
+  - `scripts/bmc.py`: every build helper, and `PATTERNS`, the pattern slide index and trim geometry. `scripts/render.sh` builds a deck and renders a contact sheet.
+  - `assets/`: `BMC_Template_Shell.pptx` (the template with its 27 pattern slides), `BMC_Layout_Probe.pptx`, `logos/`, and `examples/`, the reference deck's contact sheet and build script.
+  - `references/patterns.md`: the handles and trim geometry for each pattern, and the steps to add patterns.
+- `maintainer/bmc-deck/`: files for changing bmc-deck that do not ship in the zip. `tools/` holds the scripts that built the shell (`import_cab.py`, `restyle.py`, `tidy.py`, `cover.py`, `prune_anim.py`), `sources/` the decks the patterns came from, and `brand/` the BMC brand guides and eps logos.
+- `scripts/package.sh`: builds `dist/<plugin>.zip` from a skill folder. `sh scripts/package.sh` builds aha-feature-readiness, `sh scripts/package.sh bmc-deck` builds bmc-deck, and `sh scripts/package.sh all` builds both.
 - `tests/`: unit tests for `build.py` and sample fixtures. See `tests/README.md`.
 - `dist/` and `tests/out/`: build output. Both are in `.gitignore`.
 
@@ -20,6 +27,9 @@ This repo distributes one Claude skill, aha-feature-readiness, as a Claude Code 
 - **Change SKILL.md and scripts/build.py together.** They must agree on field names and scoring. The field list is in SKILL.md Step 4 and in the comment in `score()`. Scoring is stated in SKILL.md Step 4 and computed in `build.py`. The README scoring table and the "How scoring works" section in `assets/app.js` also state the weights, so a scoring change touches those too. Update the tests to match.
 - **Change assets/ only when asked.** It holds the page design.
 - **Never put customer data, real judged.json output, or API keys in the repo.** Fixtures use made-up feature IDs (prefix `DEMO`) and no real customer names.
+- **Keep the repo private.** bmc-deck's template, source decks, brand guides and `patterns.md` are BMC internal, and `patterns.md` quotes customer names from the pattern slides. Check `gh repo view --json visibility` says PRIVATE before pushing. The no-customer-data rule above still applies to aha-feature-readiness fixtures and to everything outside bmc-deck's assets and maintainer files.
+- **Change bmc-deck's SKILL.md, scripts/bmc.py and references/patterns.md together** when a pattern or helper changes. The pattern names are listed in SKILL.md, their geometry in `PATTERNS` in `bmc.py`, and their handles and trim geometry in `patterns.md`. `tests/test_bmc_deck.py` checks that they agree. The steps to add patterns are at the end of `patterns.md`.
+- **Change the shell only through maintainer/bmc-deck/tools/**, and open the result in PowerPoint before committing. LibreOffice renders files that PowerPoint reports as damaged.
 - **Ask before committing, pushing, or creating a release.**
 
 ## Test a change
@@ -50,22 +60,39 @@ This repo distributes one Claude skill, aha-feature-readiness, as a Claude Code 
 
    The plugin validate reports a missing LICENSE and icon. Those matter only for a submission to the Claude plugin directory, and the result still passes.
 
+## Test a bmc-deck change
+
+1. Install python-pptx, ideally in a venv: `pip3 install python-pptx Pillow`. Without it, the bmc-deck build tests are skipped and only the consistency tests run.
+2. Run the tests from the repo root, as for aha-feature-readiness. `tests/test_bmc_deck.py` builds the reference deck and a deck that claims and trims every pattern, and checks that SKILL.md, `bmc.py` and `patterns.md` agree.
+3. Render the reference deck and compare it with `assets/examples/eng_leaders_v2.png`. This needs LibreOffice (`brew install --cask libreoffice`) and poppler (`brew install poppler`):
+
+   ```sh
+   mkdir -p tests/out/deck && cd tests/out/deck
+   bash ../../../plugins/bmc-deck/skills/bmc-deck/scripts/render.sh ../../../plugins/bmc-deck/skills/bmc-deck/assets/examples/eng_leaders_v2_build.py
+   open sheet.png deck.pptx
+   ```
+
+4. For a change to the shell or to slide geometry, open `deck.pptx` in PowerPoint and confirm it opens without a repair prompt.
+5. When a deck shows a new composition worth keeping, add it to "Compositions the reference deck proved" in SKILL.md.
+
 ## Release
 
-1. Bump `version` in `plugins/aha-feature-readiness/.claude-plugin/plugin.json`.
+Every release carries both zips, because the README sends Claude app users to the latest release for either skill.
+
+1. Bump `version` in the `plugin.json` of each plugin that changed: `plugins/aha-feature-readiness/.claude-plugin/plugin.json`, `plugins/bmc-deck/.claude-plugin/plugin.json`, or both.
 2. Commit and push.
-3. Build the zip:
+3. Build both zips:
 
    ```sh
-   sh scripts/package.sh
+   sh scripts/package.sh all
    ```
 
-4. Create the GitHub release with the zip attached:
+4. Create the GitHub release with both zips attached. Name the tag after what changed, such as `aha-feature-readiness-v1.0.5`, `bmc-deck-v1.0.1`, or both joined with `+` when both changed:
 
    ```sh
-   gh release create vX.Y.Z dist/aha-feature-readiness.zip --title "vX.Y.Z" --notes "<what changed>"
+   gh release create <tag> dist/aha-feature-readiness.zip dist/bmc-deck.zip --title "<tag>" --notes "<what changed>"
    ```
 
-   If `gh` is not available, use the website: open the repo on GitHub, select **Releases**, then **Draft a new release**. Create the tag `vX.Y.Z`, set the title to `vX.Y.Z`, describe what changed, attach `dist/aha-feature-readiness.zip`, and select **Publish release**.
+   If `gh` is not available, use the website: open the repo on GitHub, select **Releases**, then **Draft a new release**. Create the tag, set the title to the tag, describe what changed, attach both zips, and select **Publish release**.
 
 Claude app users update by uploading the new zip. Claude Code users update with `claude plugin marketplace update bmc-pm-tools`.

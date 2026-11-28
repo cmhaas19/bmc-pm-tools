@@ -1,0 +1,6 @@
+{
+  "name": "bmc-deck",
+  "version": "1.0.0",
+  "description": "Build BMC-branded PowerPoint decks from the corporate template, designed slide by slide to the BMC brand guide",
+  "author": { "name": "Chris Haas" }
+}

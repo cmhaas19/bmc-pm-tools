@@ -1,6 +1,11 @@
 # BMC PM tools
 
-This repo distributes the aha-feature-readiness skill for Claude, built by Chris Haas, Senior Director, Control-M SaaS PM at BMC.
+This repo distributes two skills for Claude, built by Chris Haas, Senior Director, Control-M SaaS PM at BMC:
+
+- **aha-feature-readiness** checks every feature in an Aha! report for release readiness. Most of this page covers it.
+- **bmc-deck** builds BMC-branded PowerPoint decks from the corporate template. See [bmc-deck](#bmc-deck).
+
+This repo is private, because bmc-deck carries BMC internal files. Do not share the repo or its release zips outside BMC.
 
 ## What aha-feature-readiness does
 
@@ -101,7 +106,42 @@ Each feature earns up to 100 points:
 - **Internal items.** An item typed Internal that customers see, buy, or ask for gets a to-do to change its type to Feature, and is scored as a Feature.
 - **Engineering review preview** is shown on each card but never changes the score.
 
-## Update
+## Update aha-feature-readiness
 
 - **Claude app:** download `aha-feature-readiness.zip` from the [latest release](https://github.com/cmhaas19/bmc-pm-tools/releases/latest) and upload it again from **Plugins > Add**.
+- **Claude Code:** run `claude plugin marketplace update bmc-pm-tools`.
+
+## bmc-deck
+
+Ask Claude for a BMC deck, such as "Build a BMC deck for our Q3 roadmap review from these notes," and it builds a PowerPoint file from the BMC corporate template. It designs each slide for its content, following the BMC brand guide for color, type, graphics, and charts, and checks a render of every slide before it hands you the file. It suits exec and QBR reviews, roadmaps, customer briefings, and enablement.
+
+### Install in the Claude app
+
+1. Turn on code execution, as described in [Turn on code execution](#turn-on-code-execution).
+2. Download `bmc-deck.zip` from the [latest release](https://github.com/cmhaas19/bmc-pm-tools/releases/latest). You need read access to this repo.
+3. In Claude, select **Plugins** in the sidebar, then **Add**, and upload the zip.
+4. Check that **bmc-deck** now shows on the **Skills** tab.
+
+### Install in Claude Code
+
+```sh
+claude plugin marketplace add cmhaas19/bmc-pm-tools
+claude plugin install bmc-deck@bmc-pm-tools
+```
+
+Claude Code builds and renders on your own machine, so it also needs:
+
+```sh
+pip3 install python-pptx Pillow
+brew install --cask libreoffice
+brew install poppler
+```
+
+### Run it
+
+Ask for a BMC deck, and give Claude the content: notes, a document, or an existing deck to redesign. Say who the audience is if it is not obvious. Claude outlines the slides, builds the deck, checks the render, and gives you the `.pptx` file. Open it in PowerPoint for the final look, since renders substitute a font for Tenorite.
+
+### Update
+
+- **Claude app:** download `bmc-deck.zip` from the [latest release](https://github.com/cmhaas19/bmc-pm-tools/releases/latest) and upload it again from **Plugins > Add**.
 - **Claude Code:** run `claude plugin marketplace update bmc-pm-tools`.
