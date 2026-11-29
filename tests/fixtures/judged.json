@@ -240,7 +240,7 @@
     "name_issues": [
       [6, "Drop the \"Ability to\" opener and start with what the user can do."],
       [7, "Move the status word \"WIP\" and a note in parentheses out of the name and into the description."],
-      [10, "The name says dashboard, but the requirements describe a monthly usage email."]
+      [9, "The name says dashboard, but the requirements describe a monthly usage email."]
     ],
     "name_new": "Email account owners their monthly usage",
     "name_mismatch": "The name says dashboard, but the requirements describe a monthly usage email.",

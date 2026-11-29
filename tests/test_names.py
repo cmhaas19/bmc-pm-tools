@@ -37,16 +37,14 @@ class ReportNameTests(unittest.TestCase):
         self.assertEqual(rules('Renew the ISO/IEC 27001 certification'), [])
         self.assertEqual(rules('Run 2M/day jobs on one tenant'), [])
 
-    def test_non_breaking_hyphen_is_rule_9_and_still_a_product(self):
-        self.assertEqual(rules('Run 2M jobs on one Control\u2011M tenant'), [9])
-        self.assertIn('non-standard hyphen', dict(names.check('Run Control\u2011M jobs'))[9])
+    def test_non_breaking_hyphen_is_still_a_product(self):
+        self.assertEqual(rules('Run 2M jobs on one Control\u2011M tenant'), [])
 
     def test_proper_nouns_are_not_title_case(self):
         self.assertEqual(rules('Schedule upgrades in Australia from Unified View'), [])
 
-    def test_zero_width_characters_are_named(self):
-        reason = dict(names.check('Migrate​ agent data'))[9]
-        self.assertIn('U+200B', reason)
+    def test_hidden_characters_are_not_reported(self):
+        self.assertEqual(rules('SaaS Migration-\u200b Migrate\u200b agent data'), [3])
 
 
 class RuleTests(unittest.TestCase):
@@ -88,16 +86,10 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(rules('Retry Failed Jobs In Bulk'), [8])
         self.assertEqual(rules('Retry AWS and SAP jobs from Control-M SaaS'), [])
 
-    def test_dashes_and_whitespace(self):
-        reason = dict(names.check('Retry—failed  jobs \n'))[9]
-        for part in ['em dash', 'double space']:
-            self.assertIn(part, reason)
-        self.assertNotIn('trailing', reason)
-
-    def test_edge_whitespace_is_not_checked(self):
-        self.assertEqual(rules('Show customer migration readiness '), [])
-        self.assertEqual(rules(' Show customer migration readiness\n'), [])
-        self.assertEqual(rules('Show customer\nmigration readiness'), [9])
+    def test_spacing_and_dashes_are_not_checked(self):
+        for n in ['Retry failed  jobs', ' Show customer migration readiness\n', 'Show customer\nmigration readiness',
+                  'Annual April downtime maintenance \u2014 4-week notice']:
+            self.assertNotIn(9, rules(n), n)
 
     def test_recommended_examples_pass(self):
         for n in ['Attach job output to email alerts', 'Fail over EMEA tenants to a second region']:

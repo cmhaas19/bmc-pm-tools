@@ -9,7 +9,7 @@ This repo distributes two Claude skills. aha-feature-readiness reads an Aha! rep
 - `plugins/aha-feature-readiness/skills/aha-feature-readiness/`: the skill. This folder is what goes in the zip.
   - `SKILL.md`: the instructions Claude follows. It covers what to ask, what to fetch from Aha!, how to judge each check, the `judged.json` and `meta.json` fields, how to run `build.py`, and what to reply.
   - `scripts/build.py`: scores each feature, turns Aha! references into typed links, and writes one self-contained `readiness.html` plus `data.json` beside it. `score()` documents the input fields in a comment.
-  - `scripts/names.py`: the rule-based feature name checks (rules 2, 3, 4, 6, 7, 9, and parts of 5 and 8 of the naming standard in SKILL.md Step 3). Claude runs it while judging, and `build.py` imports it for the default `name_s` and `name_issues` and to check `name_new`.
+  - `scripts/names.py`: the rule-based feature name checks (rules 2, 3, 4, 6, 7, and parts of 5 and 8 of the naming standard in SKILL.md Step 3). Claude runs it while judging, and `build.py` imports it for the default `name_s` and `name_issues` and to check `name_new`.
   - `references/naming-terms.json`: the product names, acronyms, field prefixes, filler, and status words `names.py` uses. Add terms here without code changes.
   - `assets/page.html`, `assets/app.css`, `assets/app.js`: the page design. `build.py` inlines all three into the HTML. `app.js` also holds the "How scoring works" text shown on the page.
   - `references/engineering-prd-quality-guide.md`: the engineering team's PRD quality guide. The engineering review preview follows it.

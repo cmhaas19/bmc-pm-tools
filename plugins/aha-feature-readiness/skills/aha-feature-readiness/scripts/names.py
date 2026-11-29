@@ -1,8 +1,9 @@
 """Rule-based checks of feature names against the naming standard in SKILL.md Step 3.
 
 Checks rules 2 (length), 3 (prefix that repeats a field), 4 (& and / and lists), 5 (parameter
-names), 6 (filler openers), 7 (status words and parentheticals), 8 (Title Case), and 9 (clean
-text). Claude judges rules 1, 5 (other jargon), 8 (terms across the report), and 10.
+names), 6 (filler openers), 7 (status words and parentheticals), and 8 (Title Case). Claude
+judges rules 1, 5 (other jargon), 8 (terms across the report), and 9. Invisible characters and
+extra spaces are dropped before checking, and never reported.
 The word lists are in references/naming-terms.json.
 
 Usage:
@@ -10,11 +11,11 @@ Usage:
   python3 names.py --name "Attach job output to email alerts" [--area "..."] [--group "..."]
 Prints {id: [[rule, reason], ...]} for every feature, or the flags for one name.
 """
-import json, os, re, sys, unicodedata
+import json, os, re, sys
 
 RULES = {1: 'Capability first', 2: 'Short', 3: 'No field prefix', 4: 'One capability',
          5: 'Customer language', 6: 'No filler', 7: 'No status or notes', 8: 'Consistent terms',
-         9: 'Clean text', 10: 'Matches the record'}
+         9: 'Matches the record'}
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'references', 'naming-terms.json')) as _fh:
     TERMS = json.load(_fh)
@@ -57,20 +58,6 @@ def short_tail(text):
     parts = re.findall(r'\([^)]*\)?', text)
     return (len(parts) == 1 and text.endswith(parts[0]) and len(text) > len(parts[0])
             and 0 < len(re.findall(r'\w+', parts[0])) <= 3)
-
-def _dirt(raw):
-    found = []
-    # Leading and trailing whitespace is not checked: Aha! does not show it, so a PM cannot see it.
-    if re.search(r'\S[\r\n]+\S', raw): found.append('a line break inside the name')
-    if re.search(r'\S {2,}\S', raw): found.append('a double space')
-    odd = sorted(set(INVISIBLE.findall(raw) + ODD_SPACE.findall(raw)))
-    if odd:
-        found.append(('invisible characters' if len(odd) > 1 else 'an invisible character') + ' (' +
-                     ', '.join(f'{unicodedata.name(c, "unnamed").lower()} U+{ord(c):04X}' for c in odd) + ')')
-    if ODD_HYPHEN.search(raw): found.append('a non-standard hyphen (U+2010 or U+2011)')
-    if '–' in raw: found.append('an en dash')
-    if '—' in raw: found.append('an em dash')
-    return found
 
 def _is_acronym(w):
     return w in TERMS['acronyms'] or not re.search('[a-z]', w) or bool(re.fullmatch(r'[A-Z]{2,}s', w))
@@ -118,9 +105,6 @@ def check(name, area='', group=''):
             if w and w[0].isupper() and 'Ⓟ' not in w and not _is_acronym(w)]
     if len(caps) >= 3:
         flags.append([8, f'Use sentence case; {", ".join(caps)} should be lowercase.'])
-    dirt = _dirt(raw)
-    if dirt:
-        flags.append([9, f'Clean the text: it has {", ".join(dirt[:-1]) + (", and " if len(dirt) > 2 else " and ") + dirt[-1] if len(dirt) > 1 else dirt[0]}.'])
     return flags
 
 

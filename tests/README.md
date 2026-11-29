@@ -42,7 +42,7 @@ They need only Python 3 and its standard library, except the bmc-deck build test
 | DEMO-102 | Wrong initiative, closed goal, no Value, weak PRD, a name joining 2 capabilities | 35 | Not ready |
 | DEMO-103 | Initiative waiting on a decision | 88 | Waiting |
 | DEMO-104 | Internal item, workspace with no Value field | 92 | Ready |
-| DEMO-105 | Mistyped Internal item, master feature mismatch, goal on the feature, no product area, a name to rename with a rule 10 mismatch | 55 | Not ready |
+| DEMO-105 | Mistyped Internal item, master feature mismatch, goal on the feature, no product area, a name to rename with a rule 9 mismatch | 55 | Not ready |
 
 `fixtures/names.json` holds feature names from a real Control-M SaaS report under made-up `DEMO` IDs, each with the script rules it fails.
 
