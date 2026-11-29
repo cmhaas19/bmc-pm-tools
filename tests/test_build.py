@@ -42,7 +42,7 @@ class ScoreTests(unittest.TestCase):
         want = {
             'DEMO-101': (100, 'Ready'),      # everything passes
             'DEMO-102': (35, 'Not ready'),   # wrong initiative, closed goal, no Value, name to rename
-            'DEMO-103': (88, 'Waiting'),     # initiative blocked, left out: 70 of 80
+            'DEMO-103': (80, 'Not ready'),   # name to rename, every other basic met
             'DEMO-104': (92, 'Ready'),       # Internal, no Value field: 60 of 65
             'DEMO-105': (55, 'Not ready'),   # no product area, master feature mismatch
         }
@@ -68,7 +68,6 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(labels('DEMO-102'), ['Initiative', 'Goal', 'Value', 'Problem', 'Persona', 'Evidence'])
         self.assertEqual(labels('DEMO-103'), ['Evidence', 'Scope'])
         self.assertEqual(labels('DEMO-105'), ['Type', 'Goal', 'Master feature', 'Product area', 'Persona', 'Evidence', 'Scope'])
-        self.assertEqual(len(self.s['DEMO-103']['waits']), 1)
 
     def test_engineering_preview_never_changes_score(self):
         f = dict(self.raw['DEMO-101'], d=[0] * 8, intake=[False] * 9)
@@ -116,6 +115,11 @@ class DefaultsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'DEMO-101 is missing ini_s'):
             build.score(f, HOST)
 
+    def test_blocked_is_refused(self):
+        f = dict(load('judged.json')[0], ini_s='blocked')
+        with self.assertRaisesRegex(ValueError, "DEMO-101 has ini_s 'blocked'"):
+            build.score(f, HOST)
+
     def test_engineering_fields_required_only_with_preview(self):
         f = {k: v for k, v in load('judged.json')[0].items() if k not in ('intake', 'd')}
         with self.assertRaisesRegex(ValueError, 'missing intake, d'):
@@ -148,9 +152,15 @@ class NameTests(unittest.TestCase):
         s = build.score(f, HOST)
         self.assertEqual((s['score'], s['state']), (90, 'Not ready'))
 
-    def test_failing_name_blocks_waiting(self):
-        f = dict(load('judged.json')[2], name='Support for regions', name_new='Pick a region for new tenants')
+    def test_optional_names_do_not_block_ready(self):
+        f = load('judged.json')[2]
         self.assertEqual(build.score(f, HOST)['state'], 'Not ready')
+        s = build.score(f, HOST, strict_names=False)
+        self.assertEqual((s['score'], s['state'], s['nm']['s']), (80, 'Ready', 'fail'))
+
+    def test_optional_names_still_need_the_other_basics(self):
+        s = build.score(load('judged.json')[1], HOST, strict_names=False)
+        self.assertEqual(s['state'], 'Not ready')
 
     def test_dropping_every_flag_earns_the_points(self):
         f = dict(self.base, name='Export Acme/Server data', name_s='pass')
@@ -225,7 +235,7 @@ class BuildTests(unittest.TestCase):
                                 '--prefixes', 'DEMO', '--out', out], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(r.stdout.strip(),
-                             f'5 features: 2 ready, 2 not ready, 1 waiting, average 74, 2 names to fix. Wrote {out}')
+                             f'5 features: 2 ready, 3 not ready, average 72, 3 names to fix. Wrote {out}')
             page = read(out)
             for placeholder in ['__TITLE__', '__CSS__', '__JS__', '__DATA__']:
                 self.assertNotIn(placeholder, page)
@@ -251,10 +261,18 @@ class BuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             r, out = self.run_cli(tmp, lean, '--no-eng')
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn('2 ready, 2 not ready, 1 waiting, average 74', r.stdout)
+            self.assertIn('2 ready, 3 not ready, average 72', r.stdout)
             data = json.loads(read(os.path.join(tmp, 'data.json')))
             self.assertIs(data['eng'], False)
             self.assertTrue(all(f['eng'] is None for f in data['features']))
+
+    def test_cli_with_optional_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            r, out = self.run_cli(tmp, load('judged.json'), '--names-optional')
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn('3 ready, 2 not ready, average 72, 3 names to fix (not required for Ready).', r.stdout)
+            data = json.loads(read(os.path.join(tmp, 'data.json')))
+            self.assertIs(data['strict_names'], False)
 
     def test_cli_reports_missing_field(self):
         f = dict(load('judged.json')[1])

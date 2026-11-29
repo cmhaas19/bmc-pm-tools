@@ -19,7 +19,7 @@ import names  # noqa: E402
 
 # The skill's version, shown on the page. Keep it equal to version in the plugin's plugin.json
 # (the Claude app zip holds only the skill folder, so the page cannot read plugin.json).
-VERSION = '1.1.6'
+VERSION = '1.1.7'
 W = [14, 16, 14, 12, 16, 14, 10, 4]
 # Points per check. The PRD's 40 are 10 per category (Problem, Persona, Evidence, Scope).
 POINTS = {'prd': 40, 'ini': 20, 'value': 15, 'name': 10, 'pa': 8, 'mf': 7}
@@ -53,6 +53,9 @@ def fill(f, eng=True):
     if missing:
         raise ValueError(f"feature {f.get('id', '?')} is missing {', '.join(missing)}")
     f = {**DEFAULTS, **f}
+    for k, ok in (('ini_s', ('pass', 'fail')), ('goal_s', ('pass', 'fail')), ('mf_s', ('pass', 'fail', 'na'))):
+        if f[k] not in ok:
+            raise ValueError(f"feature {f['id']} has {k} {f[k]!r}; use {' or '.join(map(repr, ok))}")
     flags = names.check(f['name'], f['area'], f['group'])
     f.setdefault('name_s', 'fail' if flags else 'pass')
     f.setdefault('name_issues', flags if f['name_s'] == 'fail' else [])
@@ -100,10 +103,10 @@ def verdict(d):
         lvl = max(0, lvl - 1)
     return trr, bands[lvl]
 
-def score(f, host, eng=True):
+def score(f, host, eng=True, strict_names=True):
     # f: id, name, pm (full name), status, kind, internal (bool), mistyped (reason or ''),
-    # area, ini_id, ini_name, ini_s ('pass'|'fail'|'blocked'), ini_note, goal_id, goal_name,
-    # goal_s ('pass'|'fail'|'blocked'), goal_note, mf_s ('pass'|'fail'|'na'), mf_note,
+    # area, ini_id, ini_name, ini_s ('pass'|'fail'), ini_note, goal_id, goal_name,
+    # goal_s ('pass'|'fail'), goal_note, mf_s ('pass'|'fail'|'na'), mf_note,
     # value (str or None), value_na (bool), pa (bool), pa_na (bool), feature_goals (bool),
     # prd: {Problem, Persona, Evidence, Scope: 0|1|2}, fb: {category: action text},
     # intake: [9 bools], d: [8 ints 0-4], blockers: [[dim index 0-7, text]],
@@ -124,14 +127,13 @@ def score(f, host, eng=True):
         avail += POINTS['pa']; earned += POINTS['pa'] if f['pa'] else 0
     avail += POINTS['name']; earned += POINTS['name'] if f['name_s'] == 'pass' else 0
     ini_ok = f['ini_s'] == 'pass' and f['goal_s'] == 'pass'
-    if f['ini_s'] != 'blocked':
-        avail += POINTS['ini']; earned += POINTS['ini'] if ini_ok else 0
-    if f['mf_s'] != 'blocked':
-        avail += POINTS['mf']; earned += POINTS['mf'] if f['mf_s'] in ('pass', 'na') else 0
+    avail += POINTS['ini']; earned += POINTS['ini'] if ini_ok else 0
+    avail += POINTS['mf']; earned += POINTS['mf'] if f['mf_s'] in ('pass', 'na') else 0
     s = round(100 * earned / avail) if avail else 0
     basics = (f['prd']['Problem'] >= 1 and (f['value'] or f['value_na']) and (f['pa'] or f['pa_na'])
-              and f['name_s'] == 'pass')
-    state = 'Ready' if ini_ok and basics else 'Waiting' if f['ini_s'] == 'blocked' and basics else 'Not ready'
+              and (f['name_s'] == 'pass' or not strict_names))
+    # With strict_names off, a failing name still costs its points but does not block Ready.
+    state = 'Ready' if ini_ok and basics else 'Not ready'
     todos = []
     if f['mistyped']: todos.append(['Type', link('Change the type to Feature. ' + f['mistyped'], host)])
     if f['ini_s'] == 'fail': todos.append(['Initiative', link(f['ini_note'], host)])
@@ -158,21 +160,20 @@ def score(f, host, eng=True):
     return {
         'id': f['id'], 'name': f['name'], 'pm': f['pm'].split()[0], 'state': state, 'score': s,
         'status': f['status'], 'kind': f['kind'], 'area': f['area'] or 'No product area',
-        'ini': ini_html, 'ini_s': 'blocked' if f['ini_s'] == 'blocked' else ('pass' if f['ini_s'] == 'pass' else 'fail'),
+        'ini': ini_html, 'ini_s': f['ini_s'],
         'goal': goal_html, 'goal_s': f['goal_s'],
         'mf_s': 'pass' if f['mf_s'] == 'na' else f['mf_s'],
         'val': f['value'], 'pa': bool(f['pa']), 'prd': prd, 'prd_avail': prd_av,
         'mistyped': bool(f['mistyped']), 'cats': cats, 'todos': todos,
-        'waits': [link(f['ini_note'], host)] if f['ini_s'] == 'blocked' else [],
         'eng': eng_out, 'nm': name_out,
     }
 
 
-def build(features, meta, host, out, eng=True):
+def build(features, meta, host, out, eng=True, strict_names=True):
     global RECORDS
     RECORDS = {k: names.clean(v) for k, v in (meta.get('records') or {}).items() if v and names.clean(v)}
     meta = {k: v for k, v in meta.items() if k != 'records'}
-    scored = [score(f, host, eng) for f in features]
+    scored = [score(f, host, eng, strict_names) for f in features]
     firsts = {}
     for f in features:
         firsts.setdefault(f['pm'].split()[0], set()).add(f['pm'])
@@ -187,7 +188,8 @@ def build(features, meta, host, out, eng=True):
     for f, s in zip(features, scored):
         if f['pm'] in fix:
             s['pm'] = fix[f['pm']]
-    data = {'meta': meta, 'version': VERSION, 'pms': pms, 'eng': eng, 'features': scored}
+    data = {'meta': meta, 'version': VERSION, 'pms': pms, 'eng': eng, 'strict_names': strict_names,
+            'features': scored}
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets')
     page = open(os.path.join(here, 'page.html')).read()
     css = open(os.path.join(here, 'app.css')).read()
@@ -209,14 +211,17 @@ if __name__ == '__main__':
     ap.add_argument('--prefixes', required=True)
     ap.add_argument('--out', default='readiness.html')
     ap.add_argument('--no-eng', action='store_true', help='leave out the engineering review preview')
+    ap.add_argument('--names-optional', action='store_true',
+                    help='a failing name still costs its 10 points but does not block Ready')
     a = ap.parse_args()
     PREFIXES = set(p.strip() for p in a.prefixes.split(',') if p.strip())
     try:
-        d = build(json.load(open(a.features)), json.load(open(a.meta)), a.host.rstrip('/'), a.out, eng=not a.no_eng)
+        d = build(json.load(open(a.features)), json.load(open(a.meta)), a.host.rstrip('/'), a.out, eng=not a.no_eng,
+                  strict_names=not a.names_optional)
     except ValueError as e:
         raise SystemExit(f'judged.json: {e}')
     from collections import Counter
     c = Counter(f['state'] for f in d['features'])
     avg = round(sum(f['score'] for f in d['features']) / len(d['features'])) if d['features'] else 0
     bad = sum(f['nm']['s'] == 'fail' for f in d['features'])
-    print(f"{len(d['features'])} features: {c['Ready']} ready, {c['Not ready']} not ready, {c['Waiting']} waiting, average {avg}, {bad} names to fix. Wrote {a.out}")
+    print(f"{len(d['features'])} features: {c['Ready']} ready, {c['Not ready']} not ready, average {avg}, {bad} names to fix{' (not required for Ready)' if a.names_optional else ''}. Wrote {a.out}")

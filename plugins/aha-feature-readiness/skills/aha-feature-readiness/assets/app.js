@@ -15,7 +15,7 @@ document.getElementById('app').innerHTML = `
       <p>Fewest ready first. Select a PM to filter the board.</p>
       <div class="pmrow pmhead" aria-hidden="true"><span>PM</span><span class="rd">Features ready</span><span class="av">Avg score</span></div>
       <div id="pmrows"></div>
-      <div class="legend"><span><i style="background:#5cc98a"></i>Ready</span><span><i style="background:#8fa6bc"></i>Waiting on a decision</span><span><i class="sw-empty"></i>Not ready</span></div>
+      <div class="legend"><span><i style="background:#5cc98a"></i>Ready</span><span><i class="sw-empty"></i>Not ready</span></div>
     </div>
   </div>
 </header>
@@ -57,7 +57,7 @@ document.getElementById('app').innerHTML = `
 <section class="how" id="how">
   <div class="wrap">
     <h2>How scoring works</h2>
-    <p>Each feature earns up to 100 points. Checks that don't apply, or are waiting on a decision, are left out and the score is scaled to the points available.</p>
+    <p>Each feature earns up to 100 points. Checks that don't apply are left out and the score is scaled to the points available.</p>
     <div class="weights">
       <div><b>40</b><strong>PRD</strong><span>Problem, persona, evidence, and scope at 10 each</span></div>
       <div><b>20</b><strong>Initiative</strong><span>The right initiative, under an open goal</span></div>
@@ -67,10 +67,10 @@ document.getElementById('app').innerHTML = `
       <div><b>7</b><strong>Master feature</strong><span>Links to no other initiative or goal</span></div>
     </div>
     <div class="rules">
-      <div><strong>Ready</strong><p>The right initiative under an open goal, a PRD that states the problem, a Value, a product area, and a name that meets the standard. Waiting means the initiative is held for a decision and the other basics are met.</p></div>
+      <div><strong>Ready</strong><p id="readyrule">The right initiative under an open goal, a PRD that states the problem, a Value, a product area, and a name that meets the standard.</p></div>
       <div><strong>PRD</strong><p>Each category is 10 if complete, 5 if partial, and 0 if missing. Evidence means named accounts, cases, blocked deals, or a competitive gap. Business value, metrics, and an out-of-scope list are not scored this round.</p></div>
       <div><strong>Internal</strong><p>Same checks, but the PRD counts problem and scope only. Customer-facing items typed Internal are flagged to change to Feature and scored as Features.</p></div>
-      <div><strong>Feature name</strong><p>10 points, all or nothing, and needed for Ready. A name says what the user can do once the feature ships, in 2 to 6 words and at most 8, with no prefix that repeats a field, one capability, and no filler, status, or notes. A failing name gets a recommended name.</p></div>
+      <div><strong>Feature name</strong><p><span id="namerule">10 points, all or nothing, and needed for Ready.</span> A name says what the user can do once the feature ships, in 2 to 6 words and at most 8, with no prefix that repeats a field, one capability, and no filler, status, or notes. A failing name gets a recommended name.</p></div>
       <div id="engrule"><strong>Engineering review preview</strong><p>Uses the engineering team's PRD quality guide and doesn't change the score. Intake counts 9 basics: problem, customer value, persona, success metrics, scope, numbered requirements, acceptance criteria, dependencies, and risks. Technical review readiness scores 8 weighted dimensions from 0 (missing) to 4 (strong) into a score out of 100: 85 and up is Ready, 70 to 84 Ready with conditions, 55 to 69 Needs revision, and below 55 Not ready. The verdict drops a level if risk or acceptance criteria score 1 or less, or two or more dimensions score 2 or less.</p></div>
     </div>
   </div>
@@ -97,9 +97,14 @@ if (!ENG) {
 }
 const DIMS = ['Scope & completeness','Risk','Testability','Coverage','Acceptance criteria','Release readiness','Regression & detection','Automation readiness'];
 const W = [14,16,14,12,16,14,10,4];
-const ORDER = {'Not ready':0,'Waiting':1,'Ready':2};
-const STLAB = {'Ready':'Ready','Not ready':'Not ready','Waiting':'Waiting on a decision'};
-const stc = s => s === 'Ready' ? 'st-Ready' : s === 'Waiting' ? 'st-Waiting' : 'st-Not';
+const ORDER = {'Not ready':0,'Ready':1};
+const STLAB = {'Ready':'Ready','Not ready':'Not ready'};
+const stc = s => s === 'Ready' ? 'st-Ready' : 'st-Not';
+const STRICT = D.strict_names !== false;  /* false when this report doesn't require a passing name for Ready */
+if (!STRICT) {
+  document.getElementById('readyrule').textContent = 'The right initiative under an open goal, a PRD that states the problem, a Value, and a product area. This report does not require a passing name for Ready.';
+  document.getElementById('namerule').textContent = '10 points, all or nothing. This report does not require it for Ready.';
+}
 const col = n => n >= 80 ? 'var(--ready)' : n >= 60 ? 'var(--mid)' : 'var(--work)';
 const bcol = n => n >= 80 ? '#5cc98a' : n >= 60 ? '#d79bdb' : '#ff5a4d';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -108,9 +113,9 @@ const text = s => { const d = document.createElement('div'); d.innerHTML = s; re
 const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0;
 
 const ISSUES = [
-  {k:'ini', l:'Right initiative', test:f => f.ini_s !== 'blocked', pass:f => f.ini_s === 'pass'},
-  {k:'goal', l:'Rolls up to an open goal', test:f => f.goal_s !== 'blocked', pass:f => f.goal_s === 'pass'},
-  {k:'mf', l:'Master feature matches', test:f => f.mf_s !== 'blocked', pass:f => f.mf_s === 'pass'},
+  {k:'ini', l:'Right initiative', test:() => true, pass:f => f.ini_s === 'pass'},
+  {k:'goal', l:'Rolls up to an open goal', test:() => true, pass:f => f.goal_s === 'pass'},
+  {k:'mf', l:'Master feature matches', test:() => true, pass:f => f.mf_s === 'pass'},
   {k:'val', l:'Value entered', test:() => true, pass:f => !!f.val},
   {k:'pa', l:'Product area selected', test:() => true, pass:f => f.pa},
   {k:'type', l:'Type matches the work', test:() => true, pass:f => !f.mistyped},
@@ -123,16 +128,17 @@ const nameBad = () => F.filter(f => f.nm && f.nm.s === 'fail').length;
 let S = {q:'', pm:'all', state:'all', issue:'all', sort:'state'};
 try { Object.assign(S, JSON.parse(localStorage.getItem('rr-filters') || '{}')); } catch (e) {}
 if (!ENG && S.sort === 'eng') S.sort = 'state';
+if (S.state !== 'all' && !(S.state in ORDER)) S.state = 'all';  /* a filter saved by an older page */
 const open = new Set();
 const save = () => { try { localStorage.setItem('rr-filters', JSON.stringify(S)); } catch (e) {} };
 
 /* header */
 const cnt = s => F.filter(f => f.state === s).length;
 document.getElementById('headline').textContent = `${cnt('Ready')} of ${F.length} features are ready`;
-document.getElementById('lede').textContent = `${cnt('Not ready')} need work and ${cnt('Waiting')} are waiting on a decision. The average score is ${avg(F.map(f => f.score))} out of 100 across ${PMS.length} PMs. ${nameBad() === 1 ? '1 feature name needs' : nameBad() + ' feature names need'} fixing.`;
+document.getElementById('lede').textContent = `${cnt('Not ready')} need work. The average score is ${avg(F.map(f => f.score))} out of 100 across ${PMS.length} PMs. ${nameBad() === 1 ? '1 feature name needs' : nameBad() + ' feature names need'} fixing${STRICT ? '' : ', which this report does not require for Ready'}.`;
 
 function renderKpis() {
-  const k = [['Ready', cnt('Ready'), '#5cc98a'], ['Not ready', cnt('Not ready'), '#ff5a4d'], ['Waiting', cnt('Waiting'), '#8fa6bc']];
+  const k = [['Ready', cnt('Ready'), '#5cc98a'], ['Not ready', cnt('Not ready'), '#ff5a4d']];
   document.getElementById('kpis').innerHTML = k.map(([s, n, c]) =>
     `<button class="kpi" type="button" data-state="${s}" aria-pressed="${S.state === s}"><b style="color:${c}">${n}</b><span>${STLAB[s]}</span></button>`).join('') +
     `<button class="kpi" type="button" data-state="all" aria-pressed="false"><b style="color:${bcol(avg(F.map(f => f.score)))}">${avg(F.map(f => f.score))}</b><span>Average score</span></button>` +
@@ -145,9 +151,9 @@ function renderPmChart() {
   document.getElementById('pmrows').innerHTML = order.map(p => {
     const r = F.filter(f => f.pm === p), n = r.length;
     /* Not ready is left unfilled, so the empty track is what is missing. */
-    const seg = ['Ready','Waiting','Not ready'].map(s => {
+    const seg = ['Ready','Not ready'].map(s => {
       const c = r.filter(f => f.state === s).length;
-      return c ? `<i style="width:${100 * c / n}%;background:${s === 'Ready' ? '#5cc98a' : s === 'Waiting' ? '#8fa6bc' : 'transparent'}" title="${c} ${STLAB[s].toLowerCase()}"></i>` : '';
+      return c ? `<i style="width:${100 * c / n}%;background:${s === 'Ready' ? '#5cc98a' : 'transparent'}" title="${c} ${STLAB[s].toLowerCase()}"></i>` : '';
     }).join('');
     const a = avg(r.map(f => f.score));
     const rc = r.filter(f => f.state === 'Ready').length;
@@ -208,11 +214,10 @@ function card(f) {
     return `<span class="chip ${k}">${esc(c.n)}: ${w}</span>`;
   }).join('');
   const nm = f.nm || {s:'pass', issues:[], new:'', mismatch:''};
-  const nameTip = nm.s === 'fail' ? `<span class="tip"><button type="button" class="tipbtn" aria-label="Why rename ${esc(f.id)}" aria-describedby="tip-${esc(f.id)}">i</button><span class="tipbox" role="tooltip" id="tip-${esc(f.id)}"><b>Current name</b>${esc(f.name)}${nm.issues.map(([r, l, t]) => `<b>Rule ${r} · ${esc(l)}</b>${esc(text(t))}`).join('')}<small>Worth 10 points, and needed for Ready.</small></span></span>` : '';
+  const nameTip = nm.s === 'fail' ? `<span class="tip"><button type="button" class="tipbtn" aria-label="Why rename ${esc(f.id)}" aria-describedby="tip-${esc(f.id)}">i</button><span class="tipbox" role="tooltip" id="tip-${esc(f.id)}"><b>Current name</b>${esc(f.name)}${nm.issues.map(([r, l, t]) => `<b>Rule ${r} · ${esc(l)}</b>${esc(text(t))}`).join('')}<small>${STRICT ? 'Worth 10 points, and needed for Ready.' : 'Worth 10 points. Not required for Ready in this report.'}</small></span></span>` : '';
   const todos = f.todos.length
     ? `<ol class="todo">${f.todos.map(([l, t]) => `<li><span><em>${esc(l)}</em>${t}</span></li>`).join('')}</ol>`
     : `<div class="done">✓ Nothing to do</div>`;
-  const waits = f.waits.map(w => `<div class="wait"><b>Waiting</b>${w}</div>`).join('');
   const newLine = nm.s === 'fail' ? `<span class="fnew" style="display:block">Rename to: ${esc(nm.new)}</span>` : '';
   const e = f.eng;
   let engPanel = '';
@@ -244,7 +249,7 @@ function card(f) {
     <div>
       <h3>Initiative</h3><p style="margin:0 0 14px;font-size:15px">${f.ini}</p><h3>Goal</h3><p style="margin:0 0 14px;font-size:15px">${f.goal}</p>
       <h3>PRD by category</h3><div class="chips">${chips}</div>
-      <h3>To do</h3>${todos}${waits}
+      <h3>To do</h3>${todos}
       <h3 style="margin-top:16px">Name${nameTip}</h3>${nm.s === 'fail'
         ? `<p class="namefix">Rename to: <b class="newname">${esc(nm.new)}</b><button type="button" class="copybtn" data-copy="${esc(nm.new)}" aria-label="Copy the new name">${COPY_ICON}<span class="copied" aria-live="polite"></span></button></p>`
         : '<div class="done">✓ Meets the naming standard</div>'}
@@ -278,7 +283,7 @@ function renderBoard() {
     const g = r.filter(f => f.pm === p);
     if (!g.length) return '';
     const all = F.filter(f => f.pm === p);
-    const parts = ['Ready','Not ready','Waiting'].map(s => [s, all.filter(f => f.state === s).length]).filter(x => x[1]).map(([s, n]) => `${n} ${s.toLowerCase()}`);
+    const parts = ['Ready','Not ready'].map(s => [s, all.filter(f => f.state === s).length]).filter(x => x[1]).map(([s, n]) => `${n} ${s.toLowerCase()}`);
     return `<section class="group" id="pm-${esc(p)}"><div class="ghead"><h2>${esc(D.pms[p])}</h2><span>${g.length === all.length ? '' : g.length + ' shown · '}${all.length} features · ${parts.join(' · ')} · average ${avg(all.map(f => f.score))}</span></div>${g.map(card).join('')}</section>`;
   }).join('');
 }

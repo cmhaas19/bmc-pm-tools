@@ -27,7 +27,7 @@ h1,h2,h3{font-family:"Sofia Pro",Outfit,Inter,sans-serif;font-weight:600;margin:
 .eyebrow{font-size:14px;color:var(--bandsub);font-weight:500;display:flex;align-items:center;gap:14px}.eyebrow img{height:28px;width:auto}
 h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;text-wrap:balance;margin-top:10px}
 .lede{font-size:17px;color:var(--bandsub);margin:12px 0 0;max-width:34em}
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:24px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:24px}
 .kpi{background:var(--bandcard);color:#fff;border:0;border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer;min-height:44px}
 .kpi b{display:block;font:600 clamp(26px,3vw,34px)/1.1 "Sofia Pro",Outfit,sans-serif}
 .kpi span{font-size:13px;color:var(--bandsub)}
@@ -91,7 +91,7 @@ select{background:var(--panel);border:1px solid var(--hair);border-radius:10px;p
 .fright{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .score{font:600 26px/1 "Sofia Pro",Outfit,sans-serif}
 .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
-.st-Ready{color:var(--ready);background:var(--ready-bg)}.st-Not{color:#052140;background:var(--work-bg)}.st-Waiting{color:var(--wait-ink);background:var(--wait-bg)}
+.st-Ready{color:var(--ready);background:var(--ready-bg)}.st-Not{color:#052140;background:var(--work-bg)}
 .checks{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--sub)}
 .checks b{font-weight:700;margin-right:4px}
 .ok{color:var(--ready)}.no{color:var(--work)}.na{color:var(--faint)}.part{color:var(--mid)}
@@ -110,8 +110,6 @@ ol.todo li::before{content:counter(t);color:var(--faint);font-weight:600;font-si
 ol.todo em{font-style:normal;font-weight:600;color:var(--sub);margin-right:6px}
 ol.todo a{white-space:nowrap}
 .done{color:var(--ready);font-weight:600;font-size:15px}
-.wait{background:var(--panel);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--sub);margin-top:10px}
-.wait b{color:var(--wait-ink);margin-right:6px}
 .eng{background:var(--panel);border-radius:12px;padding:14px}
 .eng .note{font-size:13px;color:var(--faint);margin:-4px 0 10px}
 .engtop{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}

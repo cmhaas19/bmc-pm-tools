@@ -12,16 +12,16 @@ They need only Python 3 and its standard library, except the bmc-deck build test
 
 `test_build.py` tests `scripts/build.py` in the skill folder:
 
-- Scores and states (Ready, Not ready, Waiting) for each sample feature, including checks left out when blocked or not applicable.
+- Scores and states (Ready, Not ready) for each sample feature, including checks left out when not applicable, and that a check marked blocked is refused.
 - The lighter PRD rules for Internal items, and full rules for a mistyped Internal item.
 - The to-do list for each feature.
 - The engineering review score and verdict, including the downgrade rules, and that the preview never changes the score.
 - Defaults: fields left out of a record get their default values, and a missing required field stops the build with a message naming the feature and field. DEMO-101 in the fixture is written in this lean form.
-- Builds without the engineering review preview (`--no-eng`).
+- Builds without the engineering review preview (`--no-eng`), and with optional names (`--names-optional`).
 - Aha! links: the right path per record type, the record type added once, other prefixes such as ISO-27001 left as text, and HTML escaped.
 - The command line: the printed summary, a page with every placeholder filled, `data.json`, and short PM names when 2 PMs share a first name.
 
-- Feature names: a clean name passes by default, the script flags are the default issues, Claude can drop a wrong flag, a failing name needs a recommended name that itself passes, renames stay out of the to-do list, and a failing name costs its 10 points and blocks Ready and Waiting.
+- Feature names: a clean name passes by default, the script flags are the default issues, Claude can drop a wrong flag, a failing name needs a recommended name that itself passes, renames stay out of the to-do list, and a failing name costs its 10 points and blocks Ready unless names are optional.
 
 `test_names.py` tests `scripts/names.py`: the names in `fixtures/names.json` fail the expected rules, product names with a slash are not rule 4, and each script rule on its own.
 
@@ -40,7 +40,7 @@ They need only Python 3 and its standard library, except the bmc-deck build test
 |---|---|---|---|
 | DEMO-101 | Every check passes | 100 | Ready |
 | DEMO-102 | Wrong initiative, closed goal, no Value, weak PRD, a name joining 2 capabilities | 35 | Not ready |
-| DEMO-103 | Initiative waiting on a decision | 88 | Waiting |
+| DEMO-103 | A name to rename, and every other basic met: Ready only with optional names | 80 | Not ready |
 | DEMO-104 | Internal item, workspace with no Value field | 92 | Ready |
 | DEMO-105 | Mistyped Internal item, master feature mismatch, goal on the feature, no product area, a name to rename with a rule 9 mismatch | 55 | Not ready |
 

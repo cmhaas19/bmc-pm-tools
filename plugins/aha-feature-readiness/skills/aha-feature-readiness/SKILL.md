@@ -27,11 +27,11 @@ This skill's folder holds everything else: `scripts/build.py` does the score mat
 ## Step 1: Ask before starting
 
 Ask the person, in one message, before fetching anything:
-1. Any features whose initiative is waiting on a decision outside the team (for example, an initiative or goal that is not set up yet). Those get the initiative check marked Waiting with the note they give, and it is left out of the score.
+1. Whether a feature needs a name that meets the naming standard to be Ready. Strict (the default): a failing name blocks Ready. Optional: a failing name still costs its 10 points and gets a recommended name, but does not block Ready.
 2. A short label for the page header, such as "Control-M SaaS · April 2027 release". Default to the report's name.
 3. Whether to include the engineering review preview. Say it is included by default, never changes the score, and that leaving it out makes the run noticeably faster.
 
-If they don't answer, go ahead with no Waiting items, the report name, and the engineering review preview included, and say so in the final reply.
+If they don't answer, go ahead with strict names, the report name, and the engineering review preview included, and say so in the final reply.
 
 ## Step 2: Fetch from Aha!
 
@@ -65,13 +65,13 @@ If the goal record shows no status at all, treat the status as open and list tho
 
 ### Initiative fit (20 points)
 
-Compare the feature (name, description, requirements, product area) with the initiatives under the open goals in the same workspace, using each initiative's outcome. Pass when the current initiative is the one whose outcome the feature serves and it rolls up to an open goal. Otherwise fail, with a one-sentence action naming the target initiative. A feature that serves two outcomes gets a split recommendation naming both. If the person marked the feature as waiting, the check is Waiting with their note.
+Compare the feature (name, description, requirements, product area) with the initiatives under the open goals in the same workspace, using each initiative's outcome. Pass when the current initiative is the one whose outcome the feature serves and it rolls up to an open goal. Otherwise fail, with a one-sentence action naming the target initiative. A feature that serves two outcomes gets a split recommendation naming both.
 
 ### Master feature (7 points)
 
 Pass if the feature has no master feature, or its master feature links to no initiative and no goal, or every initiative and goal the master feature links to is the feature's own: its initiative, and the goals that initiative links to. Fail only when the master feature links to a different initiative or a different goal. The action depends on which:
 - A different initiative: remove master feature X, which links to initiative Y, and pick one under initiative Z if one exists, or leave it empty.
-- Only a different goal, while its initiative is the feature's own or it has none: clear goal Y from master feature X. Name every such goal. A feature with no initiative fails when its master feature links to any initiative or goal. If the initiative check is Waiting, still judge the master feature.
+- Only a different goal, while its initiative is the feature's own or it has none: clear goal Y from master feature X. Name every such goal. A feature with no initiative fails when its master feature links to any initiative or goal.
 
 ### Value (15 points) and product area (8 points)
 
@@ -138,8 +138,8 @@ Fields:
 
 - `id`, `name`, `pm` (full name), `status`, `kind` (the Aha! type), `area` (product area name) [empty]
 - `internal`: true only for items typed Internal that you did not flag [false]; `mistyped`: the one-sentence reason for a flagged Internal item [empty]
-- `ini_id`, `ini_name` [empty], `ini_s` ("pass", "fail", or "blocked"), `ini_note` (the action, or the person's note when blocked) [empty]
-- `goal_id`, `goal_name` (the open goal, or the closed one) [empty], `goal_s` ("pass", "fail", or "blocked" when the initiative is blocked), `goal_note` (the action when failing) [empty]
+- `ini_id`, `ini_name` [empty], `ini_s` ("pass" or "fail"), `ini_note` (the action when failing) [empty]
+- `goal_id`, `goal_name` (the open goal, or the closed one) [empty], `goal_s` ("pass" or "fail"), `goal_note` (the action when failing) [empty]
 - `mf_s` ("pass", "fail", or "na" when there is no master feature) ["na"], `mf_note` [empty]
 - `value` (the 1 to 5 value as text) [null], `value_na` (true if the workspace has no Value field) [false], `pa` (true if a product area is linked) [false], `pa_na` (true if the workspace has no product area link) [false]
 - `feature_goals`: true if the feature itself lists goals [false]
@@ -169,9 +169,9 @@ Run, from the working folder, with the reference prefixes of the records you fet
 python3 <this skill's folder>/scripts/build.py --features judged.json --meta meta.json --host https://bmc.aha.io --prefixes CTM,CONTM --out readiness.html
 ```
 
-Add `--no-eng` if the person chose to leave out the engineering review preview; the page then leaves it out too. If a record is missing a required field, or a recommended name fails a script rule, the script stops and names the feature and the field; fix that record and run it again.
+Add `--no-eng` if the person chose to leave out the engineering review preview; the page then leaves it out too. Add `--names-optional` if they chose optional names; the page then says the name is not required for Ready. If a record is missing a required field, or a recommended name fails a script rule, the script stops and names the feature and the field; fix that record and run it again.
 
-It prints the counts and writes `readiness.html` (one self-contained page) and `data.json`. Ready means the initiative fits and rolls up to an open goal, the PRD states the problem, a Value is entered, a product area is linked, and the name passes. Waiting means the initiative is blocked and the rest is met. The score is points earned over points available: PRD 40, initiative and open goal 20, Value 15, name 10, product area 8, master feature 7, leaving out checks that are blocked or not applicable. The name is not a to-do: the page shows the recommended name in its own Name section on the card, and counts the names to fix.
+It prints the counts and writes `readiness.html` (one self-contained page) and `data.json`. Ready means the initiative fits and rolls up to an open goal, the PRD states the problem, a Value is entered, a product area is linked, and the name passes (unless names are optional). The score is points earned over points available: PRD 40, initiative and open goal 20, Value 15, name 10, product area 8, master feature 7, leaving out checks that are not applicable. The name is not a to-do: the page shows the recommended name in its own Name section on the card, and counts the names to fix.
 
 ## Step 5: Publish the page
 
@@ -181,4 +181,4 @@ To re-run the same report later, rebuild and republish to the same artifact.
 
 ## Step 6: Reply
 
-Lead with the counts: how many are Ready, Not ready, and Waiting, and the average score. Then name, in one or two sentences each: features on closed goals or with no goal, mistyped Internal items, and anything you could not read. Add one sentence with the number of feature names that fail the naming standard and the feature IDs of any rule 9 mismatches. Say the page is private until they share it, and that sharing it publicly exposes customer names in the PRDs. Do not restate every feature; the page carries them.
+Lead with the counts: how many are Ready and Not ready, the average score, and whether names were strict or optional. Then name, in one or two sentences each: features on closed goals or with no goal, mistyped Internal items, and anything you could not read. Add one sentence with the number of feature names that fail the naming standard and the feature IDs of any rule 9 mismatches. Say the page is private until they share it, and that sharing it publicly exposes customer names in the PRDs. Do not restate every feature; the page carries them.

@@ -69,16 +69,16 @@ Claude Code usually writes the page to `readiness.html` in your working folder i
 
 1. Paste the report link and ask for a readiness check, for example: "Check feature readiness for https://bmc.aha.io/bookmarks/custom_pivots/1234567890".
 2. Answer the 3 questions Claude asks before it reads Aha!:
-   - **Features waiting on a decision.** List any feature whose initiative is waiting on a decision outside your team, such as an initiative or goal that is not set up yet, with a short note. Those features show as Waiting, and the initiative check is left out of their score.
+   - **Strict or optional names.** Strict, the default, means a feature needs a name that meets the naming standard to be Ready. Optional means a failing name still costs its 10 points and gets a recommended name, but does not block Ready.
    - **A page label**, such as "Control-M SaaS · April 2027 release". It defaults to the report's name.
    - **Whether to include the engineering review preview.** It is included by default and never changes the score. Leave it out for a faster run.
 3. Open the page Claude publishes.
 
-If you skip the questions, Claude goes ahead with no Waiting features, uses the report's name, and includes the engineering review preview.
+If you skip the questions, Claude goes ahead with strict names, uses the report's name, and includes the engineering review preview.
 
 The page shows:
 
-- How many features are Ready, Not ready, and Waiting, the average score, how many feature names need fixing, and when the data was pulled from Aha!.
+- How many features are Ready and Not ready, the average score, how many feature names need fixing, and when the data was pulled from Aha!.
 - Readiness by PM, with a bar per PM, fewest ready first. Select a PM to filter the board.
 - Filters for search, PM, a missed check, and sort order.
 - Where points are lost: the share of features that pass each check.
@@ -101,9 +101,8 @@ Each feature earns up to 100 points:
 | Product area | 8 | At least one product area is linked. |
 | Master feature | 7 | The feature has no master feature, or its master feature links to no initiative or goal other than the feature's own. |
 
-- **Score** is points earned over points available. Checks that are waiting on a decision or not applicable are left out.
-- **Ready** means the initiative fits under an open goal, the PRD states the problem, a Value is entered, a product area is linked, and the name meets the naming standard.
-- **Waiting** means the initiative is waiting on a decision and the rest of Ready is met.
+- **Score** is points earned over points available. Checks that are not applicable are left out.
+- **Ready** means the initiative fits under an open goal, the PRD states the problem, a Value is entered, a product area is linked, and, when names are strict, the name meets the naming standard.
 - **Open goal.** A goal is closed when its status is Abandoned or Achieved, its progress is 100, or its time frame is Deprecated or has ended. Every other goal is open.
 - **Internal items.** An item typed Internal that customers see, buy, or ask for gets a to-do to change its type to Feature, and is scored as a Feature.
 - **Engineering review preview** is shown on each card but never changes the score.
