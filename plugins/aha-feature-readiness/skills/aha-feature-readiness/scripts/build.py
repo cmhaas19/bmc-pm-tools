@@ -19,7 +19,7 @@ import names  # noqa: E402
 
 # The skill's version, shown on the page. Keep it equal to version in the plugin's plugin.json
 # (the Claude app zip holds only the skill folder, so the page cannot read plugin.json).
-VERSION = '1.1.7'
+VERSION = '1.1.8'
 W = [14, 16, 14, 12, 16, 14, 10, 4]
 # Points per check. The PRD's 40 are 10 per category (Problem, Persona, Evidence, Scope).
 POINTS = {'prd': 40, 'ini': 20, 'value': 15, 'name': 10, 'pa': 8, 'mf': 7}

@@ -106,7 +106,7 @@ Each feature earns up to 100 points:
 - **Open goal.** A goal is closed when its status is Abandoned or Achieved, its progress is 100, or its time frame is Deprecated or has ended. Every other goal is open.
 - **Internal items.** An item typed Internal that customers see, buy, or ask for gets a to-do to change its type to Feature, and is scored as a Feature.
 - **Engineering review preview** is shown on each card but never changes the score.
-- **Feature name** is checked against the naming standard in the skill and earns its 10 points only when it passes every rule. A name should say what the user can do once the feature ships, in 2 to 6 words and at most 8, with no prefix that repeats a field such as "SaaS -", one capability, no filler such as "Ability to", and no status or notes. A failing name gets a recommended name in its own section of the card, apart from the to-do list.
+- **Feature name** is checked against the naming standard in the skill and earns its 10 points only when it passes every rule. A name should say what the user can do once the feature ships, in 2 to 6 words and at most 10, with no prefix that repeats a field such as "SaaS -", one capability, no filler such as "Ability to", and no status or notes. A failing name gets a recommended name in its own section of the card, apart from the to-do list.
 
 ## Update aha-feature-readiness
 

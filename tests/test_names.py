@@ -49,8 +49,9 @@ class ReportNameTests(unittest.TestCase):
 
 class RuleTests(unittest.TestCase):
     def test_length(self):
-        self.assertEqual(rules('Fail over EMEA tenants to a second region now'), [2])  # 9 words
-        self.assertEqual(rules('Fail over EMEA tenants to a second region'), [])
+        self.assertEqual(rules('Fail over EMEA tenants to a second region in an hour'), [2])  # 11 words
+        self.assertEqual(rules('Fail over EMEA tenants to a second region in minutes'), [])  # 10 words
+        self.assertEqual(rules('Recover Canada and Australia tenants in a second region'), [])  # 9 words
 
     def test_prefix_matches_area_group_and_list(self):
         self.assertEqual(rules('Usage Analytics - SaaS - Show job counts'), [3])
@@ -76,7 +77,7 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(rules('Retry jobs (one) and more (two)'), [7])
         self.assertEqual(rules('Retry jobs (Major Upgrades and Infra Changes)'), [7])
         self.assertEqual(rules('Retry failed jobs (TBD)'), [7])
-        self.assertEqual(rules('Lock SaaS backups against every change or any deletion now (immutable backup)'), [2])
+        self.assertEqual(rules('Lock SaaS backups against every change or any deletion by anyone (immutable backup)'), [2])
 
     def test_status_words(self):
         self.assertEqual(rules('[DEPRECATED] Retry failed jobs'), [7])

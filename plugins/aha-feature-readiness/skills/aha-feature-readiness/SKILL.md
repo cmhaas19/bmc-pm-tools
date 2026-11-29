@@ -112,7 +112,7 @@ Skip this section if the person chose to leave the preview out. Otherwise apply 
 A feature name says what the customer, operator, or engineering team can do once the feature ships, and does not describe how the feature is built. The description holds the user story, the mechanism, and the rationale.
 
 1. Capability first. Start with a present-tense verb, then the object, then a qualifier if one is needed: "Attach job output to email alerts", "Fail over EMEA tenants to a second region".
-2. Short. Aim for 2 to 6 words, and allow up to 8 when a qualifier such as a region, object, or limit is needed. Anything over 8 words fails.
+2. Short. Aim for 2 to 6 words, and allow up to 10 when a qualifier such as a region, object, or limit is needed. Anything over 10 words fails.
 3. No prefix that repeats a field. Do not prefix the name with the product, product group, product area, or a category the record already carries ("SaaS -", "Control-M SaaS –", "Data Assurance -", "SaaS Migration -", "Usage Analytics - SaaS -", "Platform Availability -", "SaaS Compliance -"). Product names stay in the name only when the feature spans two products ("Single sign-on between Control-M SaaS and Beacon").
 4. One capability per feature. No "&", no "/" joining alternatives, and no lists of 3 or more items. "Control-M/Server" is a product name and does not count as a slash.
 5. Customer and domain language. No parameter names (ALL_CAPS_WITH_UNDERSCORES), no internal shorthand ("CCP", or "pod" when an outcome exists), and no deck or marketing words ("Hyper-Scale", "Actionable Insights", "Enhancement", "hardening").

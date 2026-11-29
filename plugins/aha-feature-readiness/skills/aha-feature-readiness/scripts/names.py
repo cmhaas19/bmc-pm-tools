@@ -1,6 +1,6 @@
 """Rule-based checks of feature names against the naming standard in SKILL.md Step 3.
 
-Checks rules 2 (length), 3 (prefix that repeats a field), 4 (& and / and lists), 5 (parameter
+Checks rules 2 (more than 10 words), 3 (prefix that repeats a field), 4 (& and / and lists), 5 (parameter
 names), 6 (filler openers), 7 (status words and parentheticals), and 8 (Title Case). Claude
 judges rules 1, 5 (other jargon), 8 (terms across the report), and 9. Invisible characters and
 extra spaces are dropped before checking, and never reported.
@@ -69,8 +69,8 @@ def check(name, area='', group=''):
     flags = []
     counted = re.sub(r'\s*\([^)]*\)$', '', text) if short_tail(text) else text  # a short term at the end is not counted
     words = [w for w in counted.split() if re.search(r'\w', w)]
-    if len(words) > 8:
-        flags.append([2, f'The name has {len(words)} words; keep it to 2 to 6, and at most 8.'])
+    if len(words) > 10:
+        flags.append([2, f'The name has {len(words)} words; aim for 2 to 6, and keep it to at most 10.'])
     prefix, rest = split_prefix(text, area, group)
     if prefix:
         flags.append([3, f'Drop the "{prefix}" prefix; the record already carries it.'])
