@@ -1,0 +1,21 @@
+{
+  "_about": "Word lists for the feature name rules in scripts/names.py. Add to them here, without code changes. Matching is case-insensitive except for acronyms. products also holds other proper nouns, such as places, that keep their capitals.",
+  "products": [
+    "Control-M/Server", "Control-M/Agent", "Control-M/EM", "Control-M/Enterprise Manager",
+    "Control-M SaaS", "Control-M Server", "Control-M Agent", "Control-M Workbench", "Control-M Python Client",
+    "Control-M Automation API", "Control-M Managed File Transfer", "Control-M MFT", "Control-M Workflow Insights",
+    "Control-M", "Helix Control-M", "BMC Helix", "Helix", "Beacon",
+    "AWS", "Azure", "Google Cloud", "Kubernetes", "OpenShift", "ServiceNow", "Snowflake", "Databricks",
+    "Db2", "Oracle", "SAP", "Salesforce", "Microsoft Teams", "Slack", "Jira", "GitHub", "Okta", "Entra ID", "Pendo",
+    "Unified View", "Australia", "Canada", "Europe", "India", "Japan", "Israel", "United States", "United Kingdom"
+  ],
+  "acronyms": ["SaaS", "PaaS", "IaaS", "iOS", "macOS", "OAuth", "mTLS", "eDiscovery", "Db2"],
+  "slash_terms": ["I/O", "CI/CD", "TCP/IP", "ISO/IEC", "24/7"],
+  "field_prefixes": [
+    "SaaS", "Control-M SaaS", "Data Assurance", "SaaS Migration", "Usage Analytics - SaaS",
+    "Usage Analytics", "Platform Availability", "SaaS Compliance"
+  ],
+  "filler": ["Ability to", "Support for", "Support", "Enhancements", "Enhancement", "New", "Improvements", "Improvement"],
+  "ing_words": ["single", "bring", "string", "ring", "ping", "sing", "thing", "king", "spring", "swing", "sling", "wing"],
+  "status": ["placeholder", "WIP", "TBD", "TODO", "deprecated", "draft", "do not use"]
+}

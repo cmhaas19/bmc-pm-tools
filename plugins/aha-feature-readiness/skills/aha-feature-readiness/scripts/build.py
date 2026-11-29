@@ -8,11 +8,17 @@ judged.json: a list of feature records in the shape score() documents below. Fie
 DEFAULTS may be left out. With --no-eng, intake, d, and blockers are not needed and the
 page leaves out the engineering review preview.
 meta.json: {"title", "eyebrow", "report_url", "pulled", "source"}.
+Feature names are checked with names.py (beside this script) and scored all or nothing.
 Writes the page (one self-contained HTML file) and data.json beside it.
 """
-import json, html, re
+import json, html, os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import names  # noqa: E402
 
 W = [14, 16, 14, 12, 16, 14, 10, 4]
+# Points per check. The PRD's 40 are 10 per category (Problem, Persona, Evidence, Scope).
+POINTS = {'prd': 40, 'ini': 20, 'value': 15, 'name': 10, 'pa': 8, 'mf': 7}
 BASICS = ['problem', 'customer value', 'persona', 'success metrics', 'scope',
           'numbered requirements', 'acceptance criteria', 'dependencies', 'risks']
 DIMS = ['Scope & completeness', 'Risk', 'Testability', 'Coverage', 'Acceptance criteria',
@@ -27,7 +33,10 @@ ENG_FIELDS = ['intake', 'd', 'blockers']
 # Values used when a field is left out of a judged.json record.
 DEFAULTS = {'internal': False, 'mistyped': '', 'area': '', 'ini_id': '', 'ini_name': '', 'ini_note': '',
             'goal_id': '', 'goal_name': '', 'goal_note': '', 'mf_s': 'na', 'mf_note': '', 'value': None,
-            'value_na': False, 'pa': False, 'pa_na': False, 'feature_goals': False, 'fb': {}, 'blockers': []}
+            'value_na': False, 'pa': False, 'pa_na': False, 'feature_goals': False, 'fb': {}, 'blockers': [],
+            'group': '', 'name_new': '', 'name_mismatch': ''}
+# name_s and name_issues default to the script's flags from names.check(): "pass" with no issues
+# when it finds nothing, otherwise "fail" with its flags.
 
 
 def fill(f, eng=True):
@@ -36,7 +45,18 @@ def fill(f, eng=True):
     missing = [k for k in need if k not in f]
     if missing:
         raise ValueError(f"feature {f.get('id', '?')} is missing {', '.join(missing)}")
-    return {**DEFAULTS, **f}
+    f = {**DEFAULTS, **f}
+    flags = names.check(f['name'], f['area'], f['group'])
+    f.setdefault('name_s', 'fail' if flags else 'pass')
+    f.setdefault('name_issues', flags if f['name_s'] == 'fail' else [])
+    if f['name_s'] == 'fail':
+        if not f['name_new']:
+            raise ValueError(f"feature {f['id']} is missing name_new (its name fails rule "
+                             f"{', '.join(str(r) for r, _ in f['name_issues']) or '?'})")
+        bad = names.check(f['name_new'], f['area'], f['group'])
+        if bad:
+            raise ValueError(f"feature {f['id']} has a name_new that fails rule {bad[0][0]}: {bad[0][1]}")
+    return f
 
 def ref_re():
     p = '|'.join(sorted(map(re.escape, PREFIXES), key=len, reverse=True))
@@ -69,7 +89,9 @@ def score(f, host, eng=True):
     # goal_s ('pass'|'fail'|'blocked'), goal_note, mf_s ('pass'|'fail'|'na'), mf_note,
     # value (str or None), value_na (bool), pa (bool), pa_na (bool), feature_goals (bool),
     # prd: {Problem, Persona, Evidence, Scope: 0|1|2}, fb: {category: action text},
-    # intake: [9 bools], d: [8 ints 0-4], blockers: [[dim index 0-7, text]]
+    # intake: [9 bools], d: [8 ints 0-4], blockers: [[dim index 0-7, text]],
+    # group (workspace or product group name), name_s ('pass'|'fail'), name_issues: [[rule 1-10, text]],
+    # name_new (required when name_s is 'fail'), name_mismatch (text or '')
     f = fill(f, eng)
     cats, earned, avail, prd, prd_av = [], 0, 0, 0, 0
     for n in ['Problem', 'Persona', 'Evidence', 'Scope']:
@@ -80,16 +102,18 @@ def score(f, host, eng=True):
             prd += {2: 10, 1: 5, 0: 0}[v]; prd_av += 10
     earned += prd; avail += prd_av
     if not f['value_na']:
-        avail += 10; earned += 10 if f['value'] else 0
+        avail += POINTS['value']; earned += POINTS['value'] if f['value'] else 0
     if not f['pa_na']:
-        avail += 10; earned += 10 if f['pa'] else 0
+        avail += POINTS['pa']; earned += POINTS['pa'] if f['pa'] else 0
+    avail += POINTS['name']; earned += POINTS['name'] if f['name_s'] == 'pass' else 0
     ini_ok = f['ini_s'] == 'pass' and f['goal_s'] == 'pass'
     if f['ini_s'] != 'blocked':
-        avail += 25; earned += 25 if ini_ok else 0
+        avail += POINTS['ini']; earned += POINTS['ini'] if ini_ok else 0
     if f['mf_s'] != 'blocked':
-        avail += 15; earned += 15 if f['mf_s'] in ('pass', 'na') else 0
+        avail += POINTS['mf']; earned += POINTS['mf'] if f['mf_s'] in ('pass', 'na') else 0
     s = round(100 * earned / avail) if avail else 0
-    basics = f['prd']['Problem'] >= 1 and (f['value'] or f['value_na']) and (f['pa'] or f['pa_na'])
+    basics = (f['prd']['Problem'] >= 1 and (f['value'] or f['value_na']) and (f['pa'] or f['pa_na'])
+              and f['name_s'] == 'pass')
     state = 'Ready' if ini_ok and basics else 'Waiting' if f['ini_s'] == 'blocked' and basics else 'Not ready'
     todos = []
     if f['mistyped']: todos.append(['Type', link('Change the type to Feature. ' + f['mistyped'], host)])
@@ -102,6 +126,9 @@ def score(f, host, eng=True):
     for c in cats:
         if c['v'] is not None and c['v'] < 2 and f['fb'].get(c['n']):
             todos.append([c['n'], link(f['fb'][c['n']], host)])
+    name_out = {'s': f['name_s'], 'new': f['name_new'],
+                'issues': [[r, names.RULES.get(r, f'Rule {r}'), link(t, host)] for r, t in f['name_issues']],
+                'mismatch': link(f['name_mismatch'], host) if f['name_mismatch'] else ''}
     eng_out = None
     if eng:
         trr, verd = verdict(f['d'])
@@ -120,12 +147,11 @@ def score(f, host, eng=True):
         'val': f['value'], 'pa': bool(f['pa']), 'prd': prd, 'prd_avail': prd_av,
         'mistyped': bool(f['mistyped']), 'cats': cats, 'todos': todos,
         'waits': [link(f['ini_note'], host)] if f['ini_s'] == 'blocked' else [],
-        'eng': eng_out,
+        'eng': eng_out, 'nm': name_out,
     }
 
 
 def build(features, meta, host, out, eng=True):
-    import os
     scored = [score(f, host, eng) for f in features]
     firsts = {}
     for f in features:
@@ -172,4 +198,5 @@ if __name__ == '__main__':
     from collections import Counter
     c = Counter(f['state'] for f in d['features'])
     avg = round(sum(f['score'] for f in d['features']) / len(d['features'])) if d['features'] else 0
-    print(f"{len(d['features'])} features: {c['Ready']} ready, {c['Not ready']} not ready, {c['Waiting']} waiting, average {avg}. Wrote {a.out}")
+    bad = sum(f['nm']['s'] == 'fail' for f in d['features'])
+    print(f"{len(d['features'])} features: {c['Ready']} ready, {c['Not ready']} not ready, {c['Waiting']} waiting, average {avg}, {bad} names to fix. Wrote {a.out}")

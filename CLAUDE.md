@@ -9,6 +9,8 @@ This repo distributes two Claude skills. aha-feature-readiness reads an Aha! rep
 - `plugins/aha-feature-readiness/skills/aha-feature-readiness/`: the skill. This folder is what goes in the zip.
   - `SKILL.md`: the instructions Claude follows. It covers what to ask, what to fetch from Aha!, how to judge each check, the `judged.json` and `meta.json` fields, how to run `build.py`, and what to reply.
   - `scripts/build.py`: scores each feature, turns Aha! references into typed links, and writes one self-contained `readiness.html` plus `data.json` beside it. `score()` documents the input fields in a comment.
+  - `scripts/names.py`: the rule-based feature name checks (rules 2, 3, 4, 6, 7, 9, and parts of 5 and 8 of the naming standard in SKILL.md Step 3). Claude runs it while judging, and `build.py` imports it for the default `name_s` and `name_issues` and to check `name_new`.
+  - `references/naming-terms.json`: the product names, acronyms, field prefixes, filler, and status words `names.py` uses. Add terms here without code changes.
   - `assets/page.html`, `assets/app.css`, `assets/app.js`: the page design. `build.py` inlines all three into the HTML. `app.js` also holds the "How scoring works" text shown on the page.
   - `references/engineering-prd-quality-guide.md`: the engineering team's PRD quality guide. The engineering review preview follows it.
 - `plugins/bmc-deck/.claude-plugin/plugin.json`: bmc-deck's manifest. Its `version` is bmc-deck's release version.
@@ -25,7 +27,7 @@ This repo distributes two Claude skills. aha-feature-readiness reads an Aha! rep
 
 ## Rules
 
-- **Change SKILL.md and scripts/build.py together.** They must agree on field names and scoring. The field list is in SKILL.md Step 4 and in the comment in `score()`. Scoring is stated in SKILL.md Step 4 and computed in `build.py`. The README scoring table and the "How scoring works" section in `assets/app.js` also state the weights, so a scoring change touches those too. Update the tests to match.
+- **Change SKILL.md, scripts/build.py and scripts/names.py together.** The naming standard is in SKILL.md Step 3, and the script rules are in `names.py`. They must agree on field names and scoring. The field list is in SKILL.md Step 4 and in the comment in `score()`. Scoring is stated in SKILL.md Step 4 and computed in `build.py`. The README scoring table and the "How scoring works" section in `assets/app.js` also state the weights, so a scoring change touches those too. Update the tests to match.
 - **Change assets/ only when asked.** It holds the page design.
 - **Never put customer data, real judged.json output, or API keys in the repo.** Fixtures use made-up feature IDs (prefix `DEMO`) and no real customer names.
 - **Keep the repo private.** bmc-deck's template, source decks, brand guides and `patterns.md` are BMC internal, and `patterns.md` quotes customer names from the pattern slides. Check `gh repo view --json visibility` says PRIVATE before pushing. The no-customer-data rule above still applies to aha-feature-readiness fixtures and to everything outside bmc-deck's assets and maintainer files.

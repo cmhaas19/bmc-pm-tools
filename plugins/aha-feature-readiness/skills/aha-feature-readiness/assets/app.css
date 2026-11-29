@@ -27,7 +27,7 @@ h1,h2,h3{font-family:"Sofia Pro",Outfit,Inter,sans-serif;font-weight:600;margin:
 .eyebrow{font-size:14px;color:var(--bandsub);font-weight:500;display:flex;align-items:center;gap:14px}.eyebrow img{height:28px;width:auto}
 h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;text-wrap:balance;margin-top:10px}
 .lede{font-size:17px;color:var(--bandsub);margin:12px 0 0;max-width:34em}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:24px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:24px}
 .kpi{background:var(--bandcard);color:#fff;border:0;border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer;min-height:44px}
 .kpi b{display:block;font:600 clamp(26px,3vw,34px)/1.1 "Sofia Pro",Outfit,sans-serif}
 .kpi span{font-size:13px;color:var(--bandsub)}
@@ -35,14 +35,19 @@ h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;text-wrap:balance;margin-to
 .stamp{font-size:13px;color:var(--bandsub);margin-top:16px}
 .stamp a{color:#fff;text-decoration:underline}
 .pmchart{background:var(--bandcard);color:#fff;border-radius:16px;padding:18px 20px}
-.pmchart h2{font-size:17px}.pmchart p{margin:2px 0 12px;font-size:13px;color:var(--bandsub)}.pmchart .pmrow{border-top-color:var(--bandtrack);color:#fff}.pmchart .stack{background:var(--bandtrack)}.pmchart .legend{color:var(--bandsub)}.pmchart .pmrow .nm small{color:#8fa6bc}
-.pmrow{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.2em;gap:12px;align-items:center;width:100%;background:none;border:0;padding:8px 0;cursor:pointer;text-align:left;border-top:1px solid var(--hair);min-height:44px}
+.pmchart h2{font-size:17px}.pmchart p{margin:2px 0 12px;font-size:13px;color:var(--bandsub)}.pmchart .pmrow{border-top-color:var(--bandtrack);color:#fff}.pmchart .stack{background:var(--bandtrack);box-shadow:inset 0 0 0 1px #2b4d78}.pmchart .legend i.sw-empty{background:var(--bandtrack);box-shadow:inset 0 0 0 1px #4a6a92}.pmchart .legend{color:var(--bandsub)}.pmchart .pmrow .nm small{color:#8fa6bc}
+.pmrow{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.8em;gap:12px;align-items:center;width:100%;background:none;border:0;padding:8px 0;cursor:pointer;text-align:left;border-top:1px solid var(--hair);min-height:44px}
 .pmrow:first-of-type{border-top:0}
 .pmrow .nm{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pmrow .nm small{display:block;font-weight:400;color:var(--faint);font-size:13px}
 .stack{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--hair)}
 .stack i{display:block;height:100%}
-.pmrow .av{font:600 20px "Sofia Pro",Outfit,sans-serif;text-align:right}
+.pmrow .av{font:600 20px "Sofia Pro",Outfit,sans-serif;text-align:right;color:inherit}
+.pmrow .rd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.pmrow .cnt{font-size:13px;font-weight:600;white-space:nowrap;min-width:4.2em;font-variant-numeric:tabular-nums}
+.pmhead{cursor:default;min-height:0;padding:0 0 6px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--bandsub)}
+.pmhead .av{font:inherit;color:inherit}.pmhead span{white-space:nowrap}
+.pmchart .pmhead{color:var(--bandsub)}.pmhead+#pmrows .pmrow:first-child{border-top:0}
 .pmrow[aria-pressed=true]{background:var(--bandtrack);border-radius:10px;padding-inline:8px;margin-inline:-8px;width:calc(100% + 16px)}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--sub);margin-top:10px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -74,7 +79,8 @@ select{background:var(--panel);border:1px solid var(--hair);border-radius:10px;p
 .group{margin-bottom:26px}
 .ghead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:0 2px 10px;border-bottom:2px solid var(--work);margin-bottom:12px;flex-wrap:wrap}
 .ghead h2{font-size:22px}.ghead span{color:var(--sub);font-size:14px}
-.feat{border:1px solid var(--hair);border-radius:14px;margin-bottom:10px;background:var(--bg);overflow:hidden}
+.feat{border:1px solid var(--hair);border-radius:14px;margin-bottom:10px;background:var(--bg)}
+.feat .fh{border-radius:13px}.feat.open .fh{border-radius:13px 13px 0 0}
 .feat.open{box-shadow:0 6px 24px -12px #05214066;border-color:var(--sub)}
 .fh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;width:100%;background:none;border:0;padding:14px 16px;text-align:left;cursor:pointer}
 .fh:hover{background:var(--panel)}
@@ -115,6 +121,17 @@ ol.todo a{white-space:normal}
 .dim .w{color:var(--faint)}
 .segs{display:flex;gap:3px;align-items:center}.segs i{width:14px;height:6px;border-radius:3px;background:var(--hair)}
 .segs span{font-weight:600;margin-left:4px;font-size:13px;width:2.2em;text-align:right}
+.fnew{font-size:13px;color:var(--sub);margin-top:3px}
+.namefix{margin:0;font-size:15px}.namefix b{font-weight:600}
+.copybtn{display:inline-flex;align-items:center;gap:4px;margin-left:6px;vertical-align:-2px;border:1px solid var(--hair);background:var(--bg);color:var(--sub);border-radius:6px;padding:2px 5px;cursor:pointer;font:600 12px Inter,sans-serif}
+.copybtn:hover{border-color:var(--faint);color:var(--ink)}.copybtn.ok{color:var(--ready);border-color:var(--ready)}
+.copied:empty{display:none}
+.tip{position:relative;display:inline-block;margin-left:4px;vertical-align:1px}
+.tipbtn{width:18px;height:18px;border-radius:50%;border:1px solid var(--faint);background:var(--bg);color:var(--sub);font:600 11px/16px Inter,sans-serif;padding:0;cursor:help;text-align:center}
+.tipbox{display:none;position:absolute;left:-8px;bottom:calc(100% + 8px);z-index:6;width:min(320px,70vw);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 12px;font:400 13px/1.45 Inter,sans-serif;box-shadow:0 8px 24px -8px #05214080;white-space:pre-wrap}
+.tipbox b{display:block;font-weight:600;margin-top:6px}.tipbox b:first-child{margin-top:0}
+.tipbox small{display:block;margin-top:8px;opacity:.7;font-size:12px}
+.tip:hover .tipbox,.tip:focus-within .tipbox{display:block}
 .gaps{margin:0;padding:0;list-style:none;font-size:14px}
 .gaps li{padding:6px 0;border-top:1px solid var(--hair)}.gaps li b{display:block;font-size:13px}
 .gaps a{white-space:normal}
@@ -122,7 +139,7 @@ ol.todo a{white-space:normal}
 /* scoring */
 .how{border-top:1px solid var(--hair);padding-block:40px}
 .how h2{font-size:28px}.how>.wrap>p{color:var(--sub);max-width:46em}
-.weights{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:20px 0}
+.weights{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:20px 0}
 .weights div{background:var(--panel);border-radius:12px;padding:14px}
 .weights b{display:block;color:var(--work);font:600 30px/1 "Sofia Pro",Outfit,sans-serif}.weights strong{display:block;margin-top:6px;font-size:15px}.weights span{font-size:13px;color:var(--sub)}
 .rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 32px}

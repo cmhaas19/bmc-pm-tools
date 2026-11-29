@@ -44,7 +44,8 @@
   },
   {
     "id": "DEMO-102",
-    "name": "Bulk retry for failed jobs",
+    "name": "Bulk retry & alert routing",
+    "name_new": "Retry failed jobs in bulk",
     "pm": "Alex Chen",
     "status": "In definition",
     "kind": "Feature",
@@ -234,7 +235,15 @@
   },
   {
     "id": "DEMO-105",
-    "name": "Usage dashboard for account owners",
+    "name": "Ability to view Usage Dashboard (WIP)",
+    "name_s": "fail",
+    "name_issues": [
+      [6, "Drop the \"Ability to\" opener and start with what the user can do."],
+      [7, "Move the status word \"WIP\" and a note in parentheses out of the name and into the description."],
+      [10, "The name says dashboard, but the requirements describe a monthly usage email."]
+    ],
+    "name_new": "Email account owners their monthly usage",
+    "name_mismatch": "The name says dashboard, but the requirements describe a monthly usage email.",
     "pm": "Alex Rivera",
     "status": "In definition",
     "kind": "Internal",

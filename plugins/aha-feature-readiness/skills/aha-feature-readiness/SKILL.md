@@ -13,7 +13,7 @@ Use this when someone gives an Aha! report link (bmc.aha.io/bookmarks/custom_piv
 - Code execution, to parse Aha! output, run `scripts/build.py`, and write the page.
 - A way to publish an HTML page as an artifact. If there is none, deliver the HTML file instead.
 
-This skill's folder holds everything else: `scripts/build.py` does the score math and builds the page, and `assets/` holds the page's design (`page.html`, `app.css`, `app.js`). Do not rewrite or restyle them.
+This skill's folder holds everything else: `scripts/build.py` does the score math and builds the page, `scripts/names.py` checks feature names against the rules a script can apply (its word lists are in `references/naming-terms.json`), and `assets/` holds the page's design (`page.html`, `app.css`, `app.js`). Do not rewrite or restyle them.
 
 ## Ground rules
 
@@ -38,7 +38,7 @@ If they don't answer, go ahead with no Waiting items, the report name, and the e
 Speed matters: a report can hold 50 or more features. Fetch in at most 4 rounds. Within a round, send every call in the same turn so they run in parallel. Each `read_records` call takes a list in `record_ids`; read many records per call instead of one at a time. Large results may be saved to a file; parse those with code instead of reading them whole.
 
 1. Report: the report ID is the first long number after `custom_pivots/` in the link. Call `get_report_data` with it. Collect every feature reference number in the rows (pattern like `ABC-123`, not `-S-`, `-E-`, `-G-`, or `-R-` records). Keep the report's name and URL.
-2. Features: `read_records` with `fields: "detailed"`, `include: ["requirement"]`, and `association_fields: "detailed"`, about 20 features per call, all calls in one turn. For each feature keep: name, description, requirements (name and description), workflow status, workflow kind (type), assignee (PM), `updated_at`, initiative reference, master feature reference, goals, custom field `Value`, custom object link `Product area`, and Jira links if present.
+2. Features: `read_records` with `fields: "detailed"`, `include: ["requirement"]`, and `association_fields: "detailed"`, about 20 features per call, all calls in one turn. For each feature keep: name (exactly as stored, copied with code so stray spaces, line breaks, and invisible characters survive), workspace (product) name, description, requirements (name and description), workflow status, workflow kind (type), assignee (PM), `updated_at`, initiative reference, master feature reference, goals, custom field `Value`, custom object link `Product area`, and Jira links if present.
 3. In one turn, in parallel:
    - Initiatives: every distinct initiative in one call (`fields: "detailed"`), for its name, description, workflow status, and goals.
    - Master features: every distinct master feature in one call (`fields: "standard"`), for its initiative.
@@ -63,15 +63,15 @@ If the goal record shows no status at all, treat the status as open and list tho
 - Fail: no initiative, the initiative has no goal, or all its goals are closed. Action: name the open goal and an initiative under it that fits the feature, or say none fits and name the closest.
 - If the feature itself lists goals, add a to-do: "Clear the goal on the feature. Features link to initiatives, never to goals." This is not scored.
 
-### Initiative fit (25 points)
+### Initiative fit (20 points)
 
 Compare the feature (name, description, requirements, product area) with the initiatives under the open goals in the same workspace, using each initiative's outcome. Pass when the current initiative is the one whose outcome the feature serves and it rolls up to an open goal. Otherwise fail, with a one-sentence action naming the target initiative. A feature that serves two outcomes gets a split recommendation naming both. If the person marked the feature as waiting, the check is Waiting with their note.
 
-### Master feature (15 points)
+### Master feature (7 points)
 
 Pass if the feature has no master feature, or its master feature links to the same initiative. Otherwise fail with this action: remove master feature X, which links to initiative Y, and pick one under initiative Z if one exists, or leave it empty. If the initiative check is Waiting, still judge the master feature.
 
-### Value (10 points) and product area (10 points)
+### Value (15 points) and product area (8 points)
 
 Value passes if the `Value` field holds 1 to 5. Product area passes if at least one is linked. If the workspace has no such field at all, mark the check not applicable and leave it out of the score.
 
@@ -105,6 +105,25 @@ Skip this section if the person chose to leave the preview out. Otherwise apply 
 - The full guide is in `references/engineering-prd-quality-guide.md`; read it when a call is close.
 - Up to 3 blockers, each tagged with its dimension and specific to the feature. A requirement copied from another feature counts against D1, and the blocker names the feature it came from.
 
+### Feature name (10 points)
+
+A feature name says what the customer, operator, or engineering team can do once the feature ships, and does not describe how the feature is built. The description holds the user story, the mechanism, and the rationale.
+
+1. Capability first. Start with a present-tense verb, then the object, then a qualifier if one is needed: "Attach job output to email alerts", "Fail over EMEA tenants to a second region".
+2. Short. Aim for 2 to 6 words, and allow up to 8 when a qualifier such as a region, object, or limit is needed. Anything over 8 words fails.
+3. No prefix that repeats a field. Do not prefix the name with the product, product group, product area, or a category the record already carries ("SaaS -", "Control-M SaaS –", "Data Assurance -", "SaaS Migration -", "Usage Analytics - SaaS -", "Platform Availability -", "SaaS Compliance -"). Product names stay in the name only when the feature spans two products ("Single sign-on between Control-M SaaS and Beacon").
+4. One capability per feature. No "&", no "/" joining alternatives, and no lists of 3 or more items. "Control-M/Server" is a product name and does not count as a slash.
+5. Customer and domain language. No parameter names (ALL_CAPS_WITH_UNDERSCORES), no internal shorthand ("CCP", or "pod" when an outcome exists), and no deck or marketing words ("Hyper-Scale", "Actionable Insights", "Enhancement", "hardening").
+6. No filler. No "Ability to", "Support for", "Support", "Enhancement", "New", "Improvements", or "-ing" openers ("Managing", "Tracking", "storing").
+7. No status or notes in the name. No "placeholder", "WIP", "TBD", "[DEPRECATED]", and no explanation in parentheses.
+8. Consistent terms. Use one term per concept across the report: "Unified View", not "Hybrid view" or "Unified view"; "Australia", not "AUS". Use vendor spelling ("Db2", not "DB2"). Use sentence case, not Title Case.
+9. Clean text. No leading or trailing whitespace, no line breaks, no double spaces, no zero-width or other invisible characters, and no en or em dashes.
+10. Matches the record. The name describes the same work as the description and requirements, a deployment word in the name matches the product area ("SaaS" in the name of a Self-Hosted product area fails), and no two features in the report have names that are the same or nearly the same for different work.
+
+`scripts/names.py` applies rules 2, 3, 4, 6, 7, and 9, the parameter-name part of rule 5, and the Title Case part of rule 8. Before judging names, write `names.json` with code (a list of `id`, `name`, `area`, and `group`, the workspace name) and run `python3 <this skill's folder>/scripts/names.py names.json`. It prints each feature's flags as `[rule, reason]` pairs. Then judge, from the name, the description, and every other name in the report: rule 1, the rest of rule 5, the rest of rule 8 (terms across the report and vendor spelling), and rule 10. Keep each script flag that is right for this feature. Drop one that is wrong, such as a slash inside a product name the word list does not know, by leaving it out of `name_issues`.
+
+For every failing name, recommend a new name that passes every rule, and check it with `python3 <this skill's folder>/scripts/names.py --name "<new name>" --area "<area>" --group "<workspace>"`. When a name joins several capabilities, recommend one name for the capability the feature as a whole delivers. Never recommend splitting the feature. Never rename anything in Aha!. The recommended name only appears on the page. The name is scored all or nothing: 10 points when `name_s` is "pass", and a failing name keeps the feature from Ready.
+
 ## Step 4: Score and build the page
 
 Write `judged.json`: a list with one record per feature. Put all action and feedback text in plain text; the script escapes it and turns Aha! references into typed links.
@@ -124,6 +143,8 @@ Fields:
 - `value` (the 1 to 5 value as text) [null], `value_na` (true if the workspace has no Value field) [false], `pa` (true if a product area is linked) [false], `pa_na` (true if the workspace has no product area link) [false]
 - `feature_goals`: true if the feature itself lists goals [false]
 - `prd`: `{"Problem": 0-2, "Persona": 0-2, "Evidence": 0-2, "Scope": 0-2}`, and `fb`: the action text for each category below 2 [none]
+- `group`: the workspace (product) name, used for the rule 3 prefix check [empty]
+- `name_s`: "pass" or "fail" ["pass" when `names.py` finds nothing, otherwise "fail"]; `name_issues`: `[rule number, one-sentence reason]` pairs for the script flags you keep plus your own judgment [the script flags]; `name_new`: the recommended name, required when `name_s` is "fail", and it must pass every rule; `name_mismatch`: one sentence when rule 10 finds that the name, product area, or description disagree, or that two features' names collide (name the other feature) [empty]
 - Only with the engineering review preview: `intake`: 9 true or false values in the Step 3 order; `d`: 8 values from 0 to 4; `blockers`: up to 3 `[dimension index 0-7, text]` pairs [none]
 
 Write `meta.json`:
@@ -144,9 +165,9 @@ Run, from the working folder, with the reference prefixes of the records you fet
 python3 <this skill's folder>/scripts/build.py --features judged.json --meta meta.json --host https://bmc.aha.io --prefixes CTM,CONTM --out readiness.html
 ```
 
-Add `--no-eng` if the person chose to leave out the engineering review preview; the page then leaves it out too. If a record is missing a required field, the script stops and names the feature and the field; fix that record and run it again.
+Add `--no-eng` if the person chose to leave out the engineering review preview; the page then leaves it out too. If a record is missing a required field, or a recommended name fails a script rule, the script stops and names the feature and the field; fix that record and run it again.
 
-It prints the counts and writes `readiness.html` (one self-contained page) and `data.json`. Ready means the initiative fits and rolls up to an open goal, the PRD states the problem, a Value is entered, and a product area is linked. Waiting means the initiative is blocked and the rest is met. The score is points earned over points available: PRD 40, initiative and open goal 25, master feature 15, Value 10, product area 10, leaving out checks that are blocked or not applicable.
+It prints the counts and writes `readiness.html` (one self-contained page) and `data.json`. Ready means the initiative fits and rolls up to an open goal, the PRD states the problem, a Value is entered, a product area is linked, and the name passes. Waiting means the initiative is blocked and the rest is met. The score is points earned over points available: PRD 40, initiative and open goal 20, Value 15, name 10, product area 8, master feature 7, leaving out checks that are blocked or not applicable. The name is not a to-do: the page shows the recommended name in its own Name section on the card, and counts the names to fix.
 
 ## Step 5: Publish the page
 
@@ -156,4 +177,4 @@ To re-run the same report later, rebuild and republish to the same artifact.
 
 ## Step 6: Reply
 
-Lead with the counts: how many are Ready, Not ready, and Waiting, and the average score. Then name, in one or two sentences each: features on closed goals or with no goal, mistyped Internal items, and anything you could not read. Say the page is private until they share it, and that sharing it publicly exposes customer names in the PRDs. Do not restate every feature; the page carries them.
+Lead with the counts: how many are Ready, Not ready, and Waiting, and the average score. Then name, in one or two sentences each: features on closed goals or with no goal, mistyped Internal items, and anything you could not read. Add one sentence with the number of feature names that fail the naming standard and the feature IDs of any rule 10 mismatches. Say the page is private until they share it, and that sharing it publicly exposes customer names in the PRDs. Do not restate every feature; the page carries them.

@@ -78,12 +78,13 @@ If you skip the questions, Claude goes ahead with no Waiting features, uses the 
 
 The page shows:
 
-- How many features are Ready, Not ready, and Waiting, the average score, and when the data was pulled from Aha!.
+- How many features are Ready, Not ready, and Waiting, the average score, how many feature names need fixing, and when the data was pulled from Aha!.
 - Readiness by PM, with a bar per PM. Select a PM to filter the board.
 - Filters for search, PM, a missed check, and sort order.
 - Where points are lost: the share of features that pass each check.
 - One card per feature with its checks, score, PRD rating by category, and a to-do list for its PM. Every Aha! reference links to the record.
 - Unless you left it out, an engineering review preview on each card: intake basics, a technical review readiness score, a verdict, and the biggest gaps.
+- A name check on each card, separate from the to-do list: when the name misses the naming standard, a recommended name, and an info tip that shows the current name and the rules it misses. Claude never renames anything in Aha!.
 
 **Before you share the page, check who will see it.** The page starts private to you. It can show customer names taken from PRDs, so do not share it publicly.
 
@@ -94,18 +95,20 @@ Each feature earns up to 100 points:
 | Check | Points | Passes when |
 |---|---|---|
 | PRD | 40 | Problem, persona, evidence, and scope and use cases each earn 10 when complete, 5 when partial, and 0 when missing. Internal items count problem and scope only. |
-| Initiative and open goal | 25 | The feature's initiative is the one whose outcome it serves, and that initiative links to an open goal. |
-| Master feature | 15 | The feature has no master feature, or its master feature links to the same initiative. |
-| Value | 10 | The Value field holds 1 to 5. |
-| Product area | 10 | At least one product area is linked. |
+| Initiative and open goal | 20 | The feature's initiative is the one whose outcome it serves, and that initiative links to an open goal. |
+| Value | 15 | The Value field holds 1 to 5. |
+| Name | 10 | The name meets the naming standard. All or nothing. |
+| Product area | 8 | At least one product area is linked. |
+| Master feature | 7 | The feature has no master feature, or its master feature links to the same initiative. |
 
 - **Score** is points earned over points available. Checks that are waiting on a decision or not applicable are left out.
-- **Ready** means the initiative fits under an open goal, the PRD states the problem, a Value is entered, and a product area is linked.
+- **Ready** means the initiative fits under an open goal, the PRD states the problem, a Value is entered, a product area is linked, and the name meets the naming standard.
 - **Waiting** means the initiative is waiting on a decision and the rest of Ready is met.
 - **Open goal.** A goal is closed when its status is Abandoned or Achieved, its progress is 100, or its time frame is Deprecated or has ended. Every other goal is open.
 - **Internal items.** An item typed Internal that customers see, buy, or ask for gets a to-do to change its type to Feature, and is scored as a Feature.
 - **Engineering review preview** is shown on each card but never changes the score.
 
+- **Feature name** is checked against the naming standard in the skill and earns its 10 points only when it passes every rule. A name should say what the user can do once the feature ships, in 2 to 6 words and at most 8, with no prefix that repeats a field such as "SaaS -", one capability, no filler such as "Ability to", no status or notes, and clean text. A failing name gets a recommended name in its own section of the card, apart from the to-do list.
 ## Update aha-feature-readiness
 
 - **Claude app:** download `aha-feature-readiness.zip` from the [latest release](https://github.com/cmhaas19/bmc-pm-tools/releases/latest) and upload it again from **Plugins > Add**.

@@ -41,9 +41,9 @@ class ScoreTests(unittest.TestCase):
     def test_scores_and_states(self):
         want = {
             'DEMO-101': (100, 'Ready'),      # everything passes
-            'DEMO-102': (45, 'Not ready'),   # wrong initiative, closed goal, no Value
-            'DEMO-103': (87, 'Waiting'),     # initiative blocked, left out: 65 of 75
-            'DEMO-104': (93, 'Ready'),       # Internal, no Value field: 65 of 70
+            'DEMO-102': (35, 'Not ready'),   # wrong initiative, closed goal, no Value, name to rename
+            'DEMO-103': (88, 'Waiting'),     # initiative blocked, left out: 70 of 80
+            'DEMO-104': (92, 'Ready'),       # Internal, no Value field: 60 of 65
             'DEMO-105': (55, 'Not ready'),   # no product area, master feature mismatch
         }
         for i, (score, state) in want.items():
@@ -108,7 +108,7 @@ class DefaultsTests(unittest.TestCase):
         f = dict(load('judged.json')[0])
         del f['pa']
         s = build.score(f, HOST)
-        self.assertEqual((s['score'], s['state']), (90, 'Not ready'))
+        self.assertEqual((s['score'], s['state']), (92, 'Not ready'))
 
     def test_missing_required_field_names_it(self):
         f = dict(load('judged.json')[0])
@@ -121,6 +121,57 @@ class DefaultsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'missing intake, d'):
             build.score(f, HOST)
         self.assertIsNone(build.score(f, HOST, eng=False)['eng'])
+
+
+class NameTests(unittest.TestCase):
+    def setUp(self):
+        self.base = load('judged.json')[0]
+
+    def test_clean_name_passes_by_default(self):
+        n = build.score(self.base, HOST)['nm']
+        self.assertEqual((n['s'], n['issues'], n['new']), ('pass', [], ''))
+
+    def test_script_flags_are_the_default_issues(self):
+        f = dict(self.base, name='SaaS - Support for exports', name_new='Schedule exports to object storage')
+        n = build.score(f, HOST)['nm']
+        self.assertEqual(n['s'], 'fail')
+        self.assertEqual([i[0] for i in n['issues']], [3, 6])
+        self.assertEqual(n['issues'][0][1], 'No field prefix')
+
+    def test_claude_can_drop_a_wrong_flag(self):
+        f = dict(self.base, name='Export Acme/Server data', name_s='pass')
+        s = build.score(f, HOST)
+        self.assertEqual((s['nm']['s'], s['nm']['issues'], s['todos']), ('pass', [], []))
+
+    def test_failing_name_costs_10_points_and_blocks_ready(self):
+        f = dict(self.base, name='SaaS - Support for exports & imports (WIP)', name_new='Schedule exports to object storage')
+        s = build.score(f, HOST)
+        self.assertEqual((s['score'], s['state']), (90, 'Not ready'))
+
+    def test_failing_name_blocks_waiting(self):
+        f = dict(load('judged.json')[2], name='Support for regions', name_new='Pick a region for new tenants')
+        self.assertEqual(build.score(f, HOST)['state'], 'Not ready')
+
+    def test_dropping_every_flag_earns_the_points(self):
+        f = dict(self.base, name='Export Acme/Server data', name_s='pass')
+        self.assertEqual(build.score(f, HOST)['score'], 100)
+
+    def test_renames_are_not_todos(self):
+        s = {i: build.score(f, HOST) for i, f in ((f['id'], f) for f in load('judged.json'))}
+        self.assertNotIn('Name', [t[0] for x in s.values() for t in x['todos']])
+        self.assertEqual(s['DEMO-105']['nm']['new'], 'Email account owners their monthly usage')
+        self.assertNotIn('split', s['DEMO-102']['nm'])
+        self.assertIn('monthly usage email', s['DEMO-105']['nm']['mismatch'])
+
+    def test_failing_name_needs_a_recommended_name(self):
+        f = dict(self.base, name='Support for exports')
+        with self.assertRaisesRegex(ValueError, 'DEMO-101 is missing name_new'):
+            build.score(f, HOST)
+
+    def test_recommended_name_must_pass(self):
+        f = dict(self.base, name='Support for exports', name_new='Support for scheduled exports')
+        with self.assertRaisesRegex(ValueError, 'DEMO-101 has a name_new that fails rule 6'):
+            build.score(f, HOST)
 
 
 class LinkTests(unittest.TestCase):
@@ -151,7 +202,7 @@ class BuildTests(unittest.TestCase):
                                 '--prefixes', 'DEMO', '--out', out], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(r.stdout.strip(),
-                             f'5 features: 2 ready, 2 not ready, 1 waiting, average 76. Wrote {out}')
+                             f'5 features: 2 ready, 2 not ready, 1 waiting, average 74, 2 names to fix. Wrote {out}')
             page = read(out)
             for placeholder in ['__TITLE__', '__CSS__', '__JS__', '__DATA__']:
                 self.assertNotIn(placeholder, page)
@@ -174,7 +225,7 @@ class BuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             r, out = self.run_cli(tmp, lean, '--no-eng')
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn('2 ready, 2 not ready, 1 waiting, average 76', r.stdout)
+            self.assertIn('2 ready, 2 not ready, 1 waiting, average 74', r.stdout)
             data = json.loads(read(os.path.join(tmp, 'data.json')))
             self.assertIs(data['eng'], False)
             self.assertTrue(all(f['eng'] is None for f in data['features']))
@@ -188,7 +239,7 @@ class BuildTests(unittest.TestCase):
             self.assertIn('judged.json: feature DEMO-102 is missing prd', r.stderr)
 
     def test_closing_tags_in_data_cannot_end_the_script(self):
-        f = dict(load('judged.json')[0], name='Ends with </script><b>x</b>')
+        f = dict(load('judged.json')[0], name='Ends with </script><b>x</b>', name_s='pass')
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, 'readiness.html')
             build.build([f], load('meta.json'), HOST, out)

@@ -21,6 +21,10 @@ They need only Python 3 and its standard library, except the bmc-deck build test
 - Aha! links: the right path per record type, the record type added once, other prefixes such as ISO-27001 left as text, and HTML escaped.
 - The command line: the printed summary, a page with every placeholder filled, `data.json`, and short PM names when 2 PMs share a first name.
 
+- Feature names: a clean name passes by default, the script flags are the default issues, Claude can drop a wrong flag, a failing name needs a recommended name that itself passes, renames stay out of the to-do list, and a failing name costs its 10 points and blocks Ready and Waiting.
+
+`test_names.py` tests `scripts/names.py`: the names in `fixtures/names.json` fail the expected rules, product names with a slash are not rule 4, and each script rule on its own.
+
 `test_bmc_deck.py` tests the bmc-deck skill:
 
 - Every file SKILL.md points to is in the skill folder.
@@ -35,10 +39,12 @@ They need only Python 3 and its standard library, except the bmc-deck build test
 | Feature | Covers | Score | State |
 |---|---|---|---|
 | DEMO-101 | Every check passes | 100 | Ready |
-| DEMO-102 | Wrong initiative, closed goal, no Value, weak PRD | 45 | Not ready |
-| DEMO-103 | Initiative waiting on a decision | 87 | Waiting |
-| DEMO-104 | Internal item, workspace with no Value field | 93 | Ready |
-| DEMO-105 | Mistyped Internal item, master feature mismatch, goal on the feature, no product area | 55 | Not ready |
+| DEMO-102 | Wrong initiative, closed goal, no Value, weak PRD, a name joining 2 capabilities | 35 | Not ready |
+| DEMO-103 | Initiative waiting on a decision | 88 | Waiting |
+| DEMO-104 | Internal item, workspace with no Value field | 92 | Ready |
+| DEMO-105 | Mistyped Internal item, master feature mismatch, goal on the feature, no product area, a name to rename with a rule 10 mismatch | 55 | Not ready |
+
+`fixtures/names.json` holds feature names from a real Control-M SaaS report under made-up `DEMO` IDs, each with the script rules it fails.
 
 If you change scoring or field names, update the fixtures and the expected values in `test_build.py` in the same change.
 

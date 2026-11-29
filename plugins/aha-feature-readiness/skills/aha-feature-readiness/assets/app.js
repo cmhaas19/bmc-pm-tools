@@ -13,8 +13,9 @@ document.getElementById('app').innerHTML = `
     <div class="pmchart" id="pmchart">
       <h2>Readiness by PM</h2>
       <p>Select a PM to filter the board.</p>
+      <div class="pmrow pmhead" aria-hidden="true"><span>PM</span><span class="rd">Features ready</span><span class="av">Avg score</span></div>
       <div id="pmrows"></div>
-      <div class="legend"><span><i style="background:#5cc98a"></i>Ready</span><span><i style="background:#ff5a4d"></i>Not ready</span><span><i style="background:#8fa6bc"></i>Waiting on a decision</span><span>Number is the average score</span></div>
+      <div class="legend"><span><i style="background:#5cc98a"></i>Ready</span><span><i style="background:#8fa6bc"></i>Waiting on a decision</span><span><i class="sw-empty"></i>Not ready</span></div>
     </div>
   </div>
 </header>
@@ -59,15 +60,17 @@ document.getElementById('app').innerHTML = `
     <p>Each feature earns up to 100 points. Checks that don't apply, or are waiting on a decision, are left out and the score is scaled to the points available.</p>
     <div class="weights">
       <div><b>40</b><strong>PRD</strong><span>Problem, persona, evidence, and scope at 10 each</span></div>
-      <div><b>25</b><strong>Initiative</strong><span>The right initiative, under an open goal</span></div>
-      <div><b>15</b><strong>Master feature</strong><span>Points to the same initiative</span></div>
-      <div><b>10</b><strong>Value</strong><span>1 to 5, feeds the 2x2</span></div>
-      <div><b>10</b><strong>Product area</strong><span>Selected on the feature</span></div>
+      <div><b>20</b><strong>Initiative</strong><span>The right initiative, under an open goal</span></div>
+      <div><b>15</b><strong>Value</strong><span>1 to 5, feeds the 2x2</span></div>
+      <div><b>10</b><strong>Name</strong><span>Meets the naming standard</span></div>
+      <div><b>8</b><strong>Product area</strong><span>Selected on the feature</span></div>
+      <div><b>7</b><strong>Master feature</strong><span>Points to the same initiative</span></div>
     </div>
     <div class="rules">
-      <div><strong>Ready</strong><p>The right initiative under an open goal, a PRD that states the problem, a Value, and a product area. Waiting means the initiative is held for a decision and the other basics are met.</p></div>
+      <div><strong>Ready</strong><p>The right initiative under an open goal, a PRD that states the problem, a Value, a product area, and a name that meets the standard. Waiting means the initiative is held for a decision and the other basics are met.</p></div>
       <div><strong>PRD</strong><p>Each category is 10 if complete, 5 if partial, and 0 if missing. Evidence means named accounts, cases, blocked deals, or a competitive gap. Business value, metrics, and an out-of-scope list are not scored this round.</p></div>
       <div><strong>Internal</strong><p>Same checks, but the PRD counts problem and scope only. Customer-facing items typed Internal are flagged to change to Feature and scored as Features.</p></div>
+      <div><strong>Feature name</strong><p>10 points, all or nothing, and needed for Ready. A name says what the user can do once the feature ships, in 2 to 6 words and at most 8, with no prefix that repeats a field, one capability, no filler, status, or notes, and clean text. A failing name gets a recommended name.</p></div>
       <div id="engrule"><strong>Engineering review preview</strong><p>Uses the engineering team's PRD quality guide and doesn't change the score. Intake counts 9 basics: problem, customer value, persona, success metrics, scope, numbered requirements, acceptance criteria, dependencies, and risks. Technical review readiness scores 8 weighted dimensions from 0 (missing) to 4 (strong) into a score out of 100: 85 and up is Ready, 70 to 84 Ready with conditions, 55 to 69 Needs revision, and below 55 Not ready. The verdict drops a level if risk or acceptance criteria score 1 or less, or two or more dimensions score 2 or less.</p></div>
     </div>
   </div>
@@ -97,10 +100,10 @@ const ORDER = {'Not ready':0,'Waiting':1,'Ready':2};
 const STLAB = {'Ready':'Ready','Not ready':'Not ready','Waiting':'Waiting on a decision'};
 const stc = s => s === 'Ready' ? 'st-Ready' : s === 'Waiting' ? 'st-Waiting' : 'st-Not';
 const col = n => n >= 80 ? 'var(--ready)' : n >= 60 ? 'var(--mid)' : 'var(--work)';
-const sm = n => n >= 80 ? 'var(--ready)' : n >= 60 ? 'var(--mid)' : 'var(--ink)';
 const bcol = n => n >= 80 ? '#5cc98a' : n >= 60 ? '#d79bdb' : '#ff5a4d';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const plain = s => String(s).replace(/<[^>]+>/g, '');
+const text = s => { const d = document.createElement('div'); d.innerHTML = s; return d.textContent; };  /* built HTML to plain text */
 const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0;
 
 const ISSUES = [
@@ -111,8 +114,10 @@ const ISSUES = [
   {k:'pa', l:'Product area selected', test:() => true, pass:f => f.pa},
   {k:'type', l:'Type matches the work', test:() => true, pass:f => !f.mistyped},
   ...['Problem','Persona','Evidence','Scope'].map(n => ({k:'c-'+n, l:'PRD '+n.toLowerCase()+(n==='Scope'?' and use cases':''),
-     test:f => f.cats.some(c => c.n === n && c.v !== null), pass:f => f.cats.some(c => c.n === n && c.v === 2)}))
+     test:f => f.cats.some(c => c.n === n && c.v !== null), pass:f => f.cats.some(c => c.n === n && c.v === 2)})),
+  {k:'name', l:'Name meets the standard', test:f => !!f.nm, pass:f => f.nm.s === 'pass'}
 ];
+const nameBad = () => F.filter(f => f.nm && f.nm.s === 'fail').length;
 
 let S = {q:'', pm:'all', state:'all', issue:'all', sort:'state'};
 try { Object.assign(S, JSON.parse(localStorage.getItem('rr-filters') || '{}')); } catch (e) {}
@@ -123,24 +128,26 @@ const save = () => { try { localStorage.setItem('rr-filters', JSON.stringify(S))
 /* header */
 const cnt = s => F.filter(f => f.state === s).length;
 document.getElementById('headline').textContent = `${cnt('Ready')} of ${F.length} features are ready`;
-document.getElementById('lede').textContent = `${cnt('Not ready')} need work and ${cnt('Waiting')} are waiting on a decision. The average score is ${avg(F.map(f => f.score))} out of 100 across ${PMS.length} PMs.`;
+document.getElementById('lede').textContent = `${cnt('Not ready')} need work and ${cnt('Waiting')} are waiting on a decision. The average score is ${avg(F.map(f => f.score))} out of 100 across ${PMS.length} PMs. ${nameBad() === 1 ? '1 feature name needs' : nameBad() + ' feature names need'} fixing.`;
 
 function renderKpis() {
   const k = [['Ready', cnt('Ready'), '#5cc98a'], ['Not ready', cnt('Not ready'), '#ff5a4d'], ['Waiting', cnt('Waiting'), '#8fa6bc']];
   document.getElementById('kpis').innerHTML = k.map(([s, n, c]) =>
     `<button class="kpi" type="button" data-state="${s}" aria-pressed="${S.state === s}"><b style="color:${c}">${n}</b><span>${STLAB[s]}</span></button>`).join('') +
-    `<button class="kpi" type="button" data-state="all" aria-pressed="false"><b style="color:${bcol(avg(F.map(f => f.score)))}">${avg(F.map(f => f.score))}</b><span>Average score</span></button>`;
+    `<button class="kpi" type="button" data-state="all" aria-pressed="false"><b style="color:${bcol(avg(F.map(f => f.score)))}">${avg(F.map(f => f.score))}</b><span>Average score</span></button>` +
+    `<button class="kpi" type="button" data-issue="name" aria-pressed="${S.issue === 'name'}"><b style="color:${nameBad() ? '#ff5a4d' : '#5cc98a'}">${nameBad()}</b><span>Names to fix</span></button>`;
 }
 function renderPmChart() {
   document.getElementById('pmrows').innerHTML = PMS.map(p => {
     const r = F.filter(f => f.pm === p), n = r.length;
-    const seg = ['Ready','Not ready','Waiting'].map(s => {
+    /* Not ready is left unfilled, so the empty track is what is missing. */
+    const seg = ['Ready','Waiting','Not ready'].map(s => {
       const c = r.filter(f => f.state === s).length;
-      return c ? `<i style="width:${100 * c / n}%;background:${s === 'Ready' ? '#5cc98a' : s === 'Waiting' ? '#8fa6bc' : '#ff5a4d'}" title="${c} ${STLAB[s].toLowerCase()}"></i>` : '';
+      return c ? `<i style="width:${100 * c / n}%;background:${s === 'Ready' ? '#5cc98a' : s === 'Waiting' ? '#8fa6bc' : 'transparent'}" title="${c} ${STLAB[s].toLowerCase()}"></i>` : '';
     }).join('');
     const a = avg(r.map(f => f.score));
     const rc = r.filter(f => f.state === 'Ready').length;
-    return `<button class="pmrow" type="button" data-pm="${esc(p)}" aria-pressed="${S.pm === p}"><span class="nm">${esc(D.pms[p])}<small>${rc} of ${n} ready</small></span><span class="stack">${seg}</span><span class="av" style="color:${bcol(a)}">${a}</span></button>`;
+    return `<button class="pmrow" type="button" data-pm="${esc(p)}" aria-pressed="${S.pm === p}"><span class="nm">${esc(D.pms[p])}<small>${n} feature${n === 1 ? '' : 's'}</small></span><span class="rd"><span class="stack">${seg}</span><span class="cnt">${rc} of ${n}</span></span><span class="av" aria-label="average score ${a}">${a}</span></button>`;
   }).join('');
 }
 function renderSeg() {
@@ -163,6 +170,27 @@ function renderLost() {
 }
 
 /* feature card */
+const COPY_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
+const CHECK_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>';
+function copyName(btn) {
+  const value = btn.dataset.copy, note = btn.querySelector('.copied');
+  const done = (ok, msg) => {
+    btn.classList.toggle('ok', ok);
+    btn.innerHTML = (ok ? CHECK_ICON : COPY_ICON) + '<span class="copied" aria-live="polite"></span>';
+    btn.querySelector('.copied').textContent = msg;
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.classList.remove('ok'); btn.innerHTML = COPY_ICON + '<span class="copied" aria-live="polite"></span>'; }, 2000);
+  };
+  const fallback = () => {
+    const el = btn.previousElementSibling, r = document.createRange();
+    r.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    done(ok, ok ? 'Copied' : (/Mac|iPhone|iPad/.test(navigator.platform) ? 'Press ⌘C to copy' : 'Press Ctrl+C to copy'));
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(value).then(() => done(true, 'Copied'), fallback);
+  else fallback();
+  if (note) note.textContent = '';
+}
 const sym = s => s === 'pass' ? '<b class="ok">✓</b>' : s === 'fail' ? '<b class="no">✕</b>' : '<b class="na">–</b>';
 function segs(d) {
   if (d === null || d === undefined) return '<span class="na" style="font-size:13px">n/a</span>';
@@ -175,17 +203,19 @@ function card(f) {
     const [k, w] = c.v === null ? ['cn', 'n/a'] : [['c0','c1','c2'][c.v], ['missing','partial','complete'][c.v]];
     return `<span class="chip ${k}">${esc(c.n)}: ${w}</span>`;
   }).join('');
+  const nm = f.nm || {s:'pass', issues:[], new:'', mismatch:''};
+  const nameTip = nm.s === 'fail' ? `<span class="tip"><button type="button" class="tipbtn" aria-label="Why rename ${esc(f.id)}" aria-describedby="tip-${esc(f.id)}">i</button><span class="tipbox" role="tooltip" id="tip-${esc(f.id)}"><b>Current name</b>${esc(f.name)}${nm.issues.map(([r, l, t]) => `<b>Rule ${r} · ${esc(l)}</b>${esc(text(t))}`).join('')}<small>Worth 10 points, and needed for Ready.</small></span></span>` : '';
   const todos = f.todos.length
     ? `<ol class="todo">${f.todos.map(([l, t]) => `<li><span><em>${esc(l)}</em>${t}</span></li>`).join('')}</ol>`
     : `<div class="done">✓ Nothing to do</div>`;
   const waits = f.waits.map(w => `<div class="wait"><b>Waiting</b>${w}</div>`).join('');
+  const newLine = nm.s === 'fail' ? `<span class="fnew" style="display:block">Rename to: ${esc(nm.new)}</span>` : '';
   const e = f.eng;
-  let engCheck = '', engPanel = '';
+  let engPanel = '';
   if (e) {
     const vcls = {'Ready':'c2','Ready with conditions':'c1','Needs revision':'c1','Not ready':'c0'}[e.verdict];
     const dims = DIMS.map((n, i) => `<div class="dim"><span>${n} <span class="w">${W[i]}%</span></span>${segs(e.d[i])}</div>`).join('');
     const gaps = e.gaps.map(([i, t]) => `<li><b>${DIMS[i]}</b>${t}</li>`).join('');
-    engCheck = `<span>Eng review <b style="color:${sm(e.trr)}">${e.trr}</b></span>`;
     engPanel = `<div class="eng">
       <h3>Engineering review preview</h3>
       <p class="note">Doesn't change the score.</p>
@@ -201,16 +231,19 @@ function card(f) {
   return `<article class="feat${isOpen ? ' open' : ''}" id="${esc(f.id)}">
   <button class="fh" type="button" aria-expanded="${isOpen}" data-id="${esc(f.id)}">
     <span><span class="fid">${esc(f.id)}<span class="chev" aria-hidden="true">›</span></span>
-      <span class="fname" style="display:block">${esc(f.name)}</span>
+      <span class="fname" style="display:block">${esc(f.name)}</span>${newLine}
       <span class="fmeta" style="display:block">${esc(D.pms[f.pm])} · ${esc(f.status)} · ${esc(f.kind)} · ${esc(f.area)}</span></span>
     <span class="fright"><span class="score" style="color:${col(f.score)}">${f.score}</span><span class="pill ${stc(f.state)}">${STLAB[f.state]}</span></span>
-    <span class="checks"><span>${sym(f.ini_s)}Initiative</span><span>${sym(f.goal_s)}Open goal</span><span>${sym(f.mf_s)}Master feature</span><span>${sym(f.val ? 'pass' : 'fail')}Value${f.val ? ' ' + esc(f.val) : ''}</span><span>${sym(f.pa ? 'pass' : 'fail')}Product area</span><span>PRD <b style="color:var(--ink)">${f.prd}/${f.prd_avail}</b></span>${engCheck}</span>
+    <span class="checks"><span>PRD <b style="color:var(--ink)">${f.prd}/${f.prd_avail}</b></span><span>${sym(f.ini_s)}Initiative</span><span>${sym(f.goal_s)}Open goal</span><span>${sym(f.val ? 'pass' : 'fail')}Value${f.val ? ' ' + esc(f.val) : ''}</span><span>${sym(nm.s)}Name</span><span>${sym(f.pa ? 'pass' : 'fail')}Product area</span><span>${sym(f.mf_s)}Master feature</span></span>
   </button>
   <div class="fb"${e ? '' : ' style="grid-template-columns:minmax(0,1fr)"'}>
     <div>
       <h3>Initiative</h3><p style="margin:0 0 14px;font-size:15px">${f.ini}</p><h3>Goal</h3><p style="margin:0 0 14px;font-size:15px">${f.goal}</p>
       <h3>PRD by category</h3><div class="chips">${chips}</div>
       <h3>To do</h3>${todos}${waits}
+      <h3 style="margin-top:16px">Name${nameTip}</h3>${nm.s === 'fail'
+        ? `<p class="namefix">Rename to: <b class="newname">${esc(nm.new)}</b><button type="button" class="copybtn" data-copy="${esc(nm.new)}" aria-label="Copy the new name">${COPY_ICON}<span class="copied" aria-live="polite"></span></button></p>`
+        : '<div class="done">✓ Meets the naming standard</div>'}
       <p style="margin:14px 0 0;font-size:14px"><a href="https://bmc.aha.io/features/${encodeURIComponent(f.id)}" target="_blank" rel="noopener">Open feature ${esc(f.id)} in Aha!</a></p>
     </div>
     ${engPanel}
@@ -224,7 +257,7 @@ function list() {
   const iss = ISSUES.find(i => i.k === S.issue);
   let r = F.filter(f => (S.pm === 'all' || f.pm === S.pm) && (S.state === 'all' || f.state === S.state)
     && (!iss || (iss.test(f) && !iss.pass(f)))
-    && (!q || (f.id + ' ' + f.name + ' ' + plain(f.ini) + ' ' + plain(f.goal) + ' ' + f.area + ' ' + f.kind + ' ' + D.pms[f.pm]).toLowerCase().includes(q)));
+    && (!q || (f.id + ' ' + f.name + ' ' + (f.nm ? f.nm.new : '') + ' ' + plain(f.ini) + ' ' + plain(f.goal) + ' ' + f.area + ' ' + f.kind + ' ' + D.pms[f.pm]).toLowerCase().includes(q)));
   const by = {state:(a, b) => ORDER[a.state] - ORDER[b.state] || a.score - b.score, low:(a, b) => a.score - b.score,
     high:(a, b) => b.score - a.score, eng:(a, b) => a.eng.trr - b.eng.trr, id:(a, b) => +a.id.split('-')[1] - +b.id.split('-')[1]}[S.sort];
   return r.sort((a, b) => by(a, b) || a.id.localeCompare(b.id));
@@ -251,7 +284,7 @@ function renderAll() { renderKpis(); renderPmChart(); renderSeg(); renderLost();
 const setPm = p => { S.pm = S.pm === p && p !== 'all' ? 'all' : p; renderAll(); };
 document.getElementById('pmrows').addEventListener('click', e => { const b = e.target.closest('[data-pm]'); if (b) { setPm(b.dataset.pm); document.getElementById('board').scrollIntoView({behavior:'smooth'}); } });
 document.getElementById('pmseg').addEventListener('click', e => { const b = e.target.closest('[data-pm]'); if (b) { S.pm = b.dataset.pm; renderAll(); } });
-document.getElementById('kpis').addEventListener('click', e => { const b = e.target.closest('[data-state]'); if (b) { const s = b.dataset.state; S.state = S.state === s ? 'all' : s; renderAll(); document.getElementById('board').scrollIntoView({behavior:'smooth'}); } });
+document.getElementById('kpis').addEventListener('click', e => { const n = e.target.closest('[data-issue]'); if (n) { S.issue = S.issue === 'name' ? 'all' : 'name'; document.getElementById('issue').value = S.issue; renderAll(); document.getElementById('board').scrollIntoView({behavior:'smooth'}); return; } const b = e.target.closest('[data-state]'); if (b) { const s = b.dataset.state; S.state = S.state === s ? 'all' : s; renderAll(); document.getElementById('board').scrollIntoView({behavior:'smooth'}); } });
 document.getElementById('lost').addEventListener('click', e => { const b = e.target.closest('[data-issue]'); if (b) { S.issue = S.issue === b.dataset.issue ? 'all' : b.dataset.issue; document.getElementById('issue').value = S.issue; renderAll(); } });
 document.getElementById('issue').addEventListener('change', e => { S.issue = e.target.value; renderAll(); });
 document.getElementById('sort').addEventListener('change', e => { S.sort = e.target.value; renderAll(); });
@@ -260,6 +293,7 @@ const clear = () => { S = {q:'', pm:'all', state:'all', issue:'all', sort:S.sort
 document.getElementById('reset').addEventListener('click', clear);
 document.getElementById('board').addEventListener('click', e => {
   if (e.target.closest('[data-clear]')) return clear();
+  const cp = e.target.closest('.copybtn'); if (cp) return copyName(cp);
   if (e.target.closest('a')) return;
   const b = e.target.closest('.fh'); if (!b) return;
   const id = b.dataset.id, art = b.parentElement, isOpen = !open.has(id);
