@@ -28,18 +28,19 @@ This skill's folder holds everything else: `scripts/build.py` does the score mat
 
 Ask the person, in one message, before fetching anything:
 1. Whether a feature needs a name that meets the naming standard to be Ready. Strict (the default): a failing name blocks Ready. Optional: a failing name still costs its 10 points and gets a recommended name, but does not block Ready.
-2. A short label for the page header, such as "Control-M SaaS · April 2027 release". Default to the report's name.
-3. Whether to include the engineering review preview. Say it is included by default, never changes the score, and that leaving it out makes the run noticeably faster.
-4. Whether to include the Goals and initiatives tab, which checks every open goal and initiative on the report's workspace line. Say it is included by default and that leaving it out makes the run faster.
+2. Whether a feature needs an Engineering size to be Ready. Strict (the default): a missing size blocks Ready. Strict also splits Value's 15 points evenly: 7.5 for Value and 7.5 for Engineering size. Optional: a missing size is a to-do but does not block Ready, Value keeps its 15 points, and size earns none.
+3. A short label for the page header, such as "Control-M SaaS · April 2027 release". Default to the report's name.
+4. Whether to include the engineering review preview. Say it is included by default, never changes the score, and that leaving it out makes the run noticeably faster.
+5. Whether to include the Goals and initiatives tab, which checks every open goal and initiative on the report's workspace line. Say it is included by default and that leaving it out makes the run faster.
 
-If they don't answer, go ahead with strict names, the report name, the engineering review preview, and the Goals and initiatives tab, and say so in the final reply.
+If they don't answer, go ahead with strict names, strict Engineering size, the report name, the engineering review preview, and the Goals and initiatives tab, and say so in the final reply.
 
 ## Step 2: Fetch from Aha!
 
 Speed matters: a report can hold 50 or more features. Fetch in at most 4 rounds, or 5 with the Goals and initiatives tab. Within a round, send every call in the same turn so they run in parallel. Each `read_records` call takes a list in `record_ids`; read many records per call instead of one at a time. Large results may be saved to a file; parse those with code instead of reading them whole.
 
 1. Report: the report ID is the first long number after `custom_pivots/` in the link. Call `get_report_data` with it. Collect every feature reference number in the rows (pattern like `ABC-123`, not `-S-`, `-E-`, `-G-`, or `-R-` records). Keep the report's name and URL.
-2. Features: `read_records` with `fields: "detailed"`, `include: ["requirement"]`, and `association_fields: "detailed"`, about 20 features per call, all calls in one turn. For each feature keep: name (exactly as stored, copied with code so stray spaces, line breaks, and invisible characters survive), workspace (product) name, description, requirements (name and description), workflow status, workflow kind (type), assignee (PM), `updated_at`, initiative reference, master feature reference, goals, custom field `Value`, custom object link `Product area`, and Jira links if present.
+2. Features: `read_records` with `fields: "detailed"`, `include: ["requirement"]`, and `association_fields: "detailed"`, about 20 features per call, all calls in one turn. For each feature keep: name (exactly as stored, copied with code so stray spaces, line breaks, and invisible characters survive), workspace (product) name, description, requirements (name and description), workflow status, workflow kind (type), assignee (PM), `updated_at`, initiative reference, master feature reference, goals, custom fields `Value` and `Engineering size`, custom object link `Product area`, and Jira links if present.
 3. In one turn, in parallel:
    - Initiatives: every distinct initiative (`fields: "detailed"`), about 20 per call, for its name, description, workflow status, and goals. With the Goals and initiatives tab, add `include: ["feature"]` and `association_fields: "minimal"`, which also gives `created_by_user`, `created_at`, `assigned_to_user` (the owner), and `features.total_count`. Responses get large (one initiative can hold 150 or more features); parse the saved files with code.
    - Master features: every distinct master feature in one call (`fields: "standard"`, `include: ["goal"]`), for its initiative and goals.
@@ -76,9 +77,13 @@ Pass if the feature has no master feature, or its master feature links to no ini
 - A different initiative: remove master feature X, which links to initiative Y, and pick one under initiative Z if one exists, or leave it empty.
 - Only a different goal, while its initiative is the feature's own or it has none: clear goal Y from master feature X. Name every such goal. A feature with no initiative fails when its master feature links to any initiative or goal.
 
-### Value (15 points) and product area (8 points)
+### Value (15 points, or 7.5 with strict size) and product area (8 points)
 
 Value passes if the `Value` field holds 1 to 5. Product area passes if at least one is linked. If the workspace has no such field at all, mark the check not applicable and leave it out of the score.
+
+### Engineering size (7.5 points with strict size, otherwise none)
+
+Engineering size passes if the `Engineering size` custom field holds any value, such as XS, S, M, L, or XL. When size is strict, it earns 7.5 points, Value earns the other 7.5, and a missing size blocks Ready. When size is optional, it earns no points, Value earns 15, and a missing size does not block Ready. Either way the script adds the to-do. If the workspace has no such field at all, mark it not applicable.
 
 ### Feature type
 
@@ -173,7 +178,7 @@ Fields:
 - `ini_id`, `ini_name` [empty], `ini_s` ("pass" or "fail"), `ini_note` (the action when failing) [empty]
 - `goal_id`, `goal_name` (the open goal, or the closed one) [empty], `goal_s` ("pass" or "fail"), `goal_note` (the action when failing) [empty]
 - `mf_s` ("pass", "fail", or "na" when there is no master feature) ["na"], `mf_note` [empty]
-- `value` (the 1 to 5 value as text) [null], `value_na` (true if the workspace has no Value field) [false], `pa` (true if a product area is linked) [false], `pa_na` (true if the workspace has no product area link) [false]
+- `value` (the 1 to 5 value as text) [null], `value_na` (true if the workspace has no Value field) [false], `size` (the Engineering size value as text) [null], `size_na` (true if the workspace has no Engineering size field) [false], `pa` (true if a product area is linked) [false], `pa_na` (true if the workspace has no product area link) [false]
 - `feature_goals`: true if the feature itself lists goals [false]
 - `prd`: `{"Problem": 0-2, "Persona": 0-2, "Evidence": 0-2, "Scope": 0-2}`, and `fb`: the action text for each category below 2 [none]
 - `group`: the workspace (product) name, used for the rule 3 prefix check [empty]
@@ -188,7 +193,7 @@ Write `meta.json`:
   "eyebrow": "<label>",
   "report_url": "<the report link>",
   "pulled": "Pulled from Aha! on <date> at <time and zone>.",
-  "source": "Source: Aha! report <report name>, with each feature's description, requirements, initiative, goal, master feature, Value, and product area.",
+  "source": "Source: Aha! report <report name>, with each feature's description, requirements, initiative, goal, master feature, Value, Engineering size, and product area.",
   "records": {"CTM-S-12": "Get new customers live in days", "CTM-2380-4": "New API: Place a new public key"}
 }
 ```
@@ -218,9 +223,9 @@ python3 <this skill's folder>/scripts/build.py --features judged.json --meta met
 
 Leave out `--goals` if the person left out the Goals and initiatives tab; the page then has the Features tab only.
 
-Add `--no-eng` if the person chose to leave out the engineering review preview; the page then leaves it out too. Add `--names-optional` if they chose optional names; the page then says the name is not required for Ready. If a record is missing a required field, or a recommended name fails a script rule, the script stops and names the record and the field; fix that record and run it again.
+Add `--no-eng` if the person chose to leave out the engineering review preview; the page then leaves it out too. Add `--names-optional` if they chose optional names; the page then says the name is not required for Ready. Add `--size-optional` if they chose optional Engineering size; the page then says the size is not required for Ready. If a record is missing a required field, or a recommended name fails a script rule, the script stops and names the record and the field; fix that record and run it again.
 
-It prints the counts and writes `readiness.html` (one self-contained page) and `data.json`. Ready means the initiative fits and rolls up to an open goal, the PRD states the problem, a Value is entered, a product area is linked, and the name passes (unless names are optional). The score is points earned over points available: PRD 40, initiative and open goal 20, Value 15, name 10, product area 8, master feature 7, leaving out checks that are not applicable. The name is not a to-do: the page shows the recommended name in its own Name section on the card, and counts the names to fix. With `--goals`, it also prints goals ready, initiatives ready, goals in the report, initiatives outside open goals, and report features with no initiative.
+It prints the counts and writes `readiness.html` (one self-contained page) and `data.json`. Ready means the initiative fits and rolls up to an open goal, the PRD states the problem, a Value is entered, a product area is linked, an Engineering size is entered (unless size is optional), and the name passes (unless names are optional). The score is points earned over points available: PRD 40, initiative and open goal 20, Value 15 (or Value 7.5 and Engineering size 7.5 when size is strict), name 10, product area 8, master feature 7, leaving out checks that are not applicable. The name is not a to-do: the page shows the recommended name in its own Name section on the card, and counts the names to fix. With `--goals`, it also prints goals ready, initiatives ready, goals in the report, initiatives outside open goals, and report features with no initiative.
 
 ## Step 5: Publish the page
 
@@ -230,4 +235,4 @@ To re-run the same report later, rebuild and republish to the same artifact.
 
 ## Step 6: Reply
 
-With the Goals and initiatives tab, lead with how many open goals and initiatives are Ready, then name, in one sentence each: goals with features linked straight to them, goals with no initiatives, and initiatives under closed goals that hold report features, with their creators and created dates. Separately from the Ready counts, name the goals whose metric fails outcome, not output, and the initiatives with the No linked features warning. Then give the feature counts: how many are Ready and Not ready, the average score, and whether names were strict or optional. Then name, in one or two sentences each: features on closed goals or with no goal, mistyped Internal items, and anything you could not read. Add one sentence with the number of feature names that fail the naming standard and the feature IDs of any rule 9 mismatches. Say the page is private until they share it, and that sharing it publicly exposes customer names in the PRDs. Do not restate every feature; the page carries them.
+With the Goals and initiatives tab, lead with how many open goals and initiatives are Ready, then name, in one sentence each: goals with features linked straight to them, goals with no initiatives, and initiatives under closed goals that hold report features, with their creators and created dates. Separately from the Ready counts, name the goals whose metric fails outcome, not output, and the initiatives with the No linked features warning. Then give the feature counts: how many are Ready and Not ready, the average score, whether names were strict or optional, and whether Engineering size was strict or optional, with how many features have no size. Then name, in one or two sentences each: features on closed goals or with no goal, mistyped Internal items, and anything you could not read. Add one sentence with the number of feature names that fail the naming standard and the feature IDs of any rule 9 mismatches. Say the page is private until they share it, and that sharing it publicly exposes customer names in the PRDs. Do not restate every feature; the page carries them.

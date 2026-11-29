@@ -43,7 +43,7 @@ class ScoreTests(unittest.TestCase):
             'DEMO-101': (100, 'Ready'),      # everything passes
             'DEMO-102': (35, 'Not ready'),   # wrong initiative, closed goal, no Value, name to rename
             'DEMO-103': (80, 'Not ready'),   # name to rename, every other basic met
-            'DEMO-104': (92, 'Ready'),       # Internal, no Value field: 60 of 65
+            'DEMO-104': (93, 'Ready'),       # Internal, no Value field: 67.5 of 72.5 with its size
             'DEMO-105': (55, 'Not ready'),   # no product area, master feature mismatch
         }
         for i, (score, state) in want.items():
@@ -65,7 +65,7 @@ class ScoreTests(unittest.TestCase):
     def test_todos(self):
         labels = lambda i: [t[0] for t in self.s[i]['todos']]
         self.assertEqual(labels('DEMO-101'), [])
-        self.assertEqual(labels('DEMO-102'), ['Initiative', 'Goal', 'Value', 'Problem', 'Persona', 'Evidence'])
+        self.assertEqual(labels('DEMO-102'), ['Initiative', 'Goal', 'Value', 'Engineering size', 'Problem', 'Persona', 'Evidence'])
         self.assertEqual(labels('DEMO-103'), ['Evidence', 'Scope'])
         self.assertEqual(labels('DEMO-105'), ['Type', 'Goal', 'Master feature', 'Product area', 'Persona', 'Evidence', 'Scope'])
 
@@ -158,6 +158,25 @@ class NameTests(unittest.TestCase):
         s = build.score(f, HOST, strict_names=False)
         self.assertEqual((s['score'], s['state'], s['nm']['s']), (80, 'Ready', 'fail'))
 
+    def test_strict_size_splits_value_points(self):
+        f = {k: v for k, v in load('judged.json')[0].items() if k != 'size'}
+        s = build.score(f, HOST)
+        self.assertEqual((s['score'], s['state'], s['size']), (92, 'Not ready', ''))  # 92.5 of 100
+        self.assertEqual([t[0] for t in s['todos']], ['Engineering size'])
+        self.assertEqual(build.score(dict(f, size='M', value=None), HOST)['score'], 92)  # a missing Value also costs 7.5
+
+    def test_optional_size_does_not_block_ready(self):
+        f = {k: v for k, v in load('judged.json')[0].items() if k != 'size'}
+        s = build.score(f, HOST, strict_size=False)
+        self.assertEqual((s['score'], s['state']), (100, 'Ready'))
+        self.assertEqual([t[0] for t in s['todos']], ['Engineering size'])
+        self.assertEqual(build.score(dict(f, value=None), HOST, strict_size=False)['score'], 85)  # Value keeps 15
+
+    def test_no_size_field_is_not_applicable(self):
+        f = {k: v for k, v in load('judged.json')[0].items() if k != 'size'}
+        s = build.score(dict(f, size_na=True), HOST)
+        self.assertEqual((s['state'], s['todos'], s['size_na']), ('Ready', [], True))
+
     def test_optional_names_still_need_the_other_basics(self):
         s = build.score(load('judged.json')[1], HOST, strict_names=False)
         self.assertEqual(s['state'], 'Not ready')
@@ -235,7 +254,7 @@ class BuildTests(unittest.TestCase):
                                 '--prefixes', 'DEMO', '--out', out], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(r.stdout.strip(),
-                             f'5 features: 2 ready, 3 not ready, average 72, 3 names to fix. Wrote {out}')
+                             f'5 features: 2 ready, 3 not ready, average 73, 3 names to fix, 1 without an Engineering size. Wrote {out}')
             page = read(out)
             for placeholder in ['__TITLE__', '__CSS__', '__JS__', '__DATA__']:
                 self.assertNotIn(placeholder, page)
@@ -261,7 +280,7 @@ class BuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             r, out = self.run_cli(tmp, lean, '--no-eng')
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn('2 ready, 3 not ready, average 72', r.stdout)
+            self.assertIn('2 ready, 3 not ready, average 73', r.stdout)
             data = json.loads(read(os.path.join(tmp, 'data.json')))
             self.assertIs(data['eng'], False)
             self.assertTrue(all(f['eng'] is None for f in data['features']))
@@ -270,9 +289,18 @@ class BuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             r, out = self.run_cli(tmp, load('judged.json'), '--names-optional')
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn('3 ready, 2 not ready, average 72, 3 names to fix (not required for Ready).', r.stdout)
+            self.assertIn('3 ready, 2 not ready, average 73, 3 names to fix (not required for Ready), 1 without', r.stdout)
             data = json.loads(read(os.path.join(tmp, 'data.json')))
             self.assertIs(data['strict_names'], False)
+
+    def test_cli_with_optional_size(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            r, out = self.run_cli(tmp, load('judged.json'), '--size-optional')
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn('1 without an Engineering size (not required for Ready).', r.stdout)
+            data = json.loads(read(os.path.join(tmp, 'data.json')))
+            self.assertIs(data['strict_size'], False)
+            self.assertIn('sizerule', read(out))
 
     def test_cli_reports_missing_field(self):
         f = dict(load('judged.json')[1])

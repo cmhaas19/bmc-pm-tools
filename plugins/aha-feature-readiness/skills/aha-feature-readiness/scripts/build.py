@@ -2,11 +2,13 @@
 
 Usage:
   python3 build.py --features judged.json --meta meta.json --host https://bmc.aha.io \
-      --prefixes CTM,CONTM --out readiness.html [--no-eng] [--names-optional] [--goals goals.json]
+      --prefixes CTM,CONTM --out readiness.html [--no-eng] [--names-optional] [--size-optional]
+      [--goals goals.json]
 
 judged.json: a list of feature records in the shape score() documents below. Fields in
 DEFAULTS may be left out. With --no-eng, intake, d, and blockers are not needed and the
-page leaves out the engineering review preview.
+page leaves out the engineering review preview. With --size-optional, a missing Engineering size is a
+to-do but does not block Ready.
 meta.json: {"title", "eyebrow", "report_url", "pulled", "source", "records"}, where "records" maps
 each fetched reference (feature, requirement, initiative, master feature, goal) to its name.
 Feature names are checked with names.py (beside this script) and scored all or nothing.
@@ -21,10 +23,12 @@ import names  # noqa: E402
 
 # The skill's version, shown on the page. Keep it equal to version in the plugin's plugin.json
 # (the Claude app zip holds only the skill folder, so the page cannot read plugin.json).
-VERSION = '1.2.0'
+VERSION = '1.3.0'
 W = [14, 16, 14, 12, 16, 14, 10, 4]
 # Points per check. The PRD's 40 are 10 per category (Problem, Persona, Evidence, Scope).
 POINTS = {'prd': 40, 'ini': 20, 'value': 15, 'name': 10, 'pa': 8, 'mf': 7}
+# With strict Engineering size, Value's 15 points are split evenly between Value and Engineering size.
+STRICT_SIZE_POINTS = {'value': 7.5, 'size': 7.5}
 BASICS = ['problem', 'customer value', 'persona', 'success metrics', 'scope',
           'numbered requirements', 'acceptance criteria', 'dependencies', 'risks']
 DIMS = ['Scope & completeness', 'Risk', 'Testability', 'Coverage', 'Acceptance criteria',
@@ -42,7 +46,7 @@ ENG_FIELDS = ['intake', 'd', 'blockers']
 # Values used when a field is left out of a judged.json record.
 DEFAULTS = {'internal': False, 'mistyped': '', 'area': '', 'ini_id': '', 'ini_name': '', 'ini_note': '',
             'goal_id': '', 'goal_name': '', 'goal_note': '', 'mf_s': 'na', 'mf_note': '', 'value': None,
-            'value_na': False, 'pa': False, 'pa_na': False, 'feature_goals': False, 'fb': {}, 'blockers': [],
+            'value_na': False, 'size': None, 'size_na': False, 'pa': False, 'pa_na': False, 'feature_goals': False, 'fb': {}, 'blockers': [],
             'group': '', 'name_new': '', 'name_mismatch': ''}
 # name_s and name_issues default to the script's flags from names.check(): "pass" with no issues
 # when it finds nothing, otherwise "fail" with its flags.
@@ -105,11 +109,12 @@ def verdict(d):
         lvl = max(0, lvl - 1)
     return trr, bands[lvl]
 
-def score(f, host, eng=True, strict_names=True):
+def score(f, host, eng=True, strict_names=True, strict_size=True):
     # f: id, name, pm (full name), status, kind, internal (bool), mistyped (reason or ''),
     # area, ini_id, ini_name, ini_s ('pass'|'fail'), ini_note, goal_id, goal_name,
     # goal_s ('pass'|'fail'), goal_note, mf_s ('pass'|'fail'|'na'), mf_note,
-    # value (str or None), value_na (bool), pa (bool), pa_na (bool), feature_goals (bool),
+    # value (str or None), value_na (bool), size (Engineering size as text, or None), size_na (bool),
+    # pa (bool), pa_na (bool), feature_goals (bool),
     # prd: {Problem, Persona, Evidence, Scope: 0|1|2}, fb: {category: action text},
     # intake: [9 bools], d: [8 ints 0-4], blockers: [[dim index 0-7, text]],
     # group (workspace or product group name), name_s ('pass'|'fail'), name_issues: [[rule 1-10, text]],
@@ -123,8 +128,11 @@ def score(f, host, eng=True, strict_names=True):
         if scored:
             prd += {2: 10, 1: 5, 0: 0}[v]; prd_av += 10
     earned += prd; avail += prd_av
+    pts = STRICT_SIZE_POINTS if strict_size else {'value': POINTS['value'], 'size': 0}
     if not f['value_na']:
-        avail += POINTS['value']; earned += POINTS['value'] if f['value'] else 0
+        avail += pts['value']; earned += pts['value'] if f['value'] else 0
+    if not f['size_na']:
+        avail += pts['size']; earned += pts['size'] if f['size'] else 0
     if not f['pa_na']:
         avail += POINTS['pa']; earned += POINTS['pa'] if f['pa'] else 0
     avail += POINTS['name']; earned += POINTS['name'] if f['name_s'] == 'pass' else 0
@@ -132,9 +140,12 @@ def score(f, host, eng=True, strict_names=True):
     avail += POINTS['ini']; earned += POINTS['ini'] if ini_ok else 0
     avail += POINTS['mf']; earned += POINTS['mf'] if f['mf_s'] in ('pass', 'na') else 0
     s = round(100 * earned / avail) if avail else 0
+    size_ok = bool(f['size']) or f['size_na']
     basics = (f['prd']['Problem'] >= 1 and (f['value'] or f['value_na']) and (f['pa'] or f['pa_na'])
-              and (f['name_s'] == 'pass' or not strict_names))
-    # With strict_names off, a failing name still costs its points but does not block Ready.
+              and (f['name_s'] == 'pass' or not strict_names) and (size_ok or not strict_size))
+    # With strict_names off, a failing name still costs its points but does not block Ready. With strict_size on,
+    # Value and Engineering size earn 7.5 points each and a missing size blocks Ready; with it off, Value earns 15,
+    # size earns nothing, and a missing size is only a to-do.
     state = 'Ready' if ini_ok and basics else 'Not ready'
     todos = []
     if f['mistyped']: todos.append(['Type', link('Change the type to Feature. ' + f['mistyped'], host)])
@@ -144,6 +155,7 @@ def score(f, host, eng=True, strict_names=True):
     if f['mf_s'] == 'fail': todos.append(['Master feature', link(f['mf_note'], host)])
     if not f['value'] and not f['value_na']: todos.append(['Value', 'Enter a Value from 1 to 5.'])
     if not f['pa'] and not f['pa_na']: todos.append(['Product area', 'Select a product area on the feature.'])
+    if not size_ok: todos.append(['Engineering size', 'Ask engineering for a size and enter it in Engineering size.'])
     for c in cats:
         if c['v'] is not None and c['v'] < 2 and f['fb'].get(c['n']):
             todos.append([c['n'], link(f['fb'][c['n']], host)])
@@ -165,7 +177,7 @@ def score(f, host, eng=True, strict_names=True):
         'ini': ini_html, 'ini_s': f['ini_s'],
         'goal': goal_html, 'goal_s': f['goal_s'],
         'mf_s': 'pass' if f['mf_s'] == 'na' else f['mf_s'],
-        'val': f['value'], 'pa': bool(f['pa']), 'prd': prd, 'prd_avail': prd_av,
+        'val': f['value'], 'size': f['size'] or '', 'size_na': bool(f['size_na']), 'pa': bool(f['pa']), 'prd': prd, 'prd_avail': prd_av,
         'mistyped': bool(f['mistyped']), 'cats': cats, 'todos': todos,
         'eng': eng_out, 'nm': name_out,
     }
@@ -368,11 +380,11 @@ def team_of_goal(name):
     return names.team_of(name)[1] or 'No team prefix'
 
 
-def build(features, meta, host, out, eng=True, strict_names=True, goals=None):
+def build(features, meta, host, out, eng=True, strict_names=True, goals=None, strict_size=True):
     global RECORDS
     RECORDS = {k: names.clean(v) for k, v in (meta.get('records') or {}).items() if v and names.clean(v)}
     meta = {k: v for k, v in meta.items() if k != 'records'}
-    scored = [score(f, host, eng, strict_names) for f in features]
+    scored = [score(f, host, eng, strict_names, strict_size) for f in features]
     firsts = {}
     for f in features:
         firsts.setdefault(f['pm'].split()[0], set()).add(f['pm'])
@@ -388,7 +400,7 @@ def build(features, meta, host, out, eng=True, strict_names=True, goals=None):
         if f['pm'] in fix:
             s['pm'] = fix[f['pm']]
     data = {'meta': meta, 'version': VERSION, 'host': host, 'pms': pms, 'eng': eng, 'strict_names': strict_names,
-            'features': scored}
+            'strict_size': strict_size, 'features': scored}
     if goals is not None:
         data['gi'] = build_goals(goals, features, host)
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets')
@@ -414,12 +426,15 @@ if __name__ == '__main__':
     ap.add_argument('--no-eng', action='store_true', help='leave out the engineering review preview')
     ap.add_argument('--names-optional', action='store_true',
                     help='a failing name still costs its 10 points but does not block Ready')
+    ap.add_argument('--size-optional', action='store_true',
+                    help='a missing Engineering size is a to-do but does not block Ready')
     ap.add_argument('--goals', help='goals.json: judged goals and initiatives for the Goals and initiatives tab')
     a = ap.parse_args()
     PREFIXES = set(p.strip() for p in a.prefixes.split(',') if p.strip())
     try:
         d = build(json.load(open(a.features)), json.load(open(a.meta)), a.host.rstrip('/'), a.out, eng=not a.no_eng,
-                  strict_names=not a.names_optional, goals=json.load(open(a.goals)) if a.goals else None)
+                  strict_names=not a.names_optional, goals=json.load(open(a.goals)) if a.goals else None,
+                  strict_size=not a.size_optional)
     except GoalsError as e:
         raise SystemExit(f'goals.json: {e}')
     except ValueError as e:
@@ -428,7 +443,9 @@ if __name__ == '__main__':
     c = Counter(f['state'] for f in d['features'])
     avg = round(sum(f['score'] for f in d['features']) / len(d['features'])) if d['features'] else 0
     bad = sum(f['nm']['s'] == 'fail' for f in d['features'])
-    print(f"{len(d['features'])} features: {c['Ready']} ready, {c['Not ready']} not ready, average {avg}, {bad} names to fix{' (not required for Ready)' if a.names_optional else ''}. Wrote {a.out}")
+    nosize = sum(not f['size'] and not f['size_na'] for f in d['features'])
+    print(f"{len(d['features'])} features: {c['Ready']} ready, {c['Not ready']} not ready, average {avg}, {bad} names to fix{' (not required for Ready)' if a.names_optional else ''}, "
+          f"{nosize} without an Engineering size{' (not required for Ready)' if a.size_optional else ''}. Wrote {a.out}")
     if 'gi' in d:
         gi = d['gi']
         print(f"{sum(g['state'] == 'Ready' for g in gi['goals'])} of {len(gi['goals'])} open goals ready, "

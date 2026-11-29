@@ -68,14 +68,15 @@ Claude Code usually writes the page to `readiness.html` in your working folder i
 ## Run it
 
 1. Paste the report link and ask for a readiness check, for example: "Check feature readiness for https://bmc.aha.io/bookmarks/custom_pivots/1234567890".
-2. Answer the 4 questions Claude asks before it reads Aha!:
+2. Answer the 5 questions Claude asks before it reads Aha!:
    - **Strict or optional names.** Strict, the default, means a feature needs a name that meets the naming standard to be Ready. Optional means a failing name still costs its 10 points and gets a recommended name, but does not block Ready.
+   - **Strict or optional Engineering size.** Strict, the default, means a feature needs an Engineering size to be Ready. Strict also splits Value's 15 points evenly between Value and Engineering size. Optional means a missing size is a to-do but does not block Ready, and Value keeps all 15 points.
    - **A page label**, such as "Control-M SaaS · April 2027 release". It defaults to the report's name.
    - **Whether to include the engineering review preview.** It is included by default and never changes the score. Leave it out for a faster run.
    - **Whether to include the Goals and initiatives tab.** It is included by default. Leave it out for a faster run.
 3. Open the page Claude publishes.
 
-If you skip the questions, Claude goes ahead with strict names, uses the report's name, and includes the engineering review preview and the Goals and initiatives tab.
+If you skip the questions, Claude goes ahead with strict names and strict Engineering size, uses the report's name, and includes the engineering review preview and the Goals and initiatives tab.
 
 The page shows:
 
@@ -98,13 +99,14 @@ Each feature earns up to 100 points:
 |---|---|---|
 | PRD | 40 | Problem, persona, evidence, and scope and use cases each earn 10 when complete, 5 when partial, and 0 when missing. Internal items count problem and scope only. |
 | Initiative and open goal | 20 | The feature's initiative is the one whose outcome it serves, and that initiative links to an open goal. |
-| Value | 15 | The Value field holds 1 to 5. |
+| Value | 15, or 7.5 with strict size | The Value field holds 1 to 5. |
 | Name | 10 | The name meets the naming standard. All or nothing. |
 | Product area | 8 | At least one product area is linked. |
 | Master feature | 7 | The feature has no master feature, or its master feature links to no initiative or goal other than the feature's own. |
+| Engineering size | 7.5 with strict size, otherwise 0 | The Engineering size field holds a value. Needed for Ready when size is strict. |
 
 - **Score** is points earned over points available. Checks that are not applicable are left out.
-- **Ready** means the initiative fits under an open goal, the PRD states the problem, a Value is entered, a product area is linked, and, when names are strict, the name meets the naming standard.
+- **Ready** means the initiative fits under an open goal, the PRD states the problem, a Value is entered, a product area is linked, and, when each is strict, an Engineering size is entered and the name meets the naming standard.
 - **Open goal.** A goal is closed when its status is Abandoned or Achieved, its progress is 100, or its time frame is Deprecated or has ended. Every other goal is open.
 - **Internal items.** An item typed Internal that customers see, buy, or ask for gets a to-do to change its type to Feature, and is scored as a Feature.
 - **Engineering review preview** is shown on each card but never changes the score.
