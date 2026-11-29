@@ -1,11 +1,11 @@
 ---
 name: aha-feature-readiness
-description: Check every feature in an Aha! report for release readiness and publish the results as an interactive web page with a score and to-do list per feature (initiative and open-goal rollup, master feature, Value, product area, PRD quality, engineering review preview). Use this whenever someone shares an Aha! report link (aha.io/bookmarks/custom_pivots/...) and asks about feature readiness, release readiness, whether features are ready, or a readiness check, audit, or review. Load it before calling any Aha! tool, instead of answering from the Aha! connector alone.
+description: Check every feature in an Aha! report for release readiness and publish the results as an interactive web page with a score and to-do list per feature (initiative and open-goal rollup, master feature, Value, product area, PRD quality, engineering review preview), plus a Goals and initiatives tab that checks every open goal and initiative on the report's workspace line. Use this whenever someone shares an Aha! report link (aha.io/bookmarks/custom_pivots/...) and asks about feature readiness, release readiness, whether features are ready, or a readiness check, audit, or review. Load it before calling any Aha! tool, instead of answering from the Aha! connector alone.
 ---
 
 # Aha! feature readiness
 
-Use this when someone gives an Aha! report link (bmc.aha.io/bookmarks/custom_pivots/...) and wants each feature checked for release readiness, or asks to run the feature readiness audit. It works for any team and any workspace. The output is a published web page with a summary, readiness by PM, filters, and one card per feature with a to-do list and an engineering review preview.
+Use this when someone gives an Aha! report link (bmc.aha.io/bookmarks/custom_pivots/...) and wants each feature checked for release readiness, or asks to run the feature readiness audit. It works for any team and any workspace. The output is a published web page with a summary, readiness by PM, filters, and one card per feature with a to-do list and an engineering review preview. A second tab checks the goals and initiatives on the report's workspace line.
 
 ## What you need
 
@@ -13,7 +13,7 @@ Use this when someone gives an Aha! report link (bmc.aha.io/bookmarks/custom_piv
 - Code execution, to parse Aha! output, run `scripts/build.py`, and write the page.
 - A way to publish an HTML page as an artifact. If there is none, deliver the HTML file instead.
 
-This skill's folder holds everything else: `scripts/build.py` does the score math and builds the page, `scripts/names.py` checks feature names against the rules a script can apply (its word lists are in `references/naming-terms.json`), and `assets/` holds the page's design (`page.html`, `app.css`, `app.js`). Do not rewrite or restyle them.
+This skill's folder holds everything else: `scripts/build.py` does the score math and builds the page, `scripts/names.py` checks feature, goal, and initiative names against the rules a script can apply (its word lists are in `references/naming-terms.json`), and `assets/` holds the page's design (`page.html`, `app.css`, `app.js`). Do not rewrite or restyle them.
 
 ## Ground rules
 
@@ -30,21 +30,24 @@ Ask the person, in one message, before fetching anything:
 1. Whether a feature needs a name that meets the naming standard to be Ready. Strict (the default): a failing name blocks Ready. Optional: a failing name still costs its 10 points and gets a recommended name, but does not block Ready.
 2. A short label for the page header, such as "Control-M SaaS · April 2027 release". Default to the report's name.
 3. Whether to include the engineering review preview. Say it is included by default, never changes the score, and that leaving it out makes the run noticeably faster.
+4. Whether to include the Goals and initiatives tab, which checks every open goal and initiative on the report's workspace line. Say it is included by default and that leaving it out makes the run faster.
 
-If they don't answer, go ahead with strict names, the report name, and the engineering review preview included, and say so in the final reply.
+If they don't answer, go ahead with strict names, the report name, the engineering review preview, and the Goals and initiatives tab, and say so in the final reply.
 
 ## Step 2: Fetch from Aha!
 
-Speed matters: a report can hold 50 or more features. Fetch in at most 4 rounds. Within a round, send every call in the same turn so they run in parallel. Each `read_records` call takes a list in `record_ids`; read many records per call instead of one at a time. Large results may be saved to a file; parse those with code instead of reading them whole.
+Speed matters: a report can hold 50 or more features. Fetch in at most 4 rounds, or 5 with the Goals and initiatives tab. Within a round, send every call in the same turn so they run in parallel. Each `read_records` call takes a list in `record_ids`; read many records per call instead of one at a time. Large results may be saved to a file; parse those with code instead of reading them whole.
 
 1. Report: the report ID is the first long number after `custom_pivots/` in the link. Call `get_report_data` with it. Collect every feature reference number in the rows (pattern like `ABC-123`, not `-S-`, `-E-`, `-G-`, or `-R-` records). Keep the report's name and URL.
 2. Features: `read_records` with `fields: "detailed"`, `include: ["requirement"]`, and `association_fields: "detailed"`, about 20 features per call, all calls in one turn. For each feature keep: name (exactly as stored, copied with code so stray spaces, line breaks, and invisible characters survive), workspace (product) name, description, requirements (name and description), workflow status, workflow kind (type), assignee (PM), `updated_at`, initiative reference, master feature reference, goals, custom field `Value`, custom object link `Product area`, and Jira links if present.
 3. In one turn, in parallel:
-   - Initiatives: every distinct initiative in one call (`fields: "detailed"`), for its name, description, workflow status, and goals.
+   - Initiatives: every distinct initiative (`fields: "detailed"`), about 20 per call, for its name, description, workflow status, and goals. With the Goals and initiatives tab, add `include: ["feature"]` and `association_fields: "minimal"`, which also gives `created_by_user`, `created_at`, `assigned_to_user` (the owner), and `features.total_count`. Responses get large (one initiative can hold 150 or more features); parse the saved files with code.
    - Master features: every distinct master feature in one call (`fields: "standard"`, `include: ["goal"]`), for its initiative and goals.
    - Product area names: every distinct `Product area` record ID in one call (`record_type: "custom_table_record"`, `fields: "minimal"`). If that fails, show "Product area set" without the name.
-4. Goals: every distinct goal from the initiatives in one call (`fields: "detailed"`, `include: ["initiative"]`, `association_fields: "standard"`). The goal record lists its initiatives with their descriptions; use that list for initiative fit (Step 3).
-5. Note the time you finished fetching.
+   - With the Goals and initiatives tab, the workspace line: `find_project` with `include_descendants: true` for each distinct reference prefix on the features and on their initiatives and goals (for example CTM and CONTM). A parent workspace returns its whole line in `workspace_line_scope`; a child returns only itself. The line is every workspace any of these calls returns.
+4. Goals: every distinct goal from the initiatives in one call (`fields: "detailed"`, `include: ["initiative"]`, `association_fields: "standard"`). The goal record lists its initiatives with their descriptions; use that list for initiative fit (Step 3). With the Goals and initiatives tab, also read every goal on the line, one call per workspace (`record_type: "goal"`, `project_id`, `fields: "detailed"`, `include: ["initiative"]`), in the same turn. Goals carry name, description, `success_metric` (name and status), `time_frame`, `progress`, `created_at`, and features linked straight to the goal. They carry no creator, owner, or workflow status.
+5. With the Goals and initiatives tab: every initiative under an open goal on the line that round 3 did not read, with the same parameters as round 3.
+6. Note the time you finished fetching. Both tabs share this pull time.
 
 ## Step 3: Judge each feature
 
@@ -53,11 +56,11 @@ Speed matters: a report can hold 50 or more features. Fetch in at most 4 rounds.
 A feature rolls up to an open goal when its initiative links to at least one goal that is open. Do not use goal name prefixes; this works for any team.
 
 A goal is closed if any of these is true, and open otherwise:
-- Its status is Abandoned or Achieved. Every other status is open. The status is the goal's workflow status (`workflow_status.name` on the goal record), not the status of its success metric.
-- Its progress is 100.
 - Its time frame is Deprecated or a dated period that has ended (for example FY26 once FY27 has started).
+- Its progress is 100.
+- Its status is Abandoned or Achieved. The status is the goal's workflow status, not the status of its success metric. The Aha! API returns no workflow status on goals, so in practice the time frame and progress decide.
 
-If the goal record shows no status at all, treat the status as open and list those goals in the final reply. An initiative whose workflow status category is done or will-not-do does not count, whatever its goal.
+The Goals and initiatives tab uses this same test. An initiative whose workflow status category is done or will-not-do does not count, whatever its goal.
 
 - Pass: the initiative is open and links to an open goal.
 - Fail: no initiative, the initiative has no goal, or all its goals are closed. Action: name the open goal and an initiative under it that fits the feature, or say none fits and name the closest.
@@ -125,6 +128,35 @@ A feature name says what the customer, operator, or engineering team can do once
 
 For every failing name, recommend a new name that passes every rule, and check it with `python3 <this skill's folder>/scripts/names.py --name "<new name>" --area "<area>" --group "<workspace>"`. When a name joins several capabilities, recommend one name for the capability the feature as a whole delivers. Never recommend splitting the feature. Never rename anything in Aha!. The recommended name only appears on the page. The name is scored all or nothing: 10 points when `name_s` is "pass", and a failing name keeps the feature from Ready.
 
+## Step 3b: Judge goals and initiatives
+
+Skip this step if the person left out the Goals and initiatives tab.
+
+Check every open goal on the workspace line, whether or not the report touches it, and every initiative under those goals. Also include every initiative that holds a report feature but sits under closed goals or no goal; the page lists those under "Report features outside open goals". Leave closed goals out of the checks, but include them in `goals.json` with `open: false` so initiatives can name them. A goal or initiative is in the report when a report feature rolls up to it; the script works this out from `ini_id` in `judged.json`. The same ground rules apply: read-only, nothing invented, and plain words.
+
+Check only what standard Aha! fields support: name, description, success metric and its status, assigned to, workflow status, goal links, linked features, created date, and progress, plus judgment on the text in those fields. Never check or recommend anything that needs a custom field or a field the record does not have, such as a goal owner, scope or out-of-scope sections, or start and end dates. Read the time frame only to tell whether a goal is closed; never score it or show it.
+
+### Goals (100 points)
+
+- Metric (40): 5 checks at 8 each, judged by reading the success metric and the description: one lead measure; a target; a baseline or FY plan figure; a period stated in the metric or description; and an outcome, not output. A growth ACV goal can anchor on the fiscal year plan instead of a baseline, and a count such as accounts or migrations can sit beside the lead metric as supporting detail. Outcome, not output, fails when the measure counts what the team delivers, such as blockers resolved or features started, rather than a change for customers or the business. When any check misses, write one action sentence for the goal (`metric_note`), such as "Add the FY27 GRR target; the metric gives the 93.4% Q1 FY27 baseline only." For an output measure, name it and suggest the kind of outcome to measure, without inventing a number: "The metric counts Web UI blockers resolved, which is work done; measure a change for users instead, such as the share of active users working in the Web UI, with a target and today's figure."
+- Required fields (25): description, success metric, and success metric status. The script checks these.
+- Structure (20): the goal has open initiatives, and no features are linked straight to it (`direct_features`). The script checks these. When a goal has no initiatives and covers the same work as another goal, write `merge_note` naming the other goal: "This goal has no initiatives and covers the same file validation work as goal CONTM-G-17; merge it into that goal or close it."
+- Name (15): a team prefix (SaaS:, Self-Hosted:, PX:, or Jett:), outcome first (starts with a verb), sentence case, and 10 words or fewer. Outcome first applies to every goal, even "SaaS: Foundation". If a goal belongs to a team with no prefix, such as the add-on goals, do not invent one; add a note (`notes`) saying the prefix needs agreeing with that team's product leader.
+
+### Initiatives (100 points)
+
+- Required fields (40): an owner in the standard Assigned to field, a description, and a workflow status, scored equally. The script checks these.
+- Structure (40): exactly one goal, the goal is open, and the initiative is active. The script checks these from `goals` and `active` (false when the workflow status category is done or will-not-do).
+- Name (20): outcome first, sentence case, 10 words or fewer, and no slash or dash joining two ideas. A team prefix is optional, but when there is one it must match the goal's team (SH: or Self-Hosted:, PX:, Jett:, or SaaS:).
+- Recommended, not scored, and never blocking Ready: an Outcome line and a "How we know it worked" line in the description. Judge `outcome` and `measure`: true when the description states the outcome and how success is measured, as the SaaS initiatives do with **Outcome:** and **How we know it worked:** paragraphs. The page lists any that are missing under Recommended.
+- Warning, not scored, and never blocking Ready: "No linked features" when the initiative has no features in any release (`features.total_count` is 0) and was created more than 45 days before the pull. The script works this out from `total`, `created_at`, and `as_of`.
+
+Goals are grouped by their name prefix: SaaS, Self-Hosted, Product experience (PX:), Jett (AI), and No team prefix. An initiative belongs to its goal's team. Ready means every scored check passes, and goal and initiative names are always required for Ready, even when feature names are optional.
+
+### Goal and initiative names
+
+`scripts/names.py` applies the mechanical rules: the team prefix, sentence case, length, and a slash or dash joining two ideas. Run it for each name with `python3 <this skill's folder>/scripts/names.py --kind goal --name "<name>"`, or `--kind initiative --team "<goal's team>"`, or write the checks with code using `names.check_goal`. Judge outcome first yourself. When a name fails, recommend a new one only when you can write one that passes, and check it with the same command before using it. Otherwise leave `name_new` empty; the page says there is no recommended name yet.
+
 ## Step 4: Score and build the page
 
 Write `judged.json`: a list with one record per feature. Put all action and feedback text in plain text; the script escapes it and turns Aha! references into typed links.
@@ -163,15 +195,32 @@ Write `meta.json`:
 
 Build `records` with code from everything you fetched: every feature, requirement, initiative (including those listed under each goal), master feature, and goal, mapped from its reference to its name. The script adds each name after the first mention of that reference in a note, so a reader knows the record without opening it.
 
+With the Goals and initiatives tab, also write `goals.json`: `{"as_of": "<the pull date, YYYY-MM-DD>", "goals": [...], "initiatives": [...]}`. Leave out fields at their defaults (in brackets).
+
+Goals, one record per goal on the line and per goal an initiative links to:
+- `id`, `name`, `open` (false for a closed goal; a closed goal needs nothing else)
+- `desc`, `metric` (the success metric name), `metric_status`, `created_at` [empty]; `inis`: the IDs of the goal's initiatives [none]; `direct_features`: the number of features linked straight to the goal [0]
+- For open goals: `m`: `{"one", "target", "base", "period", "outcome"}` as true or false; `metric_note`: required when any of the five is false; `merge_note` [empty]; `notes`: extra `[label, text]` to-dos [none]
+- `name_s` ["pass" when `names.py` finds nothing, otherwise "fail"], `name_issues`: `[label, reason]` pairs [the script flags], `name_new` [empty]
+
+Initiatives, one record per initiative under an open goal and per initiative that holds a report feature:
+- `id`, `name`, `goals` (the IDs of every goal it links to), `outcome`, `measure` (true or false)
+- `owner` (the assigned user's name), `status`, `desc`, `created_by`, `created_at` [empty]; `active` [true]; `total`: `features.total_count`, which counts every release [0]; `notes` [none]
+- `name_s`, `name_issues`, `name_new`, as for goals
+
+The script writes the standard to-dos (missing owner, description, Outcome or measure lines, status, one goal, closed goal, inactive, features on the goal, no initiatives) and links every reference. Only write the judged text: `metric_note`, `merge_note`, `notes`, and name issues.
+
 Run, from the working folder, with the reference prefixes of the records you fetched (for example CTM,CONTM):
 
 ```
-python3 <this skill's folder>/scripts/build.py --features judged.json --meta meta.json --host https://bmc.aha.io --prefixes CTM,CONTM --out readiness.html
+python3 <this skill's folder>/scripts/build.py --features judged.json --meta meta.json --host https://bmc.aha.io --prefixes CTM,CONTM --goals goals.json --out readiness.html
 ```
 
-Add `--no-eng` if the person chose to leave out the engineering review preview; the page then leaves it out too. Add `--names-optional` if they chose optional names; the page then says the name is not required for Ready. If a record is missing a required field, or a recommended name fails a script rule, the script stops and names the feature and the field; fix that record and run it again.
+Leave out `--goals` if the person left out the Goals and initiatives tab; the page then has the Features tab only.
 
-It prints the counts and writes `readiness.html` (one self-contained page) and `data.json`. Ready means the initiative fits and rolls up to an open goal, the PRD states the problem, a Value is entered, a product area is linked, and the name passes (unless names are optional). The score is points earned over points available: PRD 40, initiative and open goal 20, Value 15, name 10, product area 8, master feature 7, leaving out checks that are not applicable. The name is not a to-do: the page shows the recommended name in its own Name section on the card, and counts the names to fix.
+Add `--no-eng` if the person chose to leave out the engineering review preview; the page then leaves it out too. Add `--names-optional` if they chose optional names; the page then says the name is not required for Ready. If a record is missing a required field, or a recommended name fails a script rule, the script stops and names the record and the field; fix that record and run it again.
+
+It prints the counts and writes `readiness.html` (one self-contained page) and `data.json`. Ready means the initiative fits and rolls up to an open goal, the PRD states the problem, a Value is entered, a product area is linked, and the name passes (unless names are optional). The score is points earned over points available: PRD 40, initiative and open goal 20, Value 15, name 10, product area 8, master feature 7, leaving out checks that are not applicable. The name is not a to-do: the page shows the recommended name in its own Name section on the card, and counts the names to fix. With `--goals`, it also prints goals ready, initiatives ready, goals in the report, initiatives outside open goals, and report features with no initiative.
 
 ## Step 5: Publish the page
 
@@ -181,4 +230,4 @@ To re-run the same report later, rebuild and republish to the same artifact.
 
 ## Step 6: Reply
 
-Lead with the counts: how many are Ready and Not ready, the average score, and whether names were strict or optional. Then name, in one or two sentences each: features on closed goals or with no goal, mistyped Internal items, and anything you could not read. Add one sentence with the number of feature names that fail the naming standard and the feature IDs of any rule 9 mismatches. Say the page is private until they share it, and that sharing it publicly exposes customer names in the PRDs. Do not restate every feature; the page carries them.
+With the Goals and initiatives tab, lead with how many open goals and initiatives are Ready, then name, in one sentence each: goals with features linked straight to them, goals with no initiatives, and initiatives under closed goals that hold report features, with their creators and created dates. Separately from the Ready counts, name the goals whose metric fails outcome, not output, and the initiatives with the No linked features warning. Then give the feature counts: how many are Ready and Not ready, the average score, and whether names were strict or optional. Then name, in one or two sentences each: features on closed goals or with no goal, mistyped Internal items, and anything you could not read. Add one sentence with the number of feature names that fail the naming standard and the feature IDs of any rule 9 mismatches. Say the page is private until they share it, and that sharing it publicly exposes customer names in the PRDs. Do not restate every feature; the page carries them.

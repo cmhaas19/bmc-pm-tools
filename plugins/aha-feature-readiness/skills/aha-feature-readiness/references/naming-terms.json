@@ -1,5 +1,5 @@
 {
-  "_about": "Word lists for the feature name rules in scripts/names.py. Add to them here, without code changes. Matching is case-insensitive except for acronyms. products also holds other proper nouns, such as places, that keep their capitals.",
+  "_about": "Word lists for the name rules in scripts/names.py. team_prefixes maps each goal and initiative name prefix to its team, goal_prefixes are the ones a goal may use, and goal_terms are domain words that keep their capitals in goal and initiative names. Add to them here, without code changes. Matching is case-insensitive except for acronyms. products also holds other proper nouns, such as places, that keep their capitals.",
   "products": [
     "Control-M/Server", "Control-M/Agent", "Control-M/EM", "Control-M/Enterprise Manager",
     "Control-M SaaS", "Control-M Server", "Control-M Agent", "Control-M Workbench", "Control-M Python Client",
@@ -17,5 +17,8 @@
   ],
   "filler": ["Ability to", "Support for", "Support", "Enhancements", "Enhancement", "New", "Improvements", "Improvement"],
   "ing_words": ["single", "bring", "string", "ring", "ping", "sing", "thing", "king", "spring", "swing", "sling", "wing"],
-  "status": ["placeholder", "WIP", "TBD", "TODO", "deprecated", "draft", "do not use"]
+  "status": ["placeholder", "WIP", "TBD", "TODO", "deprecated", "draft", "do not use"],
+  "team_prefixes": {"SaaS": "SaaS", "Self-Hosted": "Self-Hosted", "SH": "Self-Hosted", "PX": "Product experience", "Jett": "Jett (AI)"},
+  "goal_prefixes": ["SaaS", "Self-Hosted", "PX", "Jett"],
+  "goal_terms": ["Desktop Client", "Web UI", "Planning", "Monitoring", "Administration", "Agents", "Agent", "Data Assurance", "Workflow Insights", "R&D"]
 }

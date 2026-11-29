@@ -290,5 +290,164 @@ class BuildTests(unittest.TestCase):
             self.assertEqual(read(out).count('</script>'), 2)  # only the page's own 2 tags
 
 
+
+class GoalTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        build.RECORDS = {}
+        cls.gi = build.build_goals(load('goals.json'), load('judged.json'), HOST)
+        cls.g = {g['id']: g for g in cls.gi['goals']}
+        cls.i = {i['id']: i for i in cls.gi['inis'] + cls.gi['outside']}
+
+    @classmethod
+    def tearDownClass(cls):
+        build.RECORDS = {}
+
+    def test_closed_goals_are_left_out(self):
+        self.assertEqual(sorted(self.g), ['DEMO-G-1', 'DEMO-G-2', 'DEMO-G-3'])
+
+    def test_goal_scores_and_states(self):
+        want = {'DEMO-G-1': (100, 'Ready'),       # every check passes
+                'DEMO-G-2': (43, 'Not ready'),    # no prefix, no description, metric 2 of 5, features on the goal
+                'DEMO-G-3': (51, 'Not ready')}    # Title Case, an output metric, no initiatives
+        for gid, (score, state) in want.items():
+            with self.subTest(goal=gid):
+                self.assertEqual((self.g[gid]['score'], self.g[gid]['state']), (score, state))
+
+    def test_initiative_scores_and_states(self):
+        want = {'DEMO-S-1': (100, 'Ready'),
+                'DEMO-S-3': (87, 'Not ready'),    # no owner; the missing Outcome line is only recommended
+                'DEMO-S-4': (67, 'Not ready'),    # two goals, outcome-first name
+                'DEMO-S-5': (67, 'Not ready'),    # done, prefix of another team
+                'DEMO-S-2': (53, 'Not ready')}    # under a closed goal
+        for iid, (score, state) in want.items():
+            with self.subTest(initiative=iid):
+                self.assertEqual((self.i[iid]['score'], self.i[iid]['state']), (score, state))
+
+    def test_in_report_comes_from_feature_initiatives(self):
+        self.assertEqual(self.i['DEMO-S-1']['feats'], ['DEMO-101', 'DEMO-103', 'DEMO-105'])
+        self.assertEqual((self.g['DEMO-G-1']['in_report'], self.g['DEMO-G-1']['feats']), (True, 3))
+        self.assertFalse(self.g['DEMO-G-3']['in_report'])
+
+    def test_initiatives_under_closed_goals_with_report_features_are_outside(self):
+        self.assertEqual([i['id'] for i in self.gi['outside']], ['DEMO-S-2'])
+        self.assertNotIn('DEMO-S-2', [i['id'] for i in self.gi['inis']])
+        todo = dict(self.i['DEMO-S-2']['todos'])['Structure']
+        self.assertIn('its only goal, is closed. Move its 1 report feature', todo)
+        self.assertIn('DEMO-G-9</a> (FY25 platform goals)', todo)
+
+    def test_features_with_no_initiative_are_counted(self):
+        feats = [dict(f) for f in load('judged.json')]
+        feats[0]['ini_id'] = ''
+        self.assertEqual(build.build_goals(load('goals.json'), feats, HOST)['no_initiative'], 1)
+        self.assertEqual(self.gi['no_initiative'], 0)
+
+    def test_teams_come_from_the_goal_prefix(self):
+        self.assertEqual(self.g['DEMO-G-1']['team'], 'SaaS')
+        self.assertEqual(self.g['DEMO-G-2']['team'], 'No team prefix')
+        self.assertEqual(self.i['DEMO-S-3']['team'], 'SaaS')
+
+    def test_goal_todos(self):
+        todos = self.g['DEMO-G-2']['todos']
+        self.assertEqual([t[0] for t in todos], ['Fields', 'Metric', 'Structure', 'Name'])
+        self.assertIn('Clear the 2 features linked straight to this goal', todos[2][1])
+        self.assertIn('merge it into that goal or close it', dict(self.g['DEMO-G-3']['todos'])['Structure'])
+
+    def test_output_metric_fails_outcome_check(self):
+        g = self.g['DEMO-G-3']
+        self.assertFalse(g['ch']['outcome'])
+        self.assertIn('counts features shipped', dict(g['todos'])['Metric'])
+        self.assertTrue(self.g['DEMO-G-1']['ch']['outcome'])
+
+    def test_time_frame_is_never_output(self):
+        self.assertTrue(all('tf' not in g and 'time_frame' not in g for g in self.gi['goals']))
+
+    def test_outcome_and_measure_lines_are_recommendations(self):
+        i = self.i['DEMO-S-3']
+        self.assertNotIn('outcome', i['ch'])
+        self.assertEqual((i['rc']['outcome'], i['rc']['measure']), (False, False))
+        self.assertEqual([t[0] for t in i['todos']], ['Fields'])
+        self.assertIn('Outcome line', i['recs'][0][1])
+        data = load('goals.json')
+        data['initiatives'][2]['owner'] = 'Sam Patel'
+        s3 = {x['id']: x for x in build.build_goals(data, load('judged.json'), HOST)['inis']}['DEMO-S-3']
+        self.assertEqual((s3['score'], s3['state']), (100, 'Ready'))  # recommendations never block Ready
+
+    def test_no_linked_features_warning_after_45_days(self):
+        self.assertTrue(self.i['DEMO-S-3']['warn'])         # no features, created 46 days before as_of
+        self.assertFalse(self.i['DEMO-S-1']['warn'])        # has features
+        self.assertIn('No features link to this initiative', self.i['DEMO-S-3']['recs'][1][1])
+        data = load('goals.json')
+        data['as_of'] = '2027-01-04'                         # 45 days: not yet
+        s3 = {x['id']: x for x in build.build_goals(data, load('judged.json'), HOST)['inis']}['DEMO-S-3']
+        self.assertFalse(s3['warn'])
+        self.assertEqual(build.NO_FEATURES_DAYS, 45)
+
+    def test_initiative_prefix_must_match_the_goal_team(self):
+        self.assertEqual([x[0] for x in self.i['DEMO-S-5']['nm']['issues']], ['Team prefix'])
+        self.assertEqual(self.i['DEMO-S-3']['nm']['s'], 'pass')
+
+    def test_description_fields_are_stacked(self):
+        self.assertEqual([r[0] for r in self.i['DEMO-S-1']['desc']], ['Owner', 'Outcome', 'How we know it worked'])
+        self.assertEqual([r[0] for r in self.i['DEMO-S-4']['desc']], ['Outcome', 'How we know it worked'])
+        self.assertEqual(self.i['DEMO-S-3']['desc'], [[None, 'Operators recover failed workflows without support.']])
+
+    def test_missing_field_names_it(self):
+        data = load('goals.json')
+        del data['goals'][1]['m']
+        with self.assertRaisesRegex(build.GoalsError, 'goal DEMO-G-2 is missing m'):
+            build.build_goals(data, load('judged.json'), HOST)
+        data = load('goals.json')
+        del data['initiatives'][0]['outcome']
+        with self.assertRaisesRegex(build.GoalsError, 'initiative DEMO-S-1 is missing outcome'):
+            build.build_goals(data, load('judged.json'), HOST)
+
+    def test_metric_note_required_when_a_metric_check_fails(self):
+        data = load('goals.json')
+        del data['goals'][1]['metric_note']
+        with self.assertRaisesRegex(build.GoalsError, 'goal DEMO-G-2 is missing metric_note'):
+            build.build_goals(data, load('judged.json'), HOST)
+
+    def test_unknown_references_are_refused(self):
+        data = load('goals.json')
+        data['initiatives'][0]['goals'] = ['DEMO-G-7']
+        with self.assertRaisesRegex(build.GoalsError, 'links to goal DEMO-G-7, which is not in goals'):
+            build.build_goals(data, load('judged.json'), HOST)
+
+    def test_recommended_name_must_pass(self):
+        data = load('goals.json')
+        data['goals'][2]['name_new'] = 'Validate files faster'
+        with self.assertRaisesRegex(build.GoalsError, 'goal DEMO-G-3 has a name_new that fails Team prefix'):
+            build.build_goals(data, load('judged.json'), HOST)
+
+    def test_cli_with_goals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, 'readiness.html')
+            r = subprocess.run([sys.executable, BUILD, '--features', os.path.join(FIX, 'judged.json'),
+                                '--meta', os.path.join(FIX, 'meta.json'), '--host', HOST, '--prefixes', 'DEMO',
+                                '--goals', os.path.join(FIX, 'goals.json'), '--out', out], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn('1 of 3 open goals ready, 1 of 4 initiatives ready, 2 goals in the report, '
+                          '1 initiative outside open goals, 0 report features with no initiative.', r.stdout)
+            self.assertIn('gi', json.loads(read(os.path.join(tmp, 'data.json'))))
+
+    def test_cli_reports_goals_errors(self):
+        data = load('goals.json')
+        del data['goals'][0]['open']
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'goals.json')
+            with open(path, 'w') as fh:
+                json.dump(data, fh)
+            r = subprocess.run([sys.executable, BUILD, '--features', os.path.join(FIX, 'judged.json'),
+                                '--meta', os.path.join(FIX, 'meta.json'), '--prefixes', 'DEMO', '--goals', path,
+                                '--out', os.path.join(tmp, 'r.html')], capture_output=True, text=True)
+            self.assertIn('goals.json: goal DEMO-G-1 is missing open', r.stderr)
+
+    def test_page_without_goals_has_no_gi(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            build.build(load('judged.json'), load('meta.json'), HOST, os.path.join(tmp, 'r.html'))
+            self.assertNotIn('gi', json.loads(read(os.path.join(tmp, 'data.json'))))
+
+
 if __name__ == '__main__':
     unittest.main()

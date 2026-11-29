@@ -1,10 +1,17 @@
 /* Feature readiness renderer. Reads data.json (schema in the skill) and draws the page. */
 (function () {
 document.getElementById('app').innerHTML = `
+<div class="topnav"><div class="wrap">
+  <div class="brand"><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMzgxLjYgNTc4LjEzIj4KICA8ZGVmcz4KICAgIDxzdHlsZT4KICAgICAgLmNscy0xIHsKICAgICAgICBmaWxsOiAjZmZmOwogICAgICB9CgogICAgICAuY2xzLTEsIC5jbHMtMiB7CiAgICAgICAgc3Ryb2tlLXdpZHRoOiAwcHg7CiAgICAgIH0KCiAgICAgIC5jbHMtMiB7CiAgICAgICAgZmlsbDogI2ZmNWE0ZDsKICAgICAgfQogICAgPC9zdHlsZT4KICA8L2RlZnM+CiAgPHBhdGggY2xhc3M9ImNscy0yIiBkPSJNNTYuNzksNjIuMTZ2NzMuNzVjMCwxMi40MywxMC40OCwzMC44MywyMS4xMiwzNy4xOWwxNDAuOCw4My40LDgyLjU0LTQ4LjkyTDU2Ljc5LDYyLjE2Wk0yMTguNzEsMzIyLjE5bC0xNDAuOTcsODMuNTdjLTEwLjY5LDYuMzYtMjEuMTgsMjQuNzQtMjEuMTgsMzcuMjF2NzMuMDZsMjQ0LjUzLTE0NC45Ny04Mi4zOC00OC44N2gwWk00Ny41Miw1NzguMTNjLTIzLjYsMC00Ny41Mi0xOC4yNS00Ny41Mi01My4ydi04MS45NWMwLTMyLjQ0LDIxLjA2LTY5LjI5LDQ4Ljk1LTg1Ljg0bDExNC4yOC02Ny43OC0xMTQuMTUtNjcuNjNDMjEuMjMsMjA1LjIuMjUsMTY4LjMyLjI1LDEzNS45MVY1My4xOUMuMjUsMTguMjUsMjQuMDcsMCw0Ny42NSwwYzEwLjEzLDAsMjAuMywyLjk5LDMwLjI2LDguOThsMjU4LjE1LDE1My41MmMxNy45OCwxMC42NywyOC4yNiwyNy4xNywyOC4yNiw0NS4wOHMtMTAuMzMsMzQuNDgtMjguMyw0NS4xNmwtNjEuODgsMzYuNjEsNjEuODIsMzYuNTljMTguMDMsMTAuNzEsMjguMzYsMjcuMTUsMjguMzYsNDUuMTJzLTEwLjMzLDM0LjQ1LTI4LjM2LDQ1LjA5bC0yNTguMjIsMTUzLjA2Yy05Ljk4LDUuOTUtMjAuMTIsOC45Mi0zMC4yMyw4LjkyIi8+CiAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNTU1LjE1LDM4NC45NWM3Ljg2LDE3LjQ2LDI2LjU1LDI5LjMzLDQ3LjM4LDI5LjMzLDM3Ljc4LDAsNjAuMzItMzAuNDcsNjAuMzItNzAuNDhzLTIyLjU1LTcxLjA1LTYwLjMyLTcxLjA1Yy0yMC4yOCwwLTM5LjUyLDEyLjQzLTQ3LjM4LDI5LjMzdjgyLjg4aDBaTTU1NS4xNSw0NjkuNTJoLTcwLjQ4VjEwMy4wMWg3MC40OHYxMzUuMzRjMTEuMy0xMy41MiwzNi4xMi0yNi41Niw2My4xNi0yNi41Niw3My4yOSwwLDExNC40Myw1OS44MiwxMTQuNDMsMTMyLjAxcy00MS4xNCwxMzEuMzYtMTE0LjQzLDEzMS4zNmMtMjcuMDQsMC01MS44Ni0xMi45OS02My4xNi0yNi40N3YyMC44NGgwWiIvPgogIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTEwMzkuMiwyMTEuNzljNTEuODgsMCw4Mi44OSwzNi4xMiw4Mi44OSw5My4wNXYxNjQuNjloLTY5Ljk0di0xNDkuOThjMC0yNy4xLTExLjg0LTQ1LjEtMzYuMDctNDUuMS0xOC4wMywwLTM0LjQsMTEuMjQtMzguOTUsMzIuNjl2MTYyLjM5aC03MC40NXYtMTQ5Ljk4YzAtMjcuMS0xMS4yMS00NS4xLTM1LjQ3LTQ1LjEtMTguMDUsMC0zNC45OCwxMS4yNC0zOS41NiwzMi42OXYxNjIuMzloLTY5Ljg1di0yNTIuMDRoNjkuODV2MjAuODVjMTIuNDctMTUuNzUsMzUuNi0yNi41NSw2My44MS0yNi41NSwyOS44MiwwLDUzLjU3LDEzLjU5LDY3LjYsMzIuMTQsMTYuMzMtMTguMDMsNDAuNjItMzIuMTQsNzYuMTQtMzIuMTQiLz4KICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0xMjcxLjA4LDIxMS43OWM2My4yMywwLDEwMy4yMywzNy4yNCwxMTAuNTIsOTAuNzloLTY4LjczYy00LTE5LjEzLTE5LjE1LTMwLjk4LTQxLjc5LTMwLjk4LTMyLjA0LDAtNTEuNzgsMjkuMzMtNTEuNzgsNzIuMnMxOS43NCw3MS42Miw1MS43OCw3MS42MmMyMi42NCwwLDM3Ljc5LTExLjksNDEuNzktMzAuOTdoNjguNzNjLTcuMjksNTQuMDQtNDcuMjksOTAuNzEtMTEwLjUyLDkwLjcxLTcxLjU1LDAtMTIxLjI0LTUzLjYyLTEyMS4yNC0xMzEuMzdzNDkuNjktMTMyLjAxLDEyMS4yNC0xMzIuMDEiLz4KPC9zdmc+" alt="BMC"><span id="eyebrow"></span></div>
+  <div class="tablist" id="tablist" role="tablist" aria-label="Report views" hidden>
+    <button class="tab" role="tab" id="tab-features" aria-selected="true" aria-controls="fview" data-tab="features">Features</button>
+    <button class="tab" role="tab" id="tab-goals" aria-selected="false" aria-controls="gview" tabindex="-1" data-tab="goals">Goals and initiatives</button>
+  </div>
+</div></div>
+<div id="fview" role="tabpanel" aria-labelledby="tab-features">
 <header class="band">
   <div class="wrap grid">
     <div>
-      <div class="eyebrow"><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMzgxLjYgNTc4LjEzIj4KICA8ZGVmcz4KICAgIDxzdHlsZT4KICAgICAgLmNscy0xIHsKICAgICAgICBmaWxsOiAjZmZmOwogICAgICB9CgogICAgICAuY2xzLTEsIC5jbHMtMiB7CiAgICAgICAgc3Ryb2tlLXdpZHRoOiAwcHg7CiAgICAgIH0KCiAgICAgIC5jbHMtMiB7CiAgICAgICAgZmlsbDogI2ZmNWE0ZDsKICAgICAgfQogICAgPC9zdHlsZT4KICA8L2RlZnM+CiAgPHBhdGggY2xhc3M9ImNscy0yIiBkPSJNNTYuNzksNjIuMTZ2NzMuNzVjMCwxMi40MywxMC40OCwzMC44MywyMS4xMiwzNy4xOWwxNDAuOCw4My40LDgyLjU0LTQ4LjkyTDU2Ljc5LDYyLjE2Wk0yMTguNzEsMzIyLjE5bC0xNDAuOTcsODMuNTdjLTEwLjY5LDYuMzYtMjEuMTgsMjQuNzQtMjEuMTgsMzcuMjF2NzMuMDZsMjQ0LjUzLTE0NC45Ny04Mi4zOC00OC44N2gwWk00Ny41Miw1NzguMTNjLTIzLjYsMC00Ny41Mi0xOC4yNS00Ny41Mi01My4ydi04MS45NWMwLTMyLjQ0LDIxLjA2LTY5LjI5LDQ4Ljk1LTg1Ljg0bDExNC4yOC02Ny43OC0xMTQuMTUtNjcuNjNDMjEuMjMsMjA1LjIuMjUsMTY4LjMyLjI1LDEzNS45MVY1My4xOUMuMjUsMTguMjUsMjQuMDcsMCw0Ny42NSwwYzEwLjEzLDAsMjAuMywyLjk5LDMwLjI2LDguOThsMjU4LjE1LDE1My41MmMxNy45OCwxMC42NywyOC4yNiwyNy4xNywyOC4yNiw0NS4wOHMtMTAuMzMsMzQuNDgtMjguMyw0NS4xNmwtNjEuODgsMzYuNjEsNjEuODIsMzYuNTljMTguMDMsMTAuNzEsMjguMzYsMjcuMTUsMjguMzYsNDUuMTJzLTEwLjMzLDM0LjQ1LTI4LjM2LDQ1LjA5bC0yNTguMjIsMTUzLjA2Yy05Ljk4LDUuOTUtMjAuMTIsOC45Mi0zMC4yMyw4LjkyIi8+CiAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNTU1LjE1LDM4NC45NWM3Ljg2LDE3LjQ2LDI2LjU1LDI5LjMzLDQ3LjM4LDI5LjMzLDM3Ljc4LDAsNjAuMzItMzAuNDcsNjAuMzItNzAuNDhzLTIyLjU1LTcxLjA1LTYwLjMyLTcxLjA1Yy0yMC4yOCwwLTM5LjUyLDEyLjQzLTQ3LjM4LDI5LjMzdjgyLjg4aDBaTTU1NS4xNSw0NjkuNTJoLTcwLjQ4VjEwMy4wMWg3MC40OHYxMzUuMzRjMTEuMy0xMy41MiwzNi4xMi0yNi41Niw2My4xNi0yNi41Niw3My4yOSwwLDExNC40Myw1OS44MiwxMTQuNDMsMTMyLjAxcy00MS4xNCwxMzEuMzYtMTE0LjQzLDEzMS4zNmMtMjcuMDQsMC01MS44Ni0xMi45OS02My4xNi0yNi40N3YyMC44NGgwWiIvPgogIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTEwMzkuMiwyMTEuNzljNTEuODgsMCw4Mi44OSwzNi4xMiw4Mi44OSw5My4wNXYxNjQuNjloLTY5Ljk0di0xNDkuOThjMC0yNy4xLTExLjg0LTQ1LjEtMzYuMDctNDUuMS0xOC4wMywwLTM0LjQsMTEuMjQtMzguOTUsMzIuNjl2MTYyLjM5aC03MC40NXYtMTQ5Ljk4YzAtMjcuMS0xMS4yMS00NS4xLTM1LjQ3LTQ1LjEtMTguMDUsMC0zNC45OCwxMS4yNC0zOS41NiwzMi42OXYxNjIuMzloLTY5Ljg1di0yNTIuMDRoNjkuODV2MjAuODVjMTIuNDctMTUuNzUsMzUuNi0yNi41NSw2My44MS0yNi41NSwyOS44MiwwLDUzLjU3LDEzLjU5LDY3LjYsMzIuMTQsMTYuMzMtMTguMDMsNDAuNjItMzIuMTQsNzYuMTQtMzIuMTQiLz4KICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0xMjcxLjA4LDIxMS43OWM2My4yMywwLDEwMy4yMywzNy4yNCwxMTAuNTIsOTAuNzloLTY4LjczYy00LTE5LjEzLTE5LjE1LTMwLjk4LTQxLjc5LTMwLjk4LTMyLjA0LDAtNTEuNzgsMjkuMzMtNTEuNzgsNzIuMnMxOS43NCw3MS42Miw1MS43OCw3MS42MmMyMi42NCwwLDM3Ljc5LTExLjksNDEuNzktMzAuOTdoNjguNzNjLTcuMjksNTQuMDQtNDcuMjksOTAuNzEtMTEwLjUyLDkwLjcxLTcxLjU1LDAtMTIxLjI0LTUzLjYyLTEyMS4yNC0xMzEuMzdzNDkuNjktMTMyLjAxLDEyMS4yNC0xMzIuMDEiLz4KPC9zdmc+" alt="BMC"><span id="eyebrow"></span></div>
       <h1 id="headline">Feature readiness</h1>
       <p class="lede" id="lede"></p>
       <div class="kpis" id="kpis"></div>
@@ -75,6 +82,85 @@ document.getElementById('app').innerHTML = `
     </div>
   </div>
 </section>
+</div>
+
+<div id="gview" role="tabpanel" aria-labelledby="tab-goals" hidden>
+<header class="band">
+  <div class="wrap grid">
+    <div>
+      <h1>Goals and initiatives</h1>
+      <p class="lede" id="glede"></p>
+      <div class="kpis" id="gkpis"></div>
+      <div class="stamp" id="gstamp"></div>
+    </div>
+    <div class="pmchart">
+      <h2>Readiness by team</h2>
+      <p>Goals and initiatives that pass every check. Select a team to filter the board.</p>
+      <div class="pmrow pmhead" aria-hidden="true"><span>Team</span><span class="rd">Ready</span><span class="av">Avg score</span></div>
+      <div id="gteams"></div>
+      <div class="legend"><span><i style="background:#5cc98a"></i>Ready</span><span><i class="sw-empty"></i>Not ready</span></div>
+    </div>
+  </div>
+</header>
+<nav class="bar gbar" aria-label="Goal filters">
+  <div class="wrap">
+    <div class="seg" id="gshow" role="group" aria-label="Show">
+      <button type="button" data-show="both">Both</button><button type="button" data-show="goals">Goals</button><button type="button" data-show="inis">Initiatives</button>
+    </div>
+    <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gq" type="search" placeholder="Search names, IDs, people" aria-label="Search goals and initiatives"></label>
+    <select id="grep" aria-label="In the report"><option value="all">Report: all</option><option value="in">In the report</option><option value="out">Not in the report</option></select>
+    <select id="gteam" aria-label="Team"></select>
+    <select id="gsort" aria-label="Sort"><option value="state">Sort: needs work first</option><option value="low">Sort: lowest score</option><option value="old">Sort: oldest first</option><option value="new">Sort: newest first</option><option value="feats">Sort: most features</option><option value="id">Sort: ID</option></select>
+    <span class="count" id="gcount"></span>
+    <button class="reset" id="greset" type="button">Clear filters</button>
+    <button class="reset railtoggle" id="grailtoggle" type="button" aria-expanded="false">Where points are lost</button>
+  </div>
+</nav>
+<div class="wrap main">
+  <aside class="rail" id="grail">
+    <div class="box">
+      <h2>Where points are lost</h2>
+      <p>Share passing each check. Select one to see what misses it.</p>
+      <div class="lost" id="glost"></div>
+    </div>
+    <div class="box">
+      <h2>View</h2>
+      <p>Open a goal or initiative to see its to-do list.</p>
+      <div class="tools"><button type="button" id="gopenall">Open all</button><button type="button" id="gcloseall">Close all</button><a href="#ghow" style="align-self:center;font-size:14px">How checks work</a></div>
+    </div>
+  </aside>
+  <main id="gboard" aria-live="polite"></main>
+</div>
+<section class="how" id="ghow">
+  <div class="wrap">
+    <h2>How goal and initiative checks work</h2>
+    <p>Every open goal on the report's workspace line is checked, with its initiatives, whether or not the report touches it. Goals and initiatives each earn up to 100 points, and Ready means every scored check passes. Recommendations and the no-linked-features warning never count toward the score or Ready. A goal is closed when its time frame is Deprecated or has ended, its progress is 100, or its status is Abandoned or Achieved. Closed goals are left out, and initiatives under them that hold report features are listed under Report features outside open goals.</p>
+    <p>Only what standard Aha! fields support is checked, so goal owners, scope sections, and time frames are not checked.</p>
+    <h3>Goals</h3>
+    <div class="weights gweights">
+      <div><b>40</b><strong>Metric</strong><span>One measure, a target, a baseline or plan, a period, and an outcome rather than a count of work done, at 8 each</span></div>
+      <div><b>25</b><strong>Required fields</strong><span>Description, success metric, and success metric status</span></div>
+      <div><b>20</b><strong>Structure</strong><span>Has open initiatives, and no features linked straight to the goal</span></div>
+      <div><b>15</b><strong>Name</strong><span>Team prefix, outcome first, sentence case, and 10 words or fewer</span></div>
+    </div>
+    <h3>Initiatives</h3>
+    <div class="weights gweights i3">
+      <div><b>40</b><strong>Required fields</strong><span>An owner in Assigned to, a description, and a workflow status</span></div>
+      <div><b>40</b><strong>Structure</strong><span>Exactly one goal, the goal is open, and the initiative is active</span></div>
+      <div><b>20</b><strong>Name</strong><span>Outcome first, sentence case, 10 words or fewer, and one idea. A team prefix is optional but must match the goal's team</span></div>
+    </div>
+    <div class="rules">
+      <div><strong>Metric</strong><p>A growth ACV goal can anchor on the fiscal year plan instead of a baseline, and a count such as accounts or migrations can sit beside the lead metric as supporting detail. A metric that counts work the team delivers, such as blockers resolved or features started, fails the outcome check.</p></div>
+      <div><strong>Recommended, not scored</strong><p>Initiatives are asked for an Outcome line and a "How we know it worked" line in the description. An initiative with no linked features in any release, created more than 45 days before the pull, gets a No linked features warning. None of these count toward the score or Ready.</p></div>
+      <div><strong>Teams</strong><p>Goals are grouped by their name prefix: SaaS, Self-Hosted, Product experience (PX:), Jett (AI), and No team prefix. An initiative belongs to its goal's team.</p></div>
+      <div><strong>Features</strong><p>Each initiative shows how many features link to it in Aha!, counting every release, and how many of those are in this report.</p></div>
+      <div><strong>Created</strong><p>Initiatives show who created them and when. Aha! gives a created date for goals but not who created them.</p></div>
+      <div><strong>In the report</strong><p>A goal or initiative is in the report when at least one feature in the report rolls up to it. Goals outside the report are still checked.</p></div>
+      <div><strong>Read-only</strong><p>Nothing here changes Aha!. Recommended names and to-dos are text for the owner to act on.</p></div>
+    </div>
+  </div>
+</section>
+</div>
 <footer><div class="wrap" id="source"></div></footer>
 
 `;
@@ -325,6 +411,280 @@ function fromHash() {
 }
 window.addEventListener('hashchange', fromHash);
 renderIssueSelect(); renderAll(); fromHash();
+
+/* Keep the side panel and anchors below the pinned bars, which wrap to two lines on narrow screens. */
+function pin() {
+  const nav = document.querySelector('.topnav');
+  document.querySelectorAll('#fview,#gview').forEach(v => {
+    if (v.hidden) return;
+    const bar = v.querySelector('.bar'), h = nav.offsetHeight + (getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0);
+    v.querySelector('.rail').style.top = (h + 16) + 'px';
+    document.documentElement.style.scrollPaddingTop = (h + 16) + 'px';
+  });
+}
+addEventListener('resize', pin); pin();
+
+/* Goals and initiatives tab. Built only when the run checked goals (D.gi). */
+if (D.gi) goalsTab(D.gi);
+function goalsTab(GI) {
+const HOST = D.host || 'https://bmc.aha.io';
+const PATH = {goal:'strategic_imperatives', ini:'initiatives', feat:'features'};
+const alink = (id, kind) => `<a href="${HOST}/${PATH[kind]}/${encodeURIComponent(id)}" target="_blank" rel="noopener">${esc(id)}</a>`;
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const day = d => { if (!d) return 'an unknown date'; const [y, m, dd] = d.split('-').map(Number); return `${MON[m - 1]} ${dd}, ${y}`; };
+document.getElementById('gstamp').textContent = M.pulled || '';
+const GOALS = GI.goals, INIS = GI.inis, OUT = GI.outside, TEAMS = GI.teams;
+const IBY = Object.fromEntries(INIS.concat(OUT).map(i => [i.id, i]));
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const MARK = {pass:['ok','✓'], fail:['no','✕'], part:['part','~']};
+const mark = s => `<b class="${MARK[s][0]}">${MARK[s][1]}</b>`;
+const GCHK = [['name','Name meets the standard'],['desc','Description'],['metric','Success metric'],['mstatus','Metric status'],
+  ['one','One measure'],['target','Metric has a target'],['base','Metric has a baseline or plan'],['period','Metric has a period'],
+  ['outcome','Metric measures an outcome'],['inis','Has open initiatives'],['nofeat','No features on the goal']].map(([k, l]) => ({k:'g_' + k, c:k, l}));
+const ICHK = [['name','Name meets the standard'],['owner','Owner assigned'],['desc','Description'],['status','Status']].map(([k, l]) => ({k:'i_' + k, c:k, l}));
+/* Recommended, not scored: never part of Ready, the score, or the summary's most common gap */
+const RCHK = [['outcome','Outcome line'],['measure','Success measure line'],['linked','Has linked features (after 45 days)']].map(([k, l]) => ({k:'r_' + k, c:k, l, rec:true}));
+const chk = k => GCHK.concat(ICHK, RCHK).find(c => c.k === k);
+const val = (x, c) => c.rec ? x.rc[c.c] : x.ch[c.c];
+const iniChk = () => G.chk.startsWith('i_') || G.chk.startsWith('r_');
+let G = {q:'', rep:'all', team:'all', chk:'all', sort:'state', show:'both'};
+const gopen = new Set();
+
+/* tabs */
+const tabs = document.getElementById('tablist');
+tabs.hidden = false;
+document.getElementById('tab-features').insertAdjacentHTML('beforeend', `<span>${F.length}</span>`);
+document.getElementById('tab-goals').insertAdjacentHTML('beforeend', `<span>${GOALS.length} · ${INIS.length}</span>`);
+function setTab(t, top) {
+  const g = t === 'goals';
+  document.getElementById('fview').hidden = g;
+  document.getElementById('gview').hidden = !g;
+  tabs.querySelectorAll('[role=tab]').forEach(b => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+  try { history.replaceState(null, '', g ? '#goals' : location.pathname + location.search); } catch (e) {}
+  pin();
+  if (top) window.scrollTo({top: 0});
+}
+tabs.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab, true); });
+tabs.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const b = tabs.querySelector('[aria-selected=false]'); setTab(b.dataset.tab, false); b.focus();
+});
+
+/* filters */
+const qm = x => { if (!G.q) return true; const q = G.q.toLowerCase();
+  return [x.id, x.name, x.owner, x.by, x.metric].concat((x.goals || []).map(g => g[1])).some(v => v && String(v).toLowerCase().includes(q)); };
+const inRep = x => x.in_report !== undefined ? x.in_report : x.feats.length > 0;
+function iniVisible(i) {
+  if (G.team !== 'all' && i.team !== G.team) return false;
+  if (G.rep === 'in' && !inRep(i)) return false;
+  if (G.rep === 'out' && inRep(i)) return false;
+  if (G.chk.startsWith('g_')) return false;
+  if (iniChk() && val(i, chk(G.chk))) return false;
+  return qm(i);
+}
+function goalVisible(g, kids) {
+  if (G.team !== 'all' && g.team !== G.team) return false;
+  if (G.rep === 'in' && !g.in_report) return false;
+  if (G.rep === 'out' && g.in_report) return false;
+  if (G.chk.startsWith('g_') && g.ch[chk(G.chk).c]) return false;
+  if (iniChk()) return kids && g.inis.some(id => iniVisible(IBY[id]));
+  return !G.q || qm(g) || (kids && g.inis.some(id => qm(IBY[id])));
+}
+const SORT = {
+  state: (a, b) => (a.state === 'Ready') - (b.state === 'Ready') || a.score - b.score,
+  low: (a, b) => a.score - b.score,
+  old: (a, b) => (a.at || '').localeCompare(b.at || ''),
+  new: (a, b) => (b.at || '').localeCompare(a.at || ''),
+  feats: (a, b) => (b.total !== undefined ? b.total : b.feats) - (a.total !== undefined ? a.total : a.feats),
+  id: (a, b) => a.id.localeCompare(b.id, undefined, {numeric:true}),
+};
+const sorted = (arr) => arr.slice().sort((a, b) => SORT[G.sort](a, b) || a.id.localeCompare(b.id, undefined, {numeric:true}));
+
+/* header */
+const outsideN = OUT.reduce((n, i) => n + i.feats.length, 0) + GI.no_initiative;
+function renderHead() {
+  const gr = GOALS.filter(g => g.state === 'Ready').length, ir = INIS.filter(i => i.state === 'Ready').length;
+  const top = (arr, cs) => cs.map(c => [c, arr.filter(x => !x.ch[c.c]).length]).sort((a, b) => b[1] - a[1])[0];
+  const gf = top(GOALS, GCHK), inf = top(INIS, ICHK);
+  const gap = (t, n, w) => t && n ? `${t.l.toLowerCase()} (${plural(n, w)} miss it)` : 'none';
+  document.getElementById('glede').textContent = `${gr} of ${plural(GOALS.length, 'open goal')} and ${ir} of ${plural(INIS.length, 'initiative')} pass every check. The most common goal gap is ${gap(gf && gf[0], gf ? gf[1] : 0, 'goal')}, and the most common initiative gap is ${gap(inf && inf[0], inf ? inf[1] : 0, 'initiative')}.`;
+  document.getElementById('gkpis').innerHTML = [
+    [`${gr}/${GOALS.length}`, 'Goals ready', 'goals', G.show === 'goals'],
+    [`${ir}/${INIS.length}`, 'Initiatives ready', 'inis', G.show === 'inis'],
+    [`${GOALS.filter(g => g.in_report).length}/${GOALS.length}`, 'Goals in the report', 'in', G.rep === 'in'],
+    [`${outsideN}`, `Report features outside open goals, of ${GI.total_feats}`, 'outside', false],
+  ].map(([b, s, k, on]) => `<button class="kpi" type="button" data-k="${k}" aria-pressed="${on}"><b>${b}</b><span>${esc(s)}</span></button>`).join('');
+  document.getElementById('gteams').innerHTML = TEAMS.map(t => {
+    const all = GOALS.filter(g => g.team === t).concat(INIS.filter(i => i.team === t));
+    if (!all.length) return '';
+    const gs = GOALS.filter(g => g.team === t).length, r = all.filter(x => x.state === 'Ready').length, a = avg(all.map(x => x.score));
+    return `<button type="button" class="pmrow" data-team="${esc(t)}" aria-pressed="${G.team === t}"><span class="nm">${esc(t)}<small>${plural(gs, 'goal')} · ${plural(all.length - gs, 'initiative')}</small></span><span class="rd"><span class="stack">${r ? `<i style="width:${100 * r / all.length}%;background:#5cc98a"></i>` : ''}</span><span class="cnt">${r} of ${all.length}</span></span><span class="av" aria-label="average score ${a}">${a}</span></button>`;
+  }).join('');
+}
+
+/* side panel: only the checks that fit the view */
+function renderLost() {
+  const gs = GOALS.filter(g => G.team === 'all' || g.team === G.team), is = INIS.filter(i => G.team === 'all' || i.team === G.team);
+  const row = (c, arr) => { const n = arr.filter(x => val(x, c)).length, p = arr.length ? Math.round(n / arr.length * 100) : 100;
+    return `<button type="button" data-chk="${c.k}" aria-pressed="${G.chk === c.k}"><span>${esc(c.l)}</span><span class="n">${n} of ${arr.length}</span><span class="meter"><i style="width:${p}%;background:${col(p)}"></i></span></button>`; };
+  document.getElementById('glost').innerHTML = (G.show !== 'inis' ? `<h3>Goals</h3>${GCHK.map(c => row(c, gs)).join('')}` : '')
+    + (G.show !== 'goals' ? `<h3>Initiatives</h3>${ICHK.map(c => row(c, is)).join('')}<h3 class="recdiv">Recommended, not scored</h3>${RCHK.map(c => row(c, is)).join('')}` : '');
+}
+
+/* cards */
+function descBlock(rows) {
+  if (!rows.length) return '';
+  if (!rows.some(r => r[0])) return `<p class="gdesc">${rows[0][1]}</p>`;
+  return `<dl class="dstack">${rows.map(([k, v]) => k ? `<dt>${esc(k)}</dt><dd>${v || '<span class="na">Empty</span>'}</dd>` : `<dd class="free">${v}</dd>`).join('')}</dl>`;
+}
+function nameTodo(x) {
+  const nm = x.nm;
+  if (!nm || nm.s === 'pass') return '';
+  const tip = `<span class="tip"><button type="button" class="tipbtn" aria-label="Why rename ${esc(x.id)}" aria-describedby="gtip-${esc(x.id)}">i</button><span class="tipbox" role="tooltip" id="gtip-${esc(x.id)}"><b>Current name</b>${esc(x.name)}${nm.issues.map(([l, t]) => `<b>${esc(l)}</b>${esc(text(t))}`).join('')}</span></span>`;
+  return `<li><span><em>Name</em>${tip} ${nm.new
+    ? `Rename to <b class="newname">${esc(nm.new)}</b><button type="button" class="copybtn" data-copy="${esc(nm.new)}" aria-label="Copy the new name">${COPY_ICON}<span class="copied" aria-live="polite"></span></button>`
+    : 'Rename to meet the naming standard. No recommended name yet.'}</span></li>`;
+}
+function todoBlock(x, empty) {
+  const items = x.todos.map(([l, t]) => `<li><span><em>${esc(l)}</em>${t}</span></li>`).join('') + nameTodo(x);
+  return items ? `<ol class="todo">${items}</ol>` : `<div class="done">✓ ${empty}</div>`;
+}
+const recBlock = x => x.recs && x.recs.length ? `<h3>Recommended</h3><p class="recnote">Not scored and never blocks Ready.</p><ul class="recs">${x.recs.map(([l, t]) => `<li><span><em>${esc(l)}</em>${t}</span></li>`).join('')}</ul>` : '';
+const featBadge = i => `<span class="linked ${i.feats.length ? 'lk-in' : 'lk-out'}">${plural(i.total, 'feature')} · ${i.feats.length ? i.feats.length + ' in report' : 'none in report'}</span>`;
+function iniCard(i, showGoal) {
+  const id = 'gi-' + i.id, isOpen = gopen.has(id);
+  const goals = i.goals.length ? i.goals.map(([g, n, o]) => `${alink(g, 'goal')} ${esc(n)}${o ? '' : ' <span class="no">(closed)</span>'}`).join('; ') : 'None';
+  return `<article class="ini${isOpen ? ' open' : ''}" id="${esc(id)}">
+    <button type="button" class="ih" data-open="${esc(id)}" aria-expanded="${isOpen}">
+      <span><span class="fid">${alink(i.id, 'ini')}</span><span class="gtype">Initiative</span><span class="chev" aria-hidden="true">›</span>
+        <span class="fname" style="display:block">${esc(i.name)}</span>
+        ${showGoal ? `<span class="gmetric" style="display:block"><b>Goal:</b> ${goals}</span>` : ''}
+        <span class="ginfo">${featBadge(i)}${i.warn ? `<span class="warnchip">No linked features · created ${day(i.at)}</span>` : ''}<span class="fmeta">${i.owner ? 'Owner: ' + esc(i.owner) : '<span class="no">No owner</span>'} · ${esc(i.status || 'No status')}</span></span>
+        <span class="ginfo"><span class="fmeta">Created ${i.by ? 'by ' + esc(i.by) + ' on ' : ''}${day(i.at)}</span></span></span>
+      <span class="fright"><span class="score" style="color:${col(i.score)}">${i.score}</span><span class="pill ${stc(i.state)}">${esc(i.state)}</span></span>
+      <span class="checks"><span>${mark(i.sec.Name)}Name</span><span>${mark(i.sec.Fields)}Fields</span><span>${mark(i.sec.Structure)}Structure</span></span>
+    </button>
+    <div class="ib">
+      ${descBlock(i.desc)}
+      <h3>To do</h3>${todoBlock(i, 'Nothing to do')}
+      ${recBlock(i)}
+      ${i.feats.length ? `<h3>Report features</h3><p class="flinks">${i.feats.map(f => alink(f, 'feat')).join(' ')}</p>` : ''}
+      <p style="margin:12px 0 0;font-size:14px"><a href="${HOST}/initiatives/${encodeURIComponent(i.id)}" target="_blank" rel="noopener">Open initiative ${esc(i.id)} in Aha!</a></p>
+    </div>
+  </article>`;
+}
+function goalCard(g, nested) {
+  const id = 'g-' + g.id, isOpen = gopen.has(id), kids = g.inis.map(x => IBY[x]);
+  const shown = nested ? sorted(kids.filter(iniVisible)) : [];
+  const none = '<p class="no" style="font-size:15px;margin:0">No initiatives. Nothing can roll up to this goal.</p>';
+  const list = !kids.length ? none : nested
+    ? `<div class="inilist">${shown.map(i => iniCard(i, false)).join('') || '<p class="na">None match the filters.</p>'}</div>`
+    : `<ul class="gaps">${kids.map(i => `<li>${alink(i.id, 'ini')} ${esc(i.name)} <span class="fmeta">· ${plural(i.total, 'feature')}, ${i.feats.length} in report · ${esc(i.state)}</span></li>`).join('')}</ul>`;
+  const sub = [['one','One measure'],['target','Target'],['base','Baseline or plan'],['period','Period'],['outcome','Outcome, not output']].map(([k, l]) => `<span>${mark(g.ch[k] ? 'pass' : 'fail')}${l}</span>`).join('');
+  return `<article class="feat${isOpen ? ' open' : ''}" id="${esc(id)}">
+    <button type="button" class="fh" data-gopen="${esc(id)}" aria-expanded="${isOpen}">
+      <span><span class="fid">${alink(g.id, 'goal')}</span><span class="gtype">Goal</span><span class="chev" aria-hidden="true">›</span>
+        <span class="fname" style="display:block">${esc(g.name)}</span>
+        <span class="gmetric" style="display:block"><b>Metric:</b> ${esc(g.metric || 'None')}</span>
+        <span class="ginfo"><span class="linked ${g.in_report ? 'lk-in' : 'lk-out'}">${g.in_report ? `In report · ${plural(g.feats, 'feature')}` : 'Not in report'}</span><span class="fmeta">${plural(kids.length, 'initiative')}, ${kids.filter(i => i.state === 'Ready').length} ready</span></span>
+        <span class="ginfo"><span class="fmeta">Created ${day(g.at)} · creator not available from Aha!</span></span></span>
+      <span class="fright"><span class="score" style="color:${col(g.score)}">${g.score}</span><span class="pill ${stc(g.state)}">${esc(g.state)}</span></span>
+      <span class="checks"><span>${mark(g.sec.Name)}Name</span><span>${mark(g.sec.Fields)}Fields</span><span>${mark(g.sec.Metric)}Metric</span><span>${mark(g.sec.Structure)}Structure</span></span>
+    </button>
+    <div class="fb">
+      <div>${descBlock(g.desc)}
+        <h3>To do</h3>${todoBlock(g, 'Nothing to do on the goal')}
+        <h3 style="margin-top:16px">Metric</h3><div class="subchecks">${sub}</div>
+        <p style="margin:12px 0 0;font-size:14px"><a href="${HOST}/strategic_imperatives/${encodeURIComponent(g.id)}" target="_blank" rel="noopener">Open goal ${esc(g.id)} in Aha!</a></p></div>
+      <div><h3>Initiatives${nested && shown.length < kids.length ? ` (${shown.length} of ${kids.length} shown)` : ''}</h3>${list}</div>
+    </div>
+  </article>`;
+}
+function renderBoard() {
+  const nested = G.show === 'both';
+  let html = '', nG = 0, nI = 0;
+  TEAMS.forEach(t => {
+    if (G.team !== 'all' && G.team !== t) return;
+    let head, body;
+    if (G.show === 'inis') {
+      const list = sorted(INIS.filter(i => i.team === t && iniVisible(i)));
+      if (!list.length) return;
+      nI += list.length;
+      head = `${plural(list.length, 'initiative')}, ${list.filter(i => i.state === 'Ready').length} ready`;
+      body = `<div class="inilist">${list.map(i => iniCard(i, true)).join('')}</div>`;
+    } else {
+      const list = sorted(GOALS.filter(g => g.team === t && goalVisible(g, nested)));
+      if (!list.length) return;
+      nG += list.length;
+      if (nested) nI += list.reduce((n, g) => n + g.inis.filter(id => iniVisible(IBY[id])).length, 0);
+      head = `${plural(list.length, 'goal')}, ${list.filter(g => g.state === 'Ready').length} ready`;
+      body = list.map(g => goalCard(g, nested)).join('');
+    }
+    html += `<section class="group"><div class="ghead"><h2>${esc(t)}</h2><span>${head}</span></div>${body}</section>`;
+  });
+  if (G.show !== 'goals' && G.team === 'all' && G.rep !== 'out' && !G.chk.startsWith('g_')) {
+    const orph = sorted(OUT.filter(i => qm(i) && (!iniChk() || !val(i, chk(G.chk)))));
+    if (orph.length || (!G.q && G.chk === 'all')) {
+      nI += orph.length;
+      html += `<section class="group" id="outside"><div class="ghead"><h2>Report features outside open goals</h2><span>${plural(outsideN, 'feature')}</span></div>
+        ${G.q || G.chk !== 'all' ? '' : `<div class="callout"><p><b>${GI.no_initiative} report feature${GI.no_initiative === 1 ? ' has' : 's have'} no initiative.</b> They roll up to nothing, so no goal above counts them.</p></div>`}
+        <div class="inilist">${orph.map(i => iniCard(i, true)).join('')}</div></section>`;
+    }
+  }
+  document.getElementById('gboard').innerHTML = html || '<div class="empty">Nothing matches these filters. <button class="reset" type="button" data-clear>Clear filters</button></div>';
+  document.getElementById('gcount').textContent = G.show === 'inis' ? plural(nI, 'initiative') : G.show === 'goals' ? plural(nG, 'goal') : `${plural(nG, 'goal')} · ${plural(nI, 'initiative')}`;
+}
+function renderControls() {
+  document.querySelectorAll('#gshow [data-show]').forEach(b => b.setAttribute('aria-pressed', b.dataset.show === G.show));
+  document.getElementById('grep').value = G.rep;
+  document.getElementById('gteam').value = G.team;
+  document.getElementById('gsort').value = G.sort;
+  document.getElementById('greset').hidden = !(G.q || G.rep !== 'all' || G.team !== 'all' || G.chk !== 'all');
+}
+function renderG() { renderHead(); renderLost(); renderControls(); renderBoard(); }
+
+/* events */
+document.getElementById('gteam').innerHTML = '<option value="all">All teams</option>' + TEAMS.map(t => `<option>${esc(t)}</option>`).join('');
+const gclear = () => { G = {q:'', rep:'all', team:'all', chk:'all', sort:G.sort, show:G.show}; document.getElementById('gq').value = ''; renderG(); };
+document.getElementById('greset').addEventListener('click', gclear);
+document.getElementById('gshow').addEventListener('click', e => { const b = e.target.closest('[data-show]'); if (!b) return; G.show = b.dataset.show;
+  if ((G.show === 'goals' && iniChk()) || (G.show === 'inis' && G.chk.startsWith('g_'))) G.chk = 'all'; renderG(); });
+document.getElementById('grep').addEventListener('change', e => { G.rep = e.target.value; renderG(); });
+document.getElementById('gteam').addEventListener('change', e => { G.team = e.target.value; renderG(); });
+document.getElementById('gsort').addEventListener('change', e => { G.sort = e.target.value; renderBoard(); });
+let gqt; document.getElementById('gq').addEventListener('input', e => { clearTimeout(gqt); gqt = setTimeout(() => { G.q = e.target.value.trim(); renderControls(); renderBoard(); }, 120); });
+document.getElementById('gteams').addEventListener('click', e => { const b = e.target.closest('[data-team]'); if (!b) return; G.team = G.team === b.dataset.team ? 'all' : b.dataset.team; renderG(); document.getElementById('gboard').scrollIntoView({behavior:'smooth'}); });
+document.getElementById('glost').addEventListener('click', e => {
+  const b = e.target.closest('[data-chk]'); if (!b) return;
+  G.chk = G.chk === b.dataset.chk ? 'all' : b.dataset.chk;
+  if (iniChk() && G.show === 'both') GOALS.forEach(g => gopen.add('g-' + g.id));
+  renderG();
+});
+document.getElementById('gkpis').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  const k = b.dataset.k;
+  if (k === 'outside') { G = {q:'', rep:'all', team:'all', chk:'all', sort:G.sort, show:G.show === 'goals' ? 'both' : G.show}; document.getElementById('gq').value = ''; renderG(); const o = document.getElementById('outside'); if (o) o.scrollIntoView({behavior:'smooth'}); return; }
+  if (k === 'goals') G.show = G.show === 'goals' ? 'both' : 'goals';
+  if (k === 'inis') G.show = G.show === 'inis' ? 'both' : 'inis';
+  if (k === 'in') G.rep = G.rep === 'in' ? 'all' : 'in';
+  if ((G.show === 'goals' && iniChk()) || (G.show === 'inis' && G.chk.startsWith('g_'))) G.chk = 'all';
+  renderG(); document.getElementById('gboard').scrollIntoView({behavior:'smooth'});
+});
+document.getElementById('gopenall').addEventListener('click', () => { GOALS.forEach(g => gopen.add('g-' + g.id)); INIS.concat(OUT).forEach(i => gopen.add('gi-' + i.id)); renderBoard(); });
+document.getElementById('grailtoggle').addEventListener('click', e => { const on = document.getElementById('grail').classList.toggle('show'); e.target.setAttribute('aria-expanded', on); });
+document.getElementById('gcloseall').addEventListener('click', () => { gopen.clear(); renderBoard(); });
+document.getElementById('gboard').addEventListener('click', e => {
+  if (e.target.closest('[data-clear]')) return gclear();
+  const cp = e.target.closest('.copybtn'); if (cp) return copyName(cp);
+  if (e.target.closest('a') || e.target.closest('.tip')) return;
+  const b = e.target.closest('[data-open],[data-gopen]'); if (!b) return;
+  const id = b.dataset.open || b.dataset.gopen, o = !gopen.has(id);
+  o ? gopen.add(id) : gopen.delete(id);
+  b.parentElement.classList.toggle('open', o); b.setAttribute('aria-expanded', o);
+});
+renderG();
+if (location.hash === '#goals') setTab('goals', false);
+}
 
 }).catch(() => { document.getElementById('board').innerHTML = '<div class="empty">The data for this page did not load.</div>'; });
 })();

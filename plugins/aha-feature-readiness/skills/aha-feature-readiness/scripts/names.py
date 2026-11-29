@@ -4,11 +4,15 @@ Checks rules 2 (more than 10 words), 3 (prefix that repeats a field), 4 (& and /
 names), 6 (filler openers), 7 (status words and parentheticals), and 8 (Title Case). Claude
 judges rules 1, 5 (other jargon), 8 (terms across the report), and 9. Invisible characters and
 extra spaces are dropped before checking, and never reported.
+check_goal() applies the mechanical rules for goal and initiative names (team prefix, sentence
+case, length, and a slash or dash joining two ideas); Claude judges outcome first.
 The word lists are in references/naming-terms.json.
 
 Usage:
   python3 names.py names.json            # a list of {"id", "name", "area", "group"}; judged.json works too
   python3 names.py --name "Attach job output to email alerts" [--area "..."] [--group "..."]
+  python3 names.py --kind goal --name "SaaS: Land new logos"
+  python3 names.py --kind initiative --team "Self-Hosted" --name "SH: Upgrade without downtime"
 Prints {id: [[rule, reason], ...]} for every feature, or the flags for one name.
 """
 import json, os, re, sys
@@ -108,6 +112,51 @@ def check(name, area='', group=''):
     return flags
 
 
+GOAL_RULES = ['Team prefix', 'Outcome first', 'Sentence case', 'Short', 'One outcome']
+TEAM_RE = re.compile(r'([A-Za-z][\w-]*)\s*:\s*')
+
+
+def team_of(name):
+    """Return (prefix, team, rest) when the name opens with a known team prefix such as "SaaS:",
+    else ('', '', name). The team names come from team_prefixes in naming-terms.json."""
+    text = clean(name)
+    m = TEAM_RE.match(text)
+    if m and m.group(1) in TERMS['team_prefixes']:
+        return m.group(1), TERMS['team_prefixes'][m.group(1)], text[m.end():]
+    return '', '', text
+
+def check_goal(name, kind='goal', team=''):
+    """Return [[label, reason], ...] for every mechanical name rule a goal or initiative name fails:
+    the team prefix, sentence case, length, and a slash or dash joining two ideas. Claude judges
+    outcome first. kind is "goal" or "initiative"; team is an initiative's goal team, which a prefix
+    on the initiative must match."""
+    prefix, pteam, body = team_of(name)
+    flags = []
+    allowed = ', '.join(p + ':' for p in TERMS['goal_prefixes'][:-1]) + ', or ' + TERMS['goal_prefixes'][-1] + ':'
+    if kind == 'goal' and prefix not in TERMS['goal_prefixes']:
+        flags.append(['Team prefix', f'Start with a team prefix ({allowed}), because goals are shared across the workspace line.'])
+    elif kind != 'goal' and prefix and team and pteam != team:
+        flags.append(['Team prefix', f'The "{prefix}:" prefix does not match the goal\'s team ({team}); drop it or use that team\'s prefix.'])
+    masked = _mask(body, TERMS['products'] + TERMS['goal_terms'])
+    caps = []
+    for w in masked.split()[1:]:
+        w = re.sub(r'^\W+|\W+$', '', w)
+        if not w or not w[0].isupper() or 'Ⓟ' in w or _is_acronym(w):
+            continue
+        if '-' in w and any(_is_acronym(x) for x in w.split('-')):
+            continue
+        caps.append(w)
+    if caps:
+        flags.append(['Sentence case', f'Use sentence case; {", ".join(caps)} should be lowercase.'])
+    words = [w for w in body.split() if re.search(r'\w', w)]
+    if len(words) > 10:
+        flags.append(['Short', f'The name has {len(words)} words after any prefix; keep it to 10 or fewer.'])
+    joined = RATE.sub('Ⓟ', _mask(_mask(body, TERMS['products']), TERMS['slash_terms']))
+    if '/' in joined or re.search(r'\s[-–—]\s|\s[-–—]$|[–—]', joined):
+        flags.append(['One outcome', 'The name joins two ideas with a slash or dash; name one outcome.'])
+    return flags
+
+
 if __name__ == '__main__':
     import argparse
     ap = argparse.ArgumentParser()
@@ -115,9 +164,12 @@ if __name__ == '__main__':
     ap.add_argument('--name')
     ap.add_argument('--area', default='')
     ap.add_argument('--group', default='')
+    ap.add_argument('--kind', choices=['feature', 'goal', 'initiative'], default='feature',
+                    help='goal and initiative names use the goal rules; --team is an initiative\'s goal team')
+    ap.add_argument('--team', default='')
     a = ap.parse_args()
     if a.name is not None:
-        print(json.dumps(check(a.name, a.area, a.group)))
+        print(json.dumps(check(a.name, a.area, a.group) if a.kind == 'feature' else check_goal(a.name, a.kind, a.team)))
     elif a.file:
         with open(a.file) as fh:
             recs = json.load(fh)

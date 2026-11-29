@@ -21,9 +21,10 @@ They need only Python 3 and its standard library, except the bmc-deck build test
 - Aha! links: the right path per record type, the record type added once, other prefixes such as ISO-27001 left as text, and HTML escaped.
 - The command line: the printed summary, a page with every placeholder filled, `data.json`, and short PM names when 2 PMs share a first name.
 
+- Goals and initiatives (`--goals`): scores and states, the outcome-not-output metric check, time frame never in the output, Outcome and measure lines as unscored recommendations, the no-linked-features warning after 45 days, closed goals left out, in the report from each feature's initiative, initiatives under closed goals grouped outside, the count of features with no initiative, teams from the goal prefix, the standard to-dos, stacked descriptions, and a clear message for a missing field, an unknown reference, or a recommended name that fails.
 - Feature names: a clean name passes by default, the script flags are the default issues, Claude can drop a wrong flag, a failing name needs a recommended name that itself passes, renames stay out of the to-do list, and a failing name costs its 10 points and blocks Ready unless names are optional.
 
-`test_names.py` tests `scripts/names.py`: the names in `fixtures/names.json` fail the expected rules, product names with a slash are not rule 4, and each script rule on its own.
+`test_names.py` tests `scripts/names.py`: the names in `fixtures/names.json` fail the expected rules, product names with a slash are not rule 4, each script rule on its own, and the goal and initiative name rules (team prefix, sentence case, length, and one outcome).
 
 `test_bmc_deck.py` tests the bmc-deck skill:
 
@@ -43,6 +44,20 @@ They need only Python 3 and its standard library, except the bmc-deck build test
 | DEMO-103 | A name to rename, and every other basic met: Ready only with optional names | 80 | Not ready |
 | DEMO-104 | Internal item, workspace with no Value field | 92 | Ready |
 | DEMO-105 | Mistyped Internal item, master feature mismatch, goal on the feature, no product area, a name to rename with a rule 9 mismatch | 55 | Not ready |
+
+`fixtures/goals.json` is made-up goals and initiatives for the same sample features, in the shape SKILL.md Step 4 describes:
+
+| Record | Covers | Score | State |
+|---|---|---|---|
+| DEMO-G-1 | Every check passes | 100 | Ready |
+| DEMO-G-2 | No team prefix, no description, a metric with no target, baseline, or period, features linked straight to it | 43 | Not ready |
+| DEMO-G-3 | Title Case name with a recommended name, an output metric (features shipped), no initiatives, a merge note | 51 | Not ready |
+| DEMO-G-9 | Closed, so left out | | |
+| DEMO-S-1 | Every check passes, with stacked description fields | 100 | Ready |
+| DEMO-S-2 | Under the closed goal and holding a report feature, so listed outside open goals | 53 | Not ready |
+| DEMO-S-3 | No owner; recommended Outcome and measure lines; no linked features 46 days after creation, so it gets the warning | 87 | Not ready |
+| DEMO-S-4 | Two goals, a name that is not outcome first | 67 | Not ready |
+| DEMO-S-5 | Done but under an open goal, a prefix from another team | 67 | Not ready |
 
 `fixtures/names.json` holds feature names from a real Control-M SaaS report under made-up `DEMO` IDs, each with the script rules it fails.
 

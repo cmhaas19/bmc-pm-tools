@@ -150,3 +150,67 @@ footer{font-size:13px;color:var(--faint);padding:20px 0 40px}
 .fmeta{white-space:normal}html{scroll-padding-top:16px}.bar{position:static}.search{max-width:none}select{max-width:none}.rail{display:none}.rail.show{display:grid}.railtoggle{display:inline-block!important}}
 .railtoggle{display:none}
 @media(prefers-reduced-motion:reduce){.chev{transition:none}}
+
+/* top navigation and tabs, pinned above both tabs */
+[hidden]{display:none!important}
+:root{--navh:56px}
+.topnav{position:sticky;top:0;z-index:7;background:var(--band);border-bottom:1px solid var(--bandtrack)}
+.topnav .wrap{display:flex;align-items:center;gap:20px;min-height:var(--navh)}
+.brand{display:flex;align-items:center;gap:12px;color:var(--bandsub);font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand img{height:24px;width:auto;flex:none}
+.tablist{display:flex;gap:4px;align-self:stretch;margin-left:auto}
+.tab{border:0;background:none;color:var(--bandsub);font:600 15px "Sofia Pro",Outfit,Inter,sans-serif;padding:0 14px;border-block:3px solid transparent;cursor:pointer;min-height:var(--navh);white-space:nowrap}
+.tab span{font:500 13px Inter,sans-serif;color:#8fa6bc;margin-left:6px}
+.tab:hover{color:#fff}
+.tab[aria-selected=true]{color:#fff;border-bottom-color:var(--work)}
+.band h1{margin-top:0}
+.bar{top:calc(var(--navh) + 1px)}
+html{scroll-padding-top:140px}
+.rail{top:140px}
+/* goals and initiatives */
+.gtype{font-size:12px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;margin-left:8px}
+.gmetric{font-size:14px;color:var(--sub);margin-top:4px}.gmetric b{font-weight:600;color:var(--ink)}
+.ginfo{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px}.ginfo+.ginfo{margin-top:4px}
+.ginfo .fmeta{margin-top:0;white-space:normal}
+.linked{flex:none;display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.lk-in{color:var(--link);background:var(--sky);box-shadow:inset 0 0 0 1px var(--hair)}
+.lk-out{color:var(--wait-ink);background:var(--wait-bg)}
+.subchecks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;margin:0;font-size:14px}
+.inilist{display:grid;gap:8px}
+.ini{border:1px solid var(--hair);border-radius:12px;background:var(--bg)}
+.ini.open{border-color:var(--sub)}
+.ih{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;width:100%;background:none;border:0;padding:10px 12px;text-align:left;cursor:pointer;border-radius:11px}
+.ih:hover{background:var(--panel)}
+.ih .fname{font:600 15px/1.3 "Sofia Pro",Outfit,Inter,sans-serif;margin-top:2px}.ih .score{font-size:20px}
+.ib{display:none;border-top:1px solid var(--hair);padding:12px}
+.ini.open .ib{display:block}.ini.open .chev{transform:rotate(90deg)}
+.ib h3{font:600 14px Inter,sans-serif;color:var(--sub);margin:14px 0 8px}.ib h3:first-child{margin-top:0}
+.gdesc{font-size:14px;color:var(--sub);margin:0 0 12px}
+.dstack{margin:0 0 14px;font-size:14px}
+.dstack dt{font-weight:600;color:var(--ink)}
+.dstack dd{margin:2px 0 14px;color:var(--sub)}.dstack dd.free{margin-bottom:10px}.dstack dd:last-child{margin-bottom:0}
+.flinks{font-size:13px;margin:0;display:flex;flex-wrap:wrap;gap:4px 8px}
+ol.todo .newname{font-weight:600}
+ol.todo em+.tip{margin:0 2px 0 -2px}
+.lost h3{font:600 13px Inter,sans-serif;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;margin:10px 0 2px}
+.lost h3:first-child{margin-top:0}
+.weights.gweights{grid-template-columns:repeat(4,minmax(0,1fr))}.weights.gweights.i3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.how h3{font-size:20px;margin-top:28px}
+.callout{border:1px dashed var(--sub);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.callout p{margin:0;font-size:15px}.callout b{font-weight:600}
+.gbar .search{flex:1 1 170px;max-width:210px}
+.gbar select{max-width:160px}.gbar #gsort{max-width:215px}
+.subchecks b{margin-right:6px}
+@media(max-width:720px){.subchecks{grid-template-columns:minmax(0,1fr)}.weights.gweights,.weights.gweights.i3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .brand span{display:none}.tablist{margin-left:auto}.tab{padding:0 10px;font-size:14px}.tab span{display:none}.topnav .wrap{gap:10px}}
+@media(max-width:600px){.bar{top:auto}html{scroll-padding-top:72px}.gbar .search{max-width:none}.gbar select,.gbar #gsort{max-width:none}}
+.lost h3.recdiv{border-top:1px solid var(--hair);padding-top:12px;margin-top:14px}
+.warnchip{flex:none;display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;color:var(--mid);background:var(--mid-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mid) 35%,transparent)}
+.warnchip::before{content:"⚠ ";font-weight:400}
+.recnote{font-size:13px;color:var(--faint);margin:-4px 0 6px}
+ul.recs{margin:0;padding:0;list-style:none;font-size:15px}
+ul.recs li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:4px;padding:7px 0;border-top:1px dashed var(--hair);color:var(--sub)}
+ul.recs li:first-child{border-top:0}
+ul.recs li::before{content:"○";color:var(--faint);font-size:12px;padding-top:3px}
+ul.recs em{font-style:normal;font-weight:600;color:var(--sub);margin-right:6px}
+

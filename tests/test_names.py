@@ -108,5 +108,38 @@ class CliTests(unittest.TestCase):
         self.assertEqual([x[0] for x in json.loads(r.stdout)], [3])
 
 
+
+class GoalNameTests(unittest.TestCase):
+    def flags(self, name, kind='goal', team=''):
+        return [f[0] for f in names.check_goal(name, kind, team)]
+
+    def test_goal_needs_a_team_prefix(self):
+        self.assertEqual(self.flags('SaaS: Land new logos'), [])
+        self.assertEqual(self.flags('Grow cloud adoption'), ['Team prefix'])
+        self.assertEqual(self.flags('SH: Retain the installed base'), ['Team prefix'])  # SH: is for initiatives
+
+    def test_initiative_prefix_is_optional_but_must_match(self):
+        self.assertEqual(self.flags('Upgrade without downtime', 'initiative', 'Self-Hosted'), [])
+        self.assertEqual(self.flags('SH: Upgrade without downtime', 'initiative', 'Self-Hosted'), [])
+        self.assertEqual(self.flags('PX: Upgrade without downtime', 'initiative', 'Self-Hosted'), ['Team prefix'])
+
+    def test_sentence_case(self):
+        self.assertEqual(self.flags('Prevent Invalid Data from Reaching Systems', 'initiative'), ['Sentence case'])
+        self.assertEqual(self.flags('PX: Close critical Desktop Client capability gaps'), [])
+        self.assertEqual(self.flags('Jett: Lead AI-Powered orchestration'), [])
+
+    def test_length_counts_words_after_the_prefix(self):
+        self.assertEqual(self.flags('SaaS: Move every on-prem customer to SaaS on their own terms'), [])
+        self.assertEqual(self.flags('SaaS: Move every on-prem customer to SaaS on their own terms soon'), ['Short'])
+
+    def test_one_outcome(self):
+        self.assertEqual(self.flags('Workflow data - workflow optimizer', 'initiative'), ['One outcome'])
+        self.assertEqual(self.flags('SH: Remove components/packages that fail scans', 'initiative'), ['One outcome'])
+        self.assertEqual(self.flags('SaaS: Run on Control-M/Server and add-ons'), [])
+
+    def test_extra_spaces_are_not_flagged(self):
+        self.assertEqual(self.flags('Move data  without a ticket ', 'initiative'), [])
+
+
 if __name__ == '__main__':
     unittest.main()

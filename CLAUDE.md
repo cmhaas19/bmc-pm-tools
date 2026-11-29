@@ -7,11 +7,11 @@ This repo distributes two Claude skills. aha-feature-readiness reads an Aha! rep
 - `.claude-plugin/marketplace.json`: the marketplace manifest. Claude Code reads it on `claude plugin marketplace add cmhaas19/bmc-pm-tools`. It names the marketplace `bmc-pm-tools` and lists both plugins.
 - `plugins/aha-feature-readiness/.claude-plugin/plugin.json`: the plugin manifest. Its `version` is the release version.
 - `plugins/aha-feature-readiness/skills/aha-feature-readiness/`: the skill. This folder is what goes in the zip.
-  - `SKILL.md`: the instructions Claude follows. It covers what to ask, what to fetch from Aha!, how to judge each check, the `judged.json` and `meta.json` fields, how to run `build.py`, and what to reply.
-  - `scripts/build.py`: scores each feature, turns Aha! references into typed links, and writes one self-contained `readiness.html` plus `data.json` beside it. `score()` documents the input fields in a comment.
-  - `scripts/names.py`: the rule-based feature name checks (rules 2, 3, 4, 6, 7, and parts of 5 and 8 of the naming standard in SKILL.md Step 3). Claude runs it while judging, and `build.py` imports it for the default `name_s` and `name_issues` and to check `name_new`.
-  - `references/naming-terms.json`: the product names, acronyms, field prefixes, filler, and status words `names.py` uses. Add terms here without code changes.
-  - `assets/page.html`, `assets/app.css`, `assets/app.js`: the page design. `build.py` inlines all three into the HTML. `app.js` also holds the "How scoring works" text shown on the page.
+  - `SKILL.md`: the instructions Claude follows. It covers what to ask, what to fetch from Aha!, how to judge each check, the `judged.json`, `goals.json`, and `meta.json` fields, how to run `build.py`, and what to reply.
+  - `scripts/build.py`: scores each feature, turns Aha! references into typed links, and writes one self-contained `readiness.html` plus `data.json` beside it. `score()` documents the feature fields in a comment. With `--goals`, `build_goals()` scores goals and initiatives for the Goals and initiatives tab; `fill_goal()`, `fill_ini()`, and their defaults list those fields.
+  - `scripts/names.py`: the rule-based feature name checks (rules 2, 3, 4, 6, 7, and parts of 5 and 8 of the naming standard in SKILL.md Step 3), and `check_goal()` for goal and initiative names (team prefix, sentence case, length, one outcome). Claude runs it while judging, and `build.py` imports it for the default `name_s` and `name_issues` and to check `name_new`.
+  - `references/naming-terms.json`: the product names, acronyms, field prefixes, filler, status words, and goal team prefixes `names.py` uses. Add terms here without code changes.
+  - `assets/page.html`, `assets/app.css`, `assets/app.js`: the page design. `build.py` inlines all three into the HTML. `app.js` also holds the "How scoring works" and "How goal and initiative checks work" text shown on the page. The Goals and initiatives tab is drawn only when the data has a `gi` section.
   - `references/engineering-prd-quality-guide.md`: the engineering team's PRD quality guide. The engineering review preview follows it.
 - `plugins/bmc-deck/.claude-plugin/plugin.json`: bmc-deck's manifest. Its `version` is bmc-deck's release version.
 - `plugins/bmc-deck/skills/bmc-deck/`: the skill. This folder is what goes in the zip.
@@ -27,7 +27,7 @@ This repo distributes two Claude skills. aha-feature-readiness reads an Aha! rep
 
 ## Rules
 
-- **Change SKILL.md, scripts/build.py and scripts/names.py together.** The naming standard is in SKILL.md Step 3, and the script rules are in `names.py`. They must agree on field names and scoring. The field list is in SKILL.md Step 4 and in the comment in `score()`. Scoring is stated in SKILL.md Step 4 and computed in `build.py`. The README scoring table and the "How scoring works" section in `assets/app.js` also state the weights, so a scoring change touches those too. Update the tests to match.
+- **Change SKILL.md, scripts/build.py and scripts/names.py together.** The naming standard is in SKILL.md Step 3, and the script rules are in `names.py`. They must agree on field names and scoring. The field list is in SKILL.md Step 4 and in the comment in `score()`. Scoring is stated in SKILL.md Step 4 and computed in `build.py`. Goal and initiative checks follow the same rule: SKILL.md Step 3b and Step 4, `build_goals()` in `build.py`, `check_goal()` in `names.py`, the README table, and the "How goal and initiative checks work" section in `app.js` change together. The README scoring table and the "How scoring works" section in `assets/app.js` also state the weights, so a scoring change touches those too. Update the tests to match.
 - **Change assets/ only when asked.** It holds the page design.
 - **Never put customer data, real judged.json output, or API keys in the repo.** Fixtures use made-up feature IDs (prefix `DEMO`) and no real customer names.
 - **Keep the repo private.** bmc-deck's template, source decks, brand guides and `patterns.md` are BMC internal, and `patterns.md` quotes customer names from the pattern slides. Check `gh repo view --json visibility` says PRIVATE before pushing. The no-customer-data rule above still applies to aha-feature-readiness fixtures and to everything outside bmc-deck's assets and maintainer files.
@@ -48,11 +48,11 @@ This repo distributes two Claude skills. aha-feature-readiness reads an Aha! rep
    ```sh
    python3 plugins/aha-feature-readiness/skills/aha-feature-readiness/scripts/build.py \
      --features tests/fixtures/judged.json --meta tests/fixtures/meta.json \
-     --host https://example.aha.io --prefixes DEMO --out tests/out/readiness.html
+     --host https://example.aha.io --prefixes DEMO --goals tests/fixtures/goals.json --out tests/out/readiness.html
    open tests/out/readiness.html
    ```
 
-   Check the counts in the header, the PM chart, the filters, and an open feature card.
+   Check the counts in the header, the PM chart, the filters, and an open feature card. Then switch to the Goals and initiatives tab and check its header, the team chart, the Both, Goals, and Initiatives views, and an open goal card.
 
 3. Validate both manifests:
 

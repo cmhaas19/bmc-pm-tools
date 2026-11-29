@@ -1,0 +1,122 @@
+{
+  "as_of": "2027-01-05",
+  "goals": [
+    {
+      "id": "DEMO-G-1",
+      "name": "SaaS: Grow cloud adoption",
+      "open": true,
+      "desc": "New customers start on SaaS.",
+      "metric": "$2.0M new SaaS ACV, 40 accounts (FY27 plan)",
+      "metric_status": "On track",
+      "time_frame": "Ongoing",
+      "created_at": "2026-11-15T10:00:00Z",
+      "inis": ["DEMO-S-1", "DEMO-S-3", "DEMO-S-5"],
+      "m": {"one": true, "target": true, "base": true, "period": true, "outcome": true}
+    },
+    {
+      "id": "DEMO-G-2",
+      "name": "Keep the platform secure",
+      "open": true,
+      "desc": "",
+      "metric": "Security findings",
+      "metric_status": "Not started",
+      "created_at": "2025-03-02T10:00:00Z",
+      "inis": ["DEMO-S-4"],
+      "direct_features": 2,
+      "m": {"one": true, "target": false, "base": false, "period": false, "outcome": true},
+      "metric_note": "Add a target, today's count of open findings, and the period.",
+      "notes": [["Name", "No team prefix exists yet for platform goals; agree one with the platform product leader before renaming."]]
+    },
+    {
+      "id": "DEMO-G-3",
+      "name": "PX: Speed Up File Validation",
+      "open": true,
+      "desc": "Make file checks faster.",
+      "metric": "File validation features shipped by the end of FY27",
+      "metric_status": "Not started",
+      "created_at": "2026-11-28T10:00:00Z",
+      "inis": [],
+      "m": {"one": true, "target": false, "base": false, "period": true, "outcome": false},
+      "metric_note": "The metric counts features shipped, which is work done; measure a change for customers instead, such as how quickly files are validated, with a target and today's figure.",
+      "merge_note": "This goal has no initiatives and covers the same work as goal DEMO-G-1; merge it into that goal or close it.",
+      "name_new": "PX: Validate files within minutes"
+    },
+    {
+      "id": "DEMO-G-9",
+      "name": "FY25 platform goals",
+      "open": false
+    }
+  ],
+  "initiatives": [
+    {
+      "id": "DEMO-S-1",
+      "name": "Move data without a ticket",
+      "goals": ["DEMO-G-1"],
+      "owner": "Alex Rivera",
+      "status": "On track",
+      "desc": "**Owner:** Data movement PM\n\n**Outcome:** Customers move data to object storage themselves.\n\n**How we know it worked:** Self-service transfers per month. No baseline yet.",
+      "created_by": "Sam Patel",
+      "created_at": "2026-11-15T10:00:00Z",
+      "total": 12,
+      "outcome": true,
+      "measure": true
+    },
+    {
+      "id": "DEMO-S-2",
+      "name": "Legacy reporting refresh",
+      "goals": ["DEMO-G-9"],
+      "owner": "Alex Chen",
+      "status": "On track",
+      "desc": "",
+      "created_by": "Alex Chen",
+      "created_at": "2023-03-25T10:00:00Z",
+      "total": 30,
+      "outcome": false,
+      "measure": false,
+      "name_s": "fail",
+      "name_issues": [["Outcome first", "The name is a topic, not an outcome; start with a verb."]]
+    },
+    {
+      "id": "DEMO-S-3",
+      "name": "SaaS: Recover operator workflows",
+      "goals": ["DEMO-G-1"],
+      "status": "Not started",
+      "desc": "Operators recover failed workflows without support.",
+      "created_by": "Sam Patel",
+      "created_at": "2026-11-20T10:00:00Z",
+      "outcome": false,
+      "measure": false
+    },
+    {
+      "id": "DEMO-S-4",
+      "name": "Platform hygiene",
+      "goals": ["DEMO-G-2", "DEMO-G-1"],
+      "owner": "Alex Rivera",
+      "status": "On track",
+      "desc": "Outcome: Fewer findings in customer scans.\nHow we know it worked: Findings per scan.",
+      "created_by": "Alex Rivera",
+      "created_at": "2025-03-02T10:00:00Z",
+      "total": 4,
+      "outcome": true,
+      "measure": true,
+      "name_s": "fail",
+      "name_issues": [["Outcome first", "The name is a topic, not an outcome; start with a verb."]],
+      "name_new": "Clear findings from customer scans"
+    },
+    {
+      "id": "DEMO-S-5",
+      "name": "PX: Retry jobs in bulk",
+      "goals": ["DEMO-G-1"],
+      "owner": "Alex Chen",
+      "status": "Done",
+      "active": false,
+      "desc": "Retry failed jobs together.",
+      "created_by": "Alex Chen",
+      "created_at": "2026-01-05T10:00:00Z",
+      "total": 2,
+      "outcome": false,
+      "measure": false,
+      "name_new": "Retry jobs in bulk"
+    }
+  ]
+}

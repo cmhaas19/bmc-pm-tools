@@ -68,13 +68,14 @@ Claude Code usually writes the page to `readiness.html` in your working folder i
 ## Run it
 
 1. Paste the report link and ask for a readiness check, for example: "Check feature readiness for https://bmc.aha.io/bookmarks/custom_pivots/1234567890".
-2. Answer the 3 questions Claude asks before it reads Aha!:
+2. Answer the 4 questions Claude asks before it reads Aha!:
    - **Strict or optional names.** Strict, the default, means a feature needs a name that meets the naming standard to be Ready. Optional means a failing name still costs its 10 points and gets a recommended name, but does not block Ready.
    - **A page label**, such as "Control-M SaaS · April 2027 release". It defaults to the report's name.
    - **Whether to include the engineering review preview.** It is included by default and never changes the score. Leave it out for a faster run.
+   - **Whether to include the Goals and initiatives tab.** It is included by default. Leave it out for a faster run.
 3. Open the page Claude publishes.
 
-If you skip the questions, Claude goes ahead with strict names, uses the report's name, and includes the engineering review preview.
+If you skip the questions, Claude goes ahead with strict names, uses the report's name, and includes the engineering review preview and the Goals and initiatives tab.
 
 The page shows:
 
@@ -85,6 +86,7 @@ The page shows:
 - One card per feature with its checks, score, PRD rating by category, and a to-do list for its PM. Every Aha! reference links to the record.
 - A name check on each card, separate from the to-do list: when the name misses the naming standard, a recommended name, and an info tip that shows the current name and the rules it misses. Claude never renames anything in Aha!.
 - Unless you left it out, an engineering review preview on each card: intake basics, a technical review readiness score, a verdict, and the biggest gaps.
+- Unless you left it out, a Goals and initiatives tab. It checks every open goal on the report's workspace line and the initiatives under them, whether or not the report touches them, and marks which ones the report reaches. It shows readiness by team, filters, where points are lost, a card per goal with its initiatives nested inside, and the initiatives under closed goals that still hold report features.
 
 **Before you share the page, check who will see it.** The page starts private to you. It can show customer names taken from PRDs, so do not share it publicly.
 
@@ -106,6 +108,20 @@ Each feature earns up to 100 points:
 - **Open goal.** A goal is closed when its status is Abandoned or Achieved, its progress is 100, or its time frame is Deprecated or has ended. Every other goal is open.
 - **Internal items.** An item typed Internal that customers see, buy, or ask for gets a to-do to change its type to Feature, and is scored as a Feature.
 - **Engineering review preview** is shown on each card but never changes the score.
+
+Goals and initiatives each earn up to 100 points, and Ready means every check passes:
+
+| Record | Check | Points | Passes when |
+|---|---|---|---|
+| Goal | Metric | 40 | The metric has one measure, a target, a baseline or plan anchor, a period, and measures an outcome rather than a count of work done, at 8 each. |
+| Goal | Required fields | 25 | The goal has a description, a success metric, and a success metric status. |
+| Goal | Structure | 20 | The goal has open initiatives, and no features link straight to it. |
+| Goal | Name | 15 | The name has a team prefix (SaaS:, Self-Hosted:, PX:, or Jett:), starts with an outcome, uses sentence case, and has 10 words or fewer. |
+| Initiative | Required fields | 40 | The initiative has an owner in Assigned to, a description, and a workflow status. |
+| Initiative | Structure | 40 | The initiative links to exactly one goal, the goal is open, and the initiative is active. |
+| Initiative | Name | 20 | The name starts with an outcome, uses sentence case, has 10 words or fewer, and names one idea. A team prefix is optional but must match the goal's team. |
+
+An Outcome line and a "How we know it worked" line in an initiative's description are recommended but not scored. An initiative with no linked features in any release, created more than 45 days before the pull, gets a No linked features warning, also not scored. Only standard Aha! fields are checked, so goal owners, scope, and time frames are not.
 - **Feature name** is checked against the naming standard in the skill and earns its 10 points only when it passes every rule. A name should say what the user can do once the feature ships, in 2 to 6 words and at most 10, with no prefix that repeats a field such as "SaaS -", one capability, no filler such as "Ability to", and no status or notes. A failing name gets a recommended name in its own section of the card, apart from the to-do list.
 
 ## Update aha-feature-readiness
