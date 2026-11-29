@@ -99,7 +99,7 @@ Each feature earns up to 100 points:
 | Value | 15 | The Value field holds 1 to 5. |
 | Name | 10 | The name meets the naming standard. All or nothing. |
 | Product area | 8 | At least one product area is linked. |
-| Master feature | 7 | The feature has no master feature, or its master feature links to the same initiative. |
+| Master feature | 7 | The feature has no master feature, or its master feature links to no initiative or goal other than the feature's own. |
 
 - **Score** is points earned over points available. Checks that are waiting on a decision or not applicable are left out.
 - **Ready** means the initiative fits under an open goal, the PRD states the problem, a Value is entered, a product area is linked, and the name meets the naming standard.

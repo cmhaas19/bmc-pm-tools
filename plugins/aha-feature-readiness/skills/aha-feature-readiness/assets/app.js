@@ -64,7 +64,7 @@ document.getElementById('app').innerHTML = `
       <div><b>15</b><strong>Value</strong><span>1 to 5, feeds the 2x2</span></div>
       <div><b>10</b><strong>Name</strong><span>Meets the naming standard</span></div>
       <div><b>8</b><strong>Product area</strong><span>Selected on the feature</span></div>
-      <div><b>7</b><strong>Master feature</strong><span>Points to the same initiative</span></div>
+      <div><b>7</b><strong>Master feature</strong><span>Links to no other initiative or goal</span></div>
     </div>
     <div class="rules">
       <div><strong>Ready</strong><p>The right initiative under an open goal, a PRD that states the problem, a Value, a product area, and a name that meets the standard. Waiting means the initiative is held for a decision and the other basics are met.</p></div>

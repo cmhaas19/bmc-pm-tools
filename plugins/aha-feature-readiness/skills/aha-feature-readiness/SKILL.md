@@ -41,7 +41,7 @@ Speed matters: a report can hold 50 or more features. Fetch in at most 4 rounds.
 2. Features: `read_records` with `fields: "detailed"`, `include: ["requirement"]`, and `association_fields: "detailed"`, about 20 features per call, all calls in one turn. For each feature keep: name (exactly as stored, copied with code so stray spaces, line breaks, and invisible characters survive), workspace (product) name, description, requirements (name and description), workflow status, workflow kind (type), assignee (PM), `updated_at`, initiative reference, master feature reference, goals, custom field `Value`, custom object link `Product area`, and Jira links if present.
 3. In one turn, in parallel:
    - Initiatives: every distinct initiative in one call (`fields: "detailed"`), for its name, description, workflow status, and goals.
-   - Master features: every distinct master feature in one call (`fields: "standard"`), for its initiative.
+   - Master features: every distinct master feature in one call (`fields: "standard"`, `include: ["goal"]`), for its initiative and goals.
    - Product area names: every distinct `Product area` record ID in one call (`record_type: "custom_table_record"`, `fields: "minimal"`). If that fails, show "Product area set" without the name.
 4. Goals: every distinct goal from the initiatives in one call (`fields: "detailed"`, `include: ["initiative"]`, `association_fields: "standard"`). The goal record lists its initiatives with their descriptions; use that list for initiative fit (Step 3).
 5. Note the time you finished fetching.
@@ -69,7 +69,7 @@ Compare the feature (name, description, requirements, product area) with the ini
 
 ### Master feature (7 points)
 
-Pass if the feature has no master feature, or its master feature links to the same initiative. Otherwise fail with this action: remove master feature X, which links to initiative Y, and pick one under initiative Z if one exists, or leave it empty. If the initiative check is Waiting, still judge the master feature.
+Pass if the feature has no master feature, or its master feature links to no initiative and no goal, or every initiative and goal the master feature links to is the feature's own: its initiative, and the goals that initiative links to. Fail only when the master feature links to a different initiative or a different goal, with this action: remove master feature X, which links to initiative Y (or goal Y), and pick one under initiative Z if one exists, or leave it empty. A feature with no initiative fails when its master feature links to any initiative or goal. If the initiative check is Waiting, still judge the master feature.
 
 ### Value (15 points) and product area (8 points)
 
