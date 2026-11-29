@@ -174,6 +174,17 @@ class NameTests(unittest.TestCase):
             build.score(f, HOST)
 
 
+class VersionTests(unittest.TestCase):
+    def test_version_matches_plugin_json(self):
+        with open(os.path.join(SKILL, '..', '..', '.claude-plugin', 'plugin.json')) as fh:
+            self.assertEqual(build.VERSION, json.load(fh)['version'])
+
+    def test_version_is_in_the_page_data(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            build.build(load('judged.json'), load('meta.json'), HOST, os.path.join(tmp, 'readiness.html'))
+            self.assertEqual(json.loads(read(os.path.join(tmp, 'data.json')))['version'], build.VERSION)
+
+
 class LinkTests(unittest.TestCase):
     def test_adds_record_type_once(self):
         out = build.link('Move this to DEMO-S-3, under initiative DEMO-S-1.', HOST)

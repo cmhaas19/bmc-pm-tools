@@ -84,6 +84,7 @@ This repo distributes two Claude skills. aha-feature-readiness reads an Aha! rep
 Every release carries both zips, because the README sends Claude app users to the latest release for either skill.
 
 1. Bump `version` in the `plugin.json` of each plugin that changed: `plugins/aha-feature-readiness/.claude-plugin/plugin.json`, `plugins/bmc-deck/.claude-plugin/plugin.json`, or both.
+   For aha-feature-readiness, also set `VERSION` in `scripts/build.py` to the same value. The page shows it, and a test checks that the two match.
 2. Commit and push.
 3. Build both zips:
 

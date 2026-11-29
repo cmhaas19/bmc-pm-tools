@@ -18,7 +18,7 @@ This skill's folder holds everything else: `scripts/build.py` does the score mat
 ## Ground rules
 
 - Read-only. Never change anything in Aha!. Every recommendation is text for the feature's PM to act on.
-- Never recommend clearing a feature's initiative, editing a master feature (epic), or linking a feature directly to a goal.
+- Never recommend clearing a feature's initiative, editing a master feature (epic), or linking a feature directly to a goal. The one exception: when a master feature is under the feature's own initiative but also links to a different goal, recommend clearing that goal from the master feature (Step 3).
 - Nothing invented. Feedback names what is or is not in the PRD. Never guess an account, a number, or a quote. If a field is missing, say it is missing.
 - Every Aha! reference in text is a link, names its record type, and is followed by the record's name: "initiative CTM-S-12 (Get new customers live in days)". Write only the type and reference, such as "feature CTM-2289", "initiative CTM-S-12", "master feature CTM-E-190", "goal CONTM-G-10", or "requirement CTM-2380-4"; the script adds the link and, from `records` in `meta.json`, the name. Paths: features `/features/`, initiatives `/initiatives/`, master features `/epics/`, goals `/strategic_imperatives/`, requirements `/requirements/`, all under the account's aha.io host. Jira keys link to the team's Jira site if the feature shows one.
 - Plain words, sentence case, no em-dashes or en-dashes, serial comma. Each feedback item is one or two sentences the PM can act on without asking what you meant. "Strengthen evidence" is not acceptable; "Name the accounts behind this ask (the PRD mentions 'several banks' but names none)" is.
@@ -69,7 +69,9 @@ Compare the feature (name, description, requirements, product area) with the ini
 
 ### Master feature (7 points)
 
-Pass if the feature has no master feature, or its master feature links to no initiative and no goal, or every initiative and goal the master feature links to is the feature's own: its initiative, and the goals that initiative links to. Fail only when the master feature links to a different initiative or a different goal, with this action: remove master feature X, which links to initiative Y (or goal Y), and pick one under initiative Z if one exists, or leave it empty. A feature with no initiative fails when its master feature links to any initiative or goal. If the initiative check is Waiting, still judge the master feature.
+Pass if the feature has no master feature, or its master feature links to no initiative and no goal, or every initiative and goal the master feature links to is the feature's own: its initiative, and the goals that initiative links to. Fail only when the master feature links to a different initiative or a different goal. The action depends on which:
+- A different initiative: remove master feature X, which links to initiative Y, and pick one under initiative Z if one exists, or leave it empty.
+- Only a different goal, while its initiative is the feature's own or it has none: clear goal Y from master feature X. Name every such goal. A feature with no initiative fails when its master feature links to any initiative or goal. If the initiative check is Waiting, still judge the master feature.
 
 ### Value (15 points) and product area (8 points)
 

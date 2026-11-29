@@ -79,7 +79,7 @@ If you skip the questions, Claude goes ahead with no Waiting features, uses the 
 The page shows:
 
 - How many features are Ready, Not ready, and Waiting, the average score, how many feature names need fixing, and when the data was pulled from Aha!.
-- Readiness by PM, with a bar per PM. Select a PM to filter the board.
+- Readiness by PM, with a bar per PM, fewest ready first. Select a PM to filter the board.
 - Filters for search, PM, a missed check, and sort order.
 - Where points are lost: the share of features that pass each check.
 - One card per feature with its checks, score, PRD rating by category, and a to-do list for its PM. Every Aha! reference links to the record.

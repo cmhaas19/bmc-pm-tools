@@ -12,7 +12,7 @@ document.getElementById('app').innerHTML = `
     </div>
     <div class="pmchart" id="pmchart">
       <h2>Readiness by PM</h2>
-      <p>Select a PM to filter the board.</p>
+      <p>Fewest ready first. Select a PM to filter the board.</p>
       <div class="pmrow pmhead" aria-hidden="true"><span>PM</span><span class="rd">Features ready</span><span class="av">Avg score</span></div>
       <div id="pmrows"></div>
       <div class="legend"><span><i style="background:#5cc98a"></i>Ready</span><span><i style="background:#8fa6bc"></i>Waiting on a decision</span><span><i class="sw-empty"></i>Not ready</span></div>
@@ -85,6 +85,7 @@ document.getElementById('eyebrow').textContent = M.eyebrow || '';
 const stamp = document.getElementById('stamp');
 stamp.textContent = (M.pulled || '') + ' ';
 if (/^https:\/\/[a-z0-9-]+\.aha\.io\//.test(M.report_url || '')) { const a = document.createElement('a'); a.href = M.report_url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open the Aha! report'; stamp.appendChild(a); }
+if (D.version) { const v = document.createElement('span'); v.className = 'ver'; v.textContent = 'aha-feature-readiness ' + D.version; stamp.appendChild(v); }
 document.getElementById('source').textContent = M.source || '';
 
 const F = D.features, PMS = Object.keys(D.pms);
@@ -138,7 +139,10 @@ function renderKpis() {
     `<button class="kpi" type="button" data-issue="name" aria-pressed="${S.issue === 'name'}"><b style="color:${nameBad() ? '#ff5a4d' : '#5cc98a'}">${nameBad()}</b><span>Names to fix</span></button>`;
 }
 function renderPmChart() {
-  document.getElementById('pmrows').innerHTML = PMS.map(p => {
+  /* Fewest ready first, then lowest average score, so the PMs who need the most help lead. */
+  const share = p => { const r = F.filter(f => f.pm === p); return [r.filter(f => f.state === 'Ready').length / r.length, avg(r.map(f => f.score))]; };
+  const order = PMS.slice().sort((a, b) => { const x = share(a), y = share(b); return x[0] - y[0] || x[1] - y[1] || a.localeCompare(b); });
+  document.getElementById('pmrows').innerHTML = order.map(p => {
     const r = F.filter(f => f.pm === p), n = r.length;
     /* Not ready is left unfilled, so the empty track is what is missing. */
     const seg = ['Ready','Waiting','Not ready'].map(s => {
