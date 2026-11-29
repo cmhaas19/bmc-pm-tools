@@ -189,6 +189,18 @@ class LinkTests(unittest.TestCase):
     def test_other_prefixes_are_not_links(self):
         self.assertNotIn('<a', build.link('Meets ISO-27001.', HOST))
 
+    def test_adds_record_names_once(self):
+        build.RECORDS = {'DEMO-S-3': 'Operator recovery', 'DEMO-102-3': 'Audit & retries'}
+        try:
+            out = build.link('Move this to DEMO-S-3, then check DEMO-S-3 and requirement DEMO-102-3.', HOST)
+            self.assertEqual(out.count('(Operator recovery)'), 1)
+            self.assertIn('DEMO-102-3</a> (Audit &amp; retries)', out)
+            self.assertEqual(build.link('DEMO-S-3 (Operator recovery) fits.', HOST).count('Operator recovery'), 1)
+            self.assertEqual(build.link('Initiative DEMO-S-3 Operator recovery fits.', HOST).count('Operator recovery'), 1)
+            self.assertNotIn('Operator recovery', build.link('DEMO-S-3', HOST, typed=False))
+        finally:
+            build.RECORDS = {}
+
     def test_text_is_escaped(self):
         self.assertIn('&lt;usage&gt;', build.link('Name the <usage> accounts.', HOST))
 
@@ -209,6 +221,9 @@ class BuildTests(unittest.TestCase):
             self.assertIn('<title>Demo team · Sample release feature readiness</title>', page)
             data = json.loads(read(os.path.join(tmp, 'data.json')))
             self.assertEqual(data['pms'], {'Alex R.': 'Alex Rivera', 'Alex C.': 'Alex Chen', 'Sam': 'Sam Patel'})
+            self.assertNotIn('records', data['meta'])
+            f102 = next(f for f in data['features'] if f['id'] == 'DEMO-102')
+            self.assertIn('DEMO-S-3</a> (Operator recovery workflows)', dict(f102['todos'])['Initiative'])
             self.assertEqual(len(data['features']), 5)
 
     def run_cli(self, tmp, features, *extra):

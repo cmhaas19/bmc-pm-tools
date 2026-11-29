@@ -107,7 +107,7 @@ ol.todo li{counter-increment:t;display:grid;grid-template-columns:22px minmax(0,
 ol.todo li:first-child{border-top:0}
 ol.todo li::before{content:counter(t);color:var(--faint);font-weight:600;font-size:13px;padding-top:2px}
 ol.todo em{font-style:normal;font-weight:600;color:var(--sub);margin-right:6px}
-ol.todo a{white-space:normal}
+ol.todo a{white-space:nowrap}
 .done{color:var(--ready);font-weight:600;font-size:15px}
 .wait{background:var(--panel);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--sub);margin-top:10px}
 .wait b{color:var(--wait-ink);margin-right:6px}
@@ -134,7 +134,7 @@ ol.todo a{white-space:normal}
 .tip:hover .tipbox,.tip:focus-within .tipbox{display:block}
 .gaps{margin:0;padding:0;list-style:none;font-size:14px}
 .gaps li{padding:6px 0;border-top:1px solid var(--hair)}.gaps li b{display:block;font-size:13px}
-.gaps a{white-space:normal}
+.gaps a{white-space:nowrap}
 .empty{padding:40px 20px;text-align:center;color:var(--sub);border:1px dashed var(--hair);border-radius:14px}
 /* scoring */
 .how{border-top:1px solid var(--hair);padding-block:40px}

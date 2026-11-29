@@ -3,5 +3,18 @@
   "eyebrow": "Demo team · Sample release",
   "report_url": "https://example.aha.io/bookmarks/custom_pivots/1000000000000000001",
   "pulled": "Pulled from Aha! on January 5, 2027 at 9:00 AM EST.",
-  "source": "Source: Aha! report Sample release, with each feature's description, requirements, initiative, goal, master feature, Value, and product area. Test fixture data, not real records."
+  "source": "Source: Aha! report Sample release, with each feature's description, requirements, initiative, goal, master feature, Value, and product area. Test fixture data, not real records.",
+  "records": {
+    "DEMO-101": "Schedule exports to object storage",
+    "DEMO-102-1": "Retry a failed job from the job list",
+    "DEMO-102-3": "Audit every retry",
+    "DEMO-105-2": "Export usage to CSV",
+    "DEMO-S-1": "Self-service data movement",
+    "DEMO-S-2": "Legacy reporting refresh",
+    "DEMO-S-3": "Operator recovery workflows",
+    "DEMO-S-4": "Platform hygiene",
+    "DEMO-E-7": "Reporting modernization",
+    "DEMO-G-1": "Grow cloud adoption",
+    "DEMO-G-9": "FY25 platform goals"
+  }
 }

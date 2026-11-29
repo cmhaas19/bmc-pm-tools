@@ -7,7 +7,8 @@ Usage:
 judged.json: a list of feature records in the shape score() documents below. Fields in
 DEFAULTS may be left out. With --no-eng, intake, d, and blockers are not needed and the
 page leaves out the engineering review preview.
-meta.json: {"title", "eyebrow", "report_url", "pulled", "source"}.
+meta.json: {"title", "eyebrow", "report_url", "pulled", "source", "records"}, where "records" maps
+each fetched reference (feature, requirement, initiative, master feature, goal) to its name.
 Feature names are checked with names.py (beside this script) and scored all or nothing.
 Writes the page (one self-contained HTML file) and data.json beside it.
 """
@@ -28,6 +29,9 @@ TYPE = {'S': 'initiative', 'E': 'master feature', 'G': 'goal', 'R': 'release', N
 # Set PREFIXES to the reference prefixes of the records you fetched (for example {'CTM', 'CONTM'}),
 # so IDs such as ISO-27001 in PRD text are not turned into Aha! links.
 PREFIXES = {'CTM', 'CONTM'}  # replaced by --prefixes
+# Names of the records the text refers to, {reference: name}, from meta.json "records". link() adds
+# each name after its reference so a reader knows the record without opening it.
+RECORDS = {}
 REQUIRED = ['id', 'name', 'pm', 'status', 'kind', 'ini_s', 'goal_s', 'prd']
 ENG_FIELDS = ['intake', 'd', 'blockers']
 # Values used when a field is left out of a judged.json record.
@@ -62,8 +66,12 @@ def ref_re():
     p = '|'.join(sorted(map(re.escape, PREFIXES), key=len, reverse=True))
     return re.compile(rf'\b((?:{p})-(?:([SEGR])-)?\d+)(-\d+)?\b')
 
-def link(text, host, typed=True):
+def link(text, host, typed=True, named=None):
+    """Escape text and turn Aha! references into links, adding the record type before each one
+    and, from RECORDS, the record's name after its first mention unless the text already gives it."""
     t = html.escape(str(text))
+    named = typed if named is None else named
+    seen = set()
     def sub(m):
         ref, kind, req = m.group(1), m.group(2), m.group(3)
         if req:
@@ -71,6 +79,12 @@ def link(text, host, typed=True):
         else:
             url, word = f'{host}/{PATH[kind]}/{ref}', TYPE[kind]
         a = f'<a href="{url}" target="_blank" rel="noopener">{ref}{req or ""}</a>'
+        name = RECORDS.get(ref + (req or '')) if named else None
+        if name and ref + (req or '') not in seen:
+            seen.add(ref + (req or ''))
+            after = html.unescape(t[m.end():m.end() + len(name) + 8]).lower()
+            if name.lower() not in after:
+                a += f' ({html.escape(name)})'
         before = re.sub(r'<[^>]+>', '', t[:m.start()]).rstrip().lower()
         return a if (not typed or before.endswith(word)) else f'{word} {a}'
     return ref_re().sub(sub, t)
@@ -152,16 +166,19 @@ def score(f, host, eng=True):
 
 
 def build(features, meta, host, out, eng=True):
+    global RECORDS
+    RECORDS = {k: names.clean(v) for k, v in (meta.get('records') or {}).items() if v and names.clean(v)}
+    meta = {k: v for k, v in meta.items() if k != 'records'}
     scored = [score(f, host, eng) for f in features]
     firsts = {}
     for f in features:
         firsts.setdefault(f['pm'].split()[0], set()).add(f['pm'])
     pms, fix = {}, {}
-    for first, names in firsts.items():
-        if len(names) == 1:
-            pms[first] = next(iter(names))
+    for first, full in firsts.items():
+        if len(full) == 1:
+            pms[first] = next(iter(full))
         else:
-            for n in names:
+            for n in full:
                 key = n.split()[0] + ' ' + n.split()[-1][0] + '.'
                 pms[key] = n; fix[n] = key
     for f, s in zip(features, scored):

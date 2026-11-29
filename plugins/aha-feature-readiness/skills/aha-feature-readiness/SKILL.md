@@ -20,7 +20,7 @@ This skill's folder holds everything else: `scripts/build.py` does the score mat
 - Read-only. Never change anything in Aha!. Every recommendation is text for the feature's PM to act on.
 - Never recommend clearing a feature's initiative, editing a master feature (epic), or linking a feature directly to a goal.
 - Nothing invented. Feedback names what is or is not in the PRD. Never guess an account, a number, or a quote. If a field is missing, say it is missing.
-- Every Aha! reference in text is a link and names its record type: "feature CTM-2289", "initiative CTM-S-12", "master feature CTM-E-190", "goal CONTM-G-10", "requirement CTM-2380-4". Paths: features `/features/`, initiatives `/initiatives/`, master features `/epics/`, goals `/strategic_imperatives/`, requirements `/requirements/`, all under the account's aha.io host. Jira keys link to the team's Jira site if the feature shows one.
+- Every Aha! reference in text is a link, names its record type, and is followed by the record's name: "initiative CTM-S-12 (Get new customers live in days)". Write only the type and reference, such as "feature CTM-2289", "initiative CTM-S-12", "master feature CTM-E-190", "goal CONTM-G-10", or "requirement CTM-2380-4"; the script adds the link and, from `records` in `meta.json`, the name. Paths: features `/features/`, initiatives `/initiatives/`, master features `/epics/`, goals `/strategic_imperatives/`, requirements `/requirements/`, all under the account's aha.io host. Jira keys link to the team's Jira site if the feature shows one.
 - Plain words, sentence case, no em-dashes or en-dashes, serial comma. Each feedback item is one or two sentences the PM can act on without asking what you meant. "Strengthen evidence" is not acceptable; "Name the accounts behind this ask (the PRD mentions 'several banks' but names none)" is.
 - Record when data was pulled, in the person's time zone, and put it on the page.
 
@@ -155,9 +155,12 @@ Write `meta.json`:
   "eyebrow": "<label>",
   "report_url": "<the report link>",
   "pulled": "Pulled from Aha! on <date> at <time and zone>.",
-  "source": "Source: Aha! report <report name>, with each feature's description, requirements, initiative, goal, master feature, Value, and product area."
+  "source": "Source: Aha! report <report name>, with each feature's description, requirements, initiative, goal, master feature, Value, and product area.",
+  "records": {"CTM-S-12": "Get new customers live in days", "CTM-2380-4": "New API: Place a new public key"}
 }
 ```
+
+Build `records` with code from everything you fetched: every feature, requirement, initiative (including those listed under each goal), master feature, and goal, mapped from its reference to its name. The script adds each name after the first mention of that reference in a note, so a reader knows the record without opening it.
 
 Run, from the working folder, with the reference prefixes of the records you fetched (for example CTM,CONTM):
 
