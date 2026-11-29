@@ -51,6 +51,13 @@ def split_prefix(text, area='', group=''):
             best = (head, text[m.end():].strip())
     return best or ('', text)
 
+def short_tail(text):
+    """True when the only parenthetical ends the name and holds a short term (at most 3 words),
+    such as "(immutable backup)". Rule 7 allows that one; any other parenthetical is a note."""
+    parts = re.findall(r'\([^)]*\)?', text)
+    return (len(parts) == 1 and text.endswith(parts[0]) and len(text) > len(parts[0])
+            and 0 < len(re.findall(r'\w+', parts[0])) <= 3)
+
 def _dirt(raw):
     found = []
     kind = lambda c: 'line break' if c in '\r\n' else 'space'
@@ -75,7 +82,8 @@ def check(name, area='', group=''):
     raw = name or ''
     text = clean(raw)
     flags = []
-    words = [w for w in text.split() if re.search(r'\w', w)]
+    counted = re.sub(r'\s*\([^)]*\)$', '', text) if short_tail(text) else text  # a short term at the end is not counted
+    words = [w for w in counted.split() if re.search(r'\w', w)]
     if len(words) > 8:
         flags.append([2, f'The name has {len(words)} words; keep it to 2 to 6, and at most 8.'])
     prefix, rest = split_prefix(text, area, group)
@@ -105,7 +113,7 @@ def check(name, area='', group=''):
     status = [s for s in TERMS['status'] if re.search(r'(?<!\w)' + re.escape(s) + r'(?!\w)', text, re.I)]
     notes = []
     if status: notes.append('the status word ' + ', '.join(f'"{s}"' for s in status))
-    if '(' in text: notes.append('a note in parentheses')
+    if '(' in text and not short_tail(text): notes.append('a note in parentheses')
     if notes:
         flags.append([7, f'Move {" and ".join(notes)} out of the name and into the description.'])
     caps = [w for w in (re.sub(r'^\W+|\W+$', '', w) for w in _mask(body, TERMS['products']).split()[1:])

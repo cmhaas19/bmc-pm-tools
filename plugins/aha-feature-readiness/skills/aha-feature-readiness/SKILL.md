@@ -115,7 +115,7 @@ A feature name says what the customer, operator, or engineering team can do once
 4. One capability per feature. No "&", no "/" joining alternatives, and no lists of 3 or more items. "Control-M/Server" is a product name and does not count as a slash.
 5. Customer and domain language. No parameter names (ALL_CAPS_WITH_UNDERSCORES), no internal shorthand ("CCP", or "pod" when an outcome exists), and no deck or marketing words ("Hyper-Scale", "Actionable Insights", "Enhancement", "hardening").
 6. No filler. No "Ability to", "Support for", "Support", "Enhancement", "New", "Improvements", or "-ing" openers ("Managing", "Tracking", "storing").
-7. No status or notes in the name. No "placeholder", "WIP", "TBD", "[DEPRECATED]", and no explanation in parentheses.
+7. No status or notes in the name. No "placeholder", "WIP", "TBD", "[DEPRECATED]", and no explanation in parentheses. A short term of up to 3 words in parentheses at the very end is fine and does not count toward rule 2, such as "Lock SaaS backups against change or deletion (immutable backup)".
 8. Consistent terms. Use one term per concept across the report: "Unified View", not "Hybrid view" or "Unified view"; "Australia", not "AUS". Use vendor spelling ("Db2", not "DB2"). Use sentence case, not Title Case.
 9. Clean text. No leading or trailing whitespace, no line breaks, no double spaces, no zero-width or other invisible characters, and no en or em dashes.
 10. Matches the record. The name describes the same work as the description and requirements, a deployment word in the name matches the product area ("SaaS" in the name of a Self-Hosted product area fails), and no two features in the report have names that are the same or nearly the same for different work.

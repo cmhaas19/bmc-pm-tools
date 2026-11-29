@@ -5,7 +5,7 @@
    "name": "SaaS - Enhancement for onboarding/ trust page/ process"},
   {"id": "DEMO-203", "area": "Control-M SaaS", "rules": [4, 9],
    "name": "Agentic tools, tracking and assigning & automate work\n"},
-  {"id": "DEMO-204", "area": "Control-M SaaS", "rules": [2, 7, 9],
+  {"id": "DEMO-204", "area": "Control-M SaaS", "rules": [9],
    "name": " Multi region  recovery support for SaaS tenants (Canada and AUS)"},
   {"id": "DEMO-205", "area": "Control-M SaaS", "rules": [3, 9],
    "name": "SaaS Migration-​ Automated migration of Control-M/Server​ data"},

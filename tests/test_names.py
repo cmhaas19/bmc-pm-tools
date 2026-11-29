@@ -70,6 +70,16 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(rules('Tracking agent upgrades'), [6])
         self.assertEqual(rules('Single sign-on between Control-M SaaS and Beacon'), [])
 
+    def test_short_term_in_parentheses_at_the_end(self):
+        self.assertEqual(rules('Lock SaaS backups against change or deletion (immutable backup)'), [])
+        self.assertEqual(rules('Fail over tenants (EMEA)'), [])
+        self.assertEqual(rules('(Beacon) Sign in once'), [7])
+        self.assertEqual(rules('Retry jobs (with alerts) in bulk'), [7])
+        self.assertEqual(rules('Retry jobs (one) and more (two)'), [7])
+        self.assertEqual(rules('Retry jobs (Major Upgrades and Infra Changes)'), [7])
+        self.assertEqual(rules('Retry failed jobs (TBD)'), [7])
+        self.assertEqual(rules('Lock SaaS backups against every change or any deletion now (immutable backup)'), [2])
+
     def test_status_words(self):
         self.assertEqual(rules('[DEPRECATED] Retry failed jobs'), [7])
         self.assertEqual(rules('Retry failed jobs placeholder'), [7])
