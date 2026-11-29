@@ -60,9 +60,7 @@ def short_tail(text):
 
 def _dirt(raw):
     found = []
-    kind = lambda c: 'line break' if c in '\r\n' else 'space'
-    if raw[:1].isspace(): found.append('a leading ' + kind(raw[0]))
-    if raw[-1:].isspace(): found.append('a trailing ' + kind(raw[-1]))
+    # Leading and trailing whitespace is not checked: Aha! does not show it, so a PM cannot see it.
     if re.search(r'\S[\r\n]+\S', raw): found.append('a line break inside the name')
     if re.search(r'\S {2,}\S', raw): found.append('a double space')
     odd = sorted(set(INVISIBLE.findall(raw) + ODD_SPACE.findall(raw)))

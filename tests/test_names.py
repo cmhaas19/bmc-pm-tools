@@ -90,8 +90,14 @@ class RuleTests(unittest.TestCase):
 
     def test_dashes_and_whitespace(self):
         reason = dict(names.check('Retry—failed  jobs \n'))[9]
-        for part in ['em dash', 'double space', 'trailing line break']:
+        for part in ['em dash', 'double space']:
             self.assertIn(part, reason)
+        self.assertNotIn('trailing', reason)
+
+    def test_edge_whitespace_is_not_checked(self):
+        self.assertEqual(rules('Show customer migration readiness '), [])
+        self.assertEqual(rules(' Show customer migration readiness\n'), [])
+        self.assertEqual(rules('Show customer\nmigration readiness'), [9])
 
     def test_recommended_examples_pass(self):
         for n in ['Attach job output to email alerts', 'Fail over EMEA tenants to a second region']:

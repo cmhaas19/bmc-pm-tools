@@ -3,7 +3,7 @@
    "name": "Ability to control SaaS Server Parameter ADD_OUTPUT_TO_EMAIL (Output of a job can be attached to email alerts)"},
   {"id": "DEMO-202", "area": "Control-M SaaS", "rules": [3, 4, 6],
    "name": "SaaS - Enhancement for onboarding/ trust page/ process"},
-  {"id": "DEMO-203", "area": "Control-M SaaS", "rules": [4, 9],
+  {"id": "DEMO-203", "area": "Control-M SaaS", "rules": [4],
    "name": "Agentic tools, tracking and assigning & automate work\n"},
   {"id": "DEMO-204", "area": "Control-M SaaS", "rules": [9],
    "name": " Multi region  recovery support for SaaS tenants (Canada and AUS)"},
