@@ -4,3 +4,4 @@ __pycache__/
 tests/out/
 tests/fixtures/real/
 plugins/*/evals/results/
+samples/

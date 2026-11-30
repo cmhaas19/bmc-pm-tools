@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 This repo distributes two Claude skills. aha-feature-readiness reads an Aha! report through the BMC Aha! connector, judges every feature for release readiness, and builds an interactive web page. bmc-deck builds BMC-branded PowerPoint decks from the corporate template. Both ship as a Claude Code plugin marketplace and as zips on GitHub releases. README.md is for the PMs who install them. This file is for maintaining them.
 
 ## Layout
@@ -30,7 +32,7 @@ This repo distributes two Claude skills. aha-feature-readiness reads an Aha! rep
 - **Change SKILL.md, scripts/build.py and scripts/names.py together.** The naming standard is in SKILL.md Step 3, and the script rules are in `names.py`. They must agree on field names and scoring. The field list is in SKILL.md Step 4 and in the comment in `score()`. Scoring is stated in SKILL.md Step 4 and computed in `build.py`. Goal and initiative checks follow the same rule: SKILL.md Step 3b and Step 4, `build_goals()` in `build.py`, `check_goal()` in `names.py`, the README table, and the "How goal and initiative checks work" section in `app.js` change together. The README scoring table and the "How scoring works" section in `assets/app.js` also state the weights, so a scoring change touches those too. Update the tests to match.
 - **Change assets/ only when asked.** It holds the page design.
 - **Never put customer data, real judged.json output, or API keys in the repo.** Fixtures use made-up feature IDs (prefix `DEMO`) and no real customer names.
-- **Keep the repo private.** bmc-deck's template, source decks, brand guides and `patterns.md` are BMC internal, and `patterns.md` quotes customer names from the pattern slides. Check `gh repo view --json visibility` says PRIVATE before pushing. The no-customer-data rule above still applies to aha-feature-readiness fixtures and to everything outside bmc-deck's assets and maintainer files.
+- **The repo is public, and stays public.** Do not check visibility or ask about it before pushing. Everything committed is world-readable, so keep customer data, real decks (such as those in the gitignored `samples/`) and real Aha! output out of commits. bmc-deck's template, source decks, brand guides and `patterns.md` are already in the repo.
 - **Change bmc-deck's SKILL.md, scripts/bmc.py and references/patterns.md together** when a pattern or helper changes. The pattern names are listed in SKILL.md, their geometry in `PATTERNS` in `bmc.py`, and their handles and trim geometry in `patterns.md`. `tests/test_bmc_deck.py` checks that they agree. The steps to add patterns are at the end of `patterns.md`.
 - **Change the shell only through maintainer/bmc-deck/tools/**, and open the result in PowerPoint before committing. LibreOffice renders files that PowerPoint reports as damaged.
 - **Ask before committing, pushing, or creating a release.**
@@ -42,6 +44,8 @@ This repo distributes two Claude skills. aha-feature-readiness reads an Aha! rep
    ```sh
    python3 -m unittest discover -s tests -v
    ```
+
+   To run one file, class or test, name it from the repo root, for example `python3 -m unittest discover -s tests -p test_names.py -v` or `cd tests && python3 -m unittest test_build.<Class>.<test_method> -v`.
 
 2. Build the sample page and open it in a browser:
 
