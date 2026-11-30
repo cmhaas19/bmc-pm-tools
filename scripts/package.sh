@@ -2,7 +2,8 @@
 # Builds dist/<plugin>.zip for upload in Claude > Plugins > Add.
 #   sh scripts/package.sh                 aha-feature-readiness
 #   sh scripts/package.sh bmc-deck        bmc-deck
-#   sh scripts/package.sh all             both
+#   sh scripts/package.sh release-review  release-review
+#   sh scripts/package.sh all             all three
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 build() {
@@ -14,6 +15,6 @@ build() {
   echo "Wrote dist/$1.zip ($(du -h "$ROOT/dist/$1.zip" | cut -f1))"
 }
 case "${1:-aha-feature-readiness}" in
-  all) build aha-feature-readiness; build bmc-deck ;;
+  all) build aha-feature-readiness; build bmc-deck; build release-review ;;
   *)   build "${1:-aha-feature-readiness}" ;;
 esac

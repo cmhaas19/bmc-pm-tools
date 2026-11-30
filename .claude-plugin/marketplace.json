@@ -14,6 +14,11 @@
       "name": "bmc-deck",
       "source": "./plugins/bmc-deck",
       "description": "Build BMC-branded PowerPoint decks from the corporate template"
+    },
+    {
+      "name": "release-review",
+      "source": "./plugins/release-review",
+      "description": "Build a BMC release review deck from an Aha! report (needs bmc-deck)"
     }
   ]
 }

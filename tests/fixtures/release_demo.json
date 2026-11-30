@@ -1,0 +1,63 @@
+{
+  "product_area": "Demo Scheduler",
+  "release": "99.01",
+  "month": "January 2099",
+  "host": "https://example.aha.io",
+  "vision": null,
+  "goals": [
+    {"id": "DEMO-G-1", "name": "Grow the cloud base", "outcome": "Every on-prem customer can move to cloud on their own terms.", "measure": "$5M cloud growth ACV, 20 full moves (FY99 plan)", "url": "https://example.aha.io/strategic_imperatives/DEMO-G-1"},
+    {"id": "DEMO-G-2", "name": "Keep customers", "outcome": "Customers upgrade without disruption.", "measure": "Gross retention 95% by Q4 FY99", "url": "https://example.aha.io/strategic_imperatives/DEMO-G-2"},
+    {"id": "DEMO-G-3", "name": "Win regulated deals", "outcome": "Security reviews stop blocking deals.", "measure": null, "url": "https://example.aha.io/strategic_imperatives/DEMO-G-3"},
+    {"id": "DEMO-G-4", "name": "Lower the cost to serve", "outcome": null, "measure": "Cost per tenant down 15% by FY99", "url": "https://example.aha.io/strategic_imperatives/DEMO-G-4"},
+    {"id": "DEMO-G-5", "name": "Expand usage", "outcome": "Customers buy more of the operated services.", "measure": "Net expansion 110%", "url": "https://example.aha.io/strategic_imperatives/DEMO-G-5"}
+  ],
+  "initiatives": [
+    {"id": "DEMO-S-1", "name": "Close gaps that keep workloads on-prem", "goal": "DEMO-G-1",
+     "outcome": "Job-level capabilities the cloud lacks today stop holding workloads on-prem.",
+     "url": "https://example.aha.io/initiatives/DEMO-S-1",
+     "features": [
+       {"id": "DEMO-101", "name": "Customizable sender name for outgoing emails", "product": "Cloud Platform", "persona": "Customer admin", "pm": "Pat Example", "value": 5, "size": "S", "problem": "Alert emails come from a generic sender, so customers filter them as spam.", "solution": "Admins set the sender name and address for outgoing emails.", "evidence": "Raised in 4 migration reviews.", "url": "https://example.aha.io/features/DEMO-101"},
+       {"id": "DEMO-102", "name": "Ability to control the server parameter that attaches job output to email alerts (output of a job can be attached to email alerts)", "title": "Attach job output to email alerts", "product": "Cloud Server", "persona": "Customer admin", "pm": "Pat Example", "value": 4, "size": "M", "problem": "On-prem customers attach job output to alerts and cannot in the cloud.", "solution": "Expose the parameter in the cloud settings.", "evidence": null, "url": "https://example.aha.io/features/DEMO-102"},
+       {"id": "DEMO-103", "name": "Control the output size limit", "product": "Cloud Server", "persona": null, "pm": "Pat Example", "value": 4, "size": "M", "problem": null, "solution": null, "evidence": null, "url": "https://example.aha.io/features/DEMO-103"},
+       {"id": "DEMO-104", "name": "Handle unsupported notification destinations", "product": "Migration Tool", "persona": "Solution engineer", "pm": "Sam Sample", "value": 2, "size": "L", "problem": "Migrations stop on unsupported destinations.", "solution": "Map them to supported ones and report the rest.", "evidence": "Seen in 2 of 5 pilot migrations.", "url": null},
+       {"id": "DEMO-105", "name": "Utility parity for job control", "product": "Cloud Server", "persona": "Operator", "pm": "Sam Sample", "value": 5, "size": "XL", "problem": "Operators script utilities that the cloud does not offer.", "solution": "Ship the most used utilities.", "evidence": "Top blocker in the blockers portal.", "url": "https://example.aha.io/features/DEMO-105"},
+       {"id": "DEMO-106", "name": "Plugin parity", "product": "Cloud Platform", "persona": "Operator", "pm": "Sam Sample", "value": 3, "size": "XS", "problem": "Some plugins are on-prem only.", "solution": "Certify them for cloud.", "evidence": "Raised by 3 accounts.", "url": "https://example.aha.io/features/DEMO-106"},
+       {"id": "DEMO-107", "name": "Log export", "product": "Cloud Platform", "persona": "Operator", "pm": "Sam Sample", "value": 4, "size": "M", "problem": "Logs cannot leave the cloud.", "solution": "Export logs to the customer's store.", "evidence": "Raised by 2 accounts.", "url": "https://example.aha.io/features/DEMO-107"},
+       {"id": "DEMO-108", "name": "Notification templates", "product": "Cloud Platform", "persona": "Customer admin", "pm": "Pat Example", "value": null, "size": "S", "problem": "Every alert looks the same.", "solution": "Templates per destination.", "evidence": null, "url": "https://example.aha.io/features/DEMO-108"},
+       {"id": "DEMO-109", "name": "Output retention settings", "product": "Cloud Server", "persona": "Customer admin", "pm": "Pat Example", "value": 4, "size": "XXL", "problem": "Output is kept for a fixed time.", "solution": "Admins set retention.", "evidence": null, "url": "https://example.aha.io/features/DEMO-109"}
+     ]},
+    {"id": "DEMO-S-2", "name": "Upgrade customers without disruption", "goal": "DEMO-G-2",
+     "outcome": "Upgrades and maintenance happen with no customer downtime.",
+     "url": "https://example.aha.io/initiatives/DEMO-S-2",
+     "features": [
+       {"id": "DEMO-201", "name": "Patch deployment with no downtime", "product": "Cloud Platform", "persona": "Cloud operations", "pm": "Lee Demo", "value": 5, "size": "L", "problem": "Patches need a maintenance window.", "solution": "Rolling patch deployment.", "evidence": "Every maintenance window draws complaints.", "url": "https://example.aha.io/features/DEMO-201"},
+       {"id": "DEMO-202", "name": "Reduce rolling upgrade downtime", "product": "Cloud Server", "persona": "Cloud operations", "pm": "Lee Demo", "value": 3, "size": "M", "problem": "Rolling upgrades still pause scheduling.", "solution": "Keep scheduling during the upgrade.", "evidence": null, "url": "https://example.aha.io/features/DEMO-202"}
+     ]},
+    {"id": "DEMO-S-6", "name": "Keep maintenance out of sight", "goal": "DEMO-G-2",
+     "outcome": "Customers never plan around a maintenance window.",
+     "url": "https://example.aha.io/initiatives/DEMO-S-6",
+     "features": [
+       {"id": "DEMO-611", "name": "Maintenance windows per region", "product": "Cloud Platform", "persona": "Cloud operations", "pm": "Lee Demo", "value": 5, "size": null, "problem": "One window serves every region.", "solution": "Set the window for each region.", "evidence": "Raised by 2 accounts.", "url": "https://example.aha.io/features/DEMO-611"},
+       {"id": "DEMO-612", "name": "Advance notice of maintenance", "product": "Cloud Platform", "persona": "Customer admin", "pm": "Lee Demo", "value": 4, "size": null, "problem": "Notices arrive late.", "solution": "Send notices two weeks ahead.", "evidence": null, "url": "https://example.aha.io/features/DEMO-612"}
+     ]},
+    {"id": "DEMO-S-3", "name": "Clear security review in regulated deals", "goal": "DEMO-G-3",
+     "outcome": null, "url": "https://example.aha.io/initiatives/DEMO-S-3",
+     "features": [
+       {"id": "DEMO-301", "name": "Agent and plugin checksum check", "product": "Agent", "persona": "Security reviewer", "pm": "Lee Demo", "value": 4, "size": "S", "problem": "Reviewers cannot verify agent downloads.", "solution": "Publish and check SHA-256 checksums.", "evidence": "Asked in 3 security questionnaires.", "url": "https://example.aha.io/features/DEMO-301"}
+     ]},
+    {"id": "DEMO-S-4", "name": "Lower the cost to serve each tenant", "goal": "DEMO-G-4",
+     "outcome": "Each tenant costs less to run.", "url": "https://example.aha.io/initiatives/DEMO-S-4",
+     "features": [
+       {"id": "DEMO-401", "name": "On-demand proxy pod", "product": "Cloud Platform", "persona": "Cloud operations", "pm": "Lee Demo", "value": 2, "size": "S", "problem": "Proxy pods run all the time.", "solution": "Start them on demand.", "evidence": null, "url": "https://example.aha.io/features/DEMO-401"}
+     ]},
+    {"id": "DEMO-S-5", "name": "Legacy data checks", "goal": null, "goal_name": "[DEPRECATED] Data quality",
+     "outcome": "Validate data before it moves.", "url": "https://example.aha.io/initiatives/DEMO-S-5",
+     "features": [
+       {"id": "DEMO-501", "name": "Schema-based validation", "product": "Data Checks", "persona": "Data engineer", "pm": "Sam Sample", "value": 3, "size": "S", "problem": "Bad files reach downstream jobs.", "solution": "Validate against a schema.", "evidence": null, "url": "https://example.aha.io/features/DEMO-501"}
+     ]},
+    {"id": null, "name": null, "goal": null, "outcome": null, "url": null,
+     "features": [
+       {"id": "DEMO-601", "name": "Automated migration of server data", "product": "Migration Tool", "persona": "Solution engineer", "pm": "Sam Sample", "value": 5, "size": "M", "problem": "Server data moves by hand.", "solution": "Automate the move.", "evidence": null, "url": "https://example.aha.io/features/DEMO-601"}
+     ]}
+  ]
+}

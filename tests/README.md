@@ -33,7 +33,17 @@ They need only Python 3 and its standard library, except the bmc-deck build test
 - With python-pptx: the motion helpers write a Fade on every slide, click builds and a Morph pair, drop a pattern's own animations, stop the build when motion goes over budget or a title is animated, and write no motion with `motion=False`.
 - With python-pptx: the reference deck builds with 21 slides and a clean lint, the shell holds one slide per pattern, and a deck that claims every pattern and trims every pattern that trims builds clean.
 
+`test_release_review.py` tests the release-review skill's `build_review.py`:
+
+- Feature rank on the 2x2, ties in report order, and strict Value and size reading.
+- Initiative rank by goal priority and then total feature Value, equal totals in report order, initiatives with no current goal left unranked, the fix list counts, and the gap list for every missing field.
+- The goal limit (1 to 6), text fitting and shortening, and versions that never overwrite.
+- With python-pptx: the demo deck builds clean, with the right slides in order, the ranking drawn twice, 3 feature cards to an initiative page, ranking counts that match the feature slides, slide-to-slide links that land on the right slides, Aha! links, no record IDs on slides, missing fields marked, full names in the notes, the fix list, and no fix list when nothing is missing.
+
 ## Fixtures
+
+`fixtures/release_demo.json` is a made-up `release.json` for release-review, with `DEMO` IDs. It has 5 goals, an initiative with 9 features (3 of them with the same score), 2 initiatives under one goal that rank by total Value, an initiative with no feature on the 2x2, features missing Value, size or PRD sections, an initiative with no current goal, and a feature with no initiative.
+
 
 `fixtures/judged.json` and `fixtures/meta.json` are made-up sample input in the shape SKILL.md Step 4 describes. They use the `DEMO` prefix and no real customer names. Keep them that way.
 

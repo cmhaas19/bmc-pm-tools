@@ -1,9 +1,10 @@
 # BMC PM tools
 
-This repo distributes two skills for Claude, built by Chris Haas, Senior Director, Control-M SaaS PM at BMC:
+This repo distributes three skills for Claude, built by Chris Haas, Senior Director, Control-M SaaS PM at BMC:
 
 - **aha-feature-readiness** checks every feature in an Aha! report for release readiness. Most of this page covers it.
 - **bmc-deck** builds BMC-branded PowerPoint decks from the corporate template. See [bmc-deck](#bmc-deck).
+- **release-review** builds a release review deck from an Aha! report. See [release-review](#release-review).
 
 This repo is private, because bmc-deck carries BMC internal files. Do not share the repo or its release zips outside BMC.
 
@@ -176,4 +177,55 @@ Slide text follows a default writing style: sentence case titles, plain words, n
 ### Update
 
 - **Claude app:** download `bmc-deck.zip` from the [latest release](https://github.com/cmhaas19/bmc-pm-tools/releases/latest) and upload it again from **Plugins > Add**.
+- **Claude Code:** run `claude plugin marketplace update bmc-pm-tools`.
+
+## release-review
+
+Paste an Aha! report link and ask for a release review deck, such as "Build my release review from https://bmc.aha.io/bookmarks/custom_pivots/1234567890". Claude reads every feature in the report and builds a BMC deck that ladders your vision to your goals, your goals to initiatives, and your initiatives to features. The VP of Product Management uses it to stack-rank initiatives across teams.
+
+The deck has:
+
+- A cover and a strategy slide with your vision and one card per goal in priority order, each with its outcome and measure.
+- A ranking of every initiative, grouped by goal, with its feature count and the total Value of its features. It appears again after the initiative pages.
+- A page for each initiative with its outcome, its rank, a card per feature (3 to a page), a value and effort 2x2 of its features, and the goal's measure.
+- An Aha! fix list, when something is missing: initiatives with no current goal, features that are not on the 2x2 yet, and missing scores by PM owner.
+- One slide per feature with its problem, solution, evidence, product, persona, PM owner, Value, and Engineering size.
+- A slide on how the 2x2 and the ranking work.
+
+Initiatives rank by goal priority, then by the total Value of their features. Names on the slides link to each other, so in a slideshow you can go from the ranking to an initiative, on to a feature, and back.
+
+Everything on the slides comes from Aha!. Where Aha! has nothing, the slide says so, and Claude lists every gap after the build.
+
+### What Aha! needs
+
+- The report must include the **Feature reference number** column. Claude reads everything else from the records.
+- **Value** (1 to 5) and **Engineering size** (XS to XL) on each feature place it on the 2x2. A feature missing either is marked "Not on the 2x2 yet" and listed on the fix list. A feature with no Value adds nothing to its initiative's total, so the initiative ranks lower.
+- The feature's PRD supplies the problem (Problem Being Solved), the solution (Feature Description and Scope), the evidence (Customer Evidence and Business Value), and the persona (Persona Solving For).
+- Each initiative needs a goal, and an **Outcome:** line in its description. Each goal needs a description and a success metric. Goals marked [DEPRECATED] count as no goal, and an initiative with no current goal is not ranked.
+
+### What you add
+
+Claude asks you to put your goals in priority order and to confirm the product area and release month. After the build, you write one thing in the deck, because Aha! does not hold it: **the vision sentence** on the strategy slide. To change an initiative's rank, change the goal priority or the Value of its features in Aha!, and build again.
+
+### Install
+
+release-review uses bmc-deck's template, so install both.
+
+- **Claude app:** turn on code execution, download `release-review.zip` and `bmc-deck.zip` from the [latest release](https://github.com/cmhaas19/bmc-pm-tools/releases/latest), and upload each from **Plugins > Add**. The BMC Aha! connector must be connected, as described in [Connect the BMC Aha! connector](#connect-the-bmc-aha-connector).
+- **Claude Code:**
+
+  ```sh
+  claude plugin marketplace add cmhaas19/bmc-pm-tools
+  claude plugin install bmc-deck@bmc-pm-tools
+  claude plugin install release-review@bmc-pm-tools
+  pip3 install python-pptx Pillow
+  brew install --cask libreoffice
+  brew install poppler
+  ```
+
+You get the `.pptx`, a PDF of it, and a list of the gaps. Each new build is saved as a new version (`_v1`, `_v2`), so nothing is overwritten.
+
+### Update
+
+- **Claude app:** download `release-review.zip` from the [latest release](https://github.com/cmhaas19/bmc-pm-tools/releases/latest) and upload it again from **Plugins > Add**.
 - **Claude Code:** run `claude plugin marketplace update bmc-pm-tools`.
