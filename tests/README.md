@@ -17,6 +17,7 @@ They need only Python 3 and its standard library, except the bmc-deck build test
 - The to-do list for each feature.
 - The engineering review score and verdict, including the downgrade rules, and that the preview never changes the score.
 - Defaults: fields left out of a record get their default values, and a missing required field stops the build with a message naming the feature and field. DEMO-101 in the fixture is written in this lean form.
+- The Value check: a Value that differs from the matrix warns and adds a to-do, `value_raise` adds a Value to-do without changing the score or Ready, `blocker_ids` default to empty and must be a list, and the check is skipped without an open goal, a Value field, or a `value_calc`.
 - Builds without the engineering review preview (`--no-eng`), and with optional names (`--names-optional`).
 - Aha! links: the right path per record type, the record type added once, other prefixes such as ISO-27001 left as text, and HTML escaped.
 - The command line: the printed summary, a page with every placeholder filled, `data.json`, and short PM names when 2 PMs share a first name.

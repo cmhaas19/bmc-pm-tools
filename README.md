@@ -108,12 +108,12 @@ Each feature earns up to 100 points:
 
 - **Score** is points earned over points available. Checks that are not applicable are left out.
 - **Ready** means the initiative fits under an open goal, the PRD states the problem, a Value is entered, a product area is linked, and, when each is strict, an Engineering size is entered and the name meets the naming standard.
-- **Value check.** Claude also reads each feature under an open goal and works out the Value it supports, from 1 to 5, against that goal's metric. A Value that differs gets a ⚠ on the page and a to-do with the reason, and a feature with no Value gets the supported Value as a suggestion. This is never scored and never changes Ready. The levels:
-  1. Marginal effect on the goal metric.
-  2. Enabling or adjacent work that helps the goal through something else.
-  3. Real contribution to the goal, but the evidence is indirect or the impact on the metric is not traceable.
-  4. Large contribution to the goal metric. Backed by a specific source: named customers, customer feedback, support tickets, or usage data.
-  5. Directly moves the goal metric and is required to reach it. Backed by named customers or revenue.
+- **Value check.** Claude also reads each feature under an open goal and works out the Value it supports, from 1 to 5, against that goal's metric. A Value that differs gets a ⚠ on the page and a to-do with the reason, and a feature with no Value gets the supported Value as a suggestion. When one action would raise a feature a level, such as logging a deal or migration blocker and linking it, the to-do list names it. This is never scored and never changes Ready. The levels:
+  - 5: directly moves the goal metric and is required to reach it, backed by named accounts or ACV. Examples are a logged deal or migration blocker, or a residency or certification requirement on a named pursuit.
+  - 4: a large contribution to the metric, backed by a specific source such as named accounts, a VoC finding, a cluster of support tickets, or Pendo usage data.
+  - 3: a real contribution to the goal, but the evidence is indirect or the impact on the metric is not traceable.
+  - 2: enabling or adjacent work that helps the goal through something else.
+  - 1: a marginal effect on the goal metric.
 - **Open goal.** A goal is closed when its status is Abandoned or Achieved, its progress is 100, or its time frame is Deprecated or has ended. Every other goal is open.
 - **Internal items.** An item typed Internal that customers see, buy, or ask for gets a to-do to change its type to Feature, and is scored as a Feature.
 - **Engineering review preview** is shown on each card but never changes the score.

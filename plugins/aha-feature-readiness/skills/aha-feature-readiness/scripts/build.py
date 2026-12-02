@@ -8,7 +8,9 @@ Usage:
 judged.json: a list of feature records in the shape score() documents below. Fields in
 DEFAULTS may be left out. With --no-eng, intake, d, and blockers are not needed and the
 page leaves out the engineering review preview. With --size-optional, a missing Engineering size is a
-to-do but does not block Ready.
+to-do but does not block Ready. value_raise (the one action that would raise the calculated Value a
+level) becomes a Value to-do, and blocker_ids (the logged blockers linked to the feature) feed the
+printed summary. Neither changes the score or Ready.
 meta.json: {"title", "eyebrow", "report_url", "pulled", "source", "records"}, where "records" maps
 each fetched reference (feature, requirement, initiative, master feature, goal) to its name.
 Feature names are checked with names.py (beside this script) and scored all or nothing.
@@ -23,7 +25,7 @@ import names  # noqa: E402
 
 # The skill's version, shown on the page. Keep it equal to version in the plugin's plugin.json
 # (the Claude app zip holds only the skill folder, so the page cannot read plugin.json).
-VERSION = '1.4.0'
+VERSION = '1.5.0'
 W = [14, 16, 14, 12, 16, 14, 10, 4]
 # Points per check. The PRD's 40 are 10 per category (Problem, Persona, Evidence, Scope).
 POINTS = {'prd': 40, 'ini': 20, 'value': 15, 'name': 10, 'pa': 8, 'mf': 7}
@@ -33,8 +35,8 @@ BASICS = ['problem', 'customer value', 'persona', 'success metrics', 'scope',
           'numbered requirements', 'acceptance criteria', 'dependencies', 'risks']
 DIMS = ['Scope & completeness', 'Risk', 'Testability', 'Coverage', 'Acceptance criteria',
         'Release readiness', 'Regression & detection', 'Automation readiness']
-PATH = {'S': 'initiatives', 'E': 'epics', 'G': 'strategic_imperatives', 'R': 'releases', None: 'features'}
-TYPE = {'S': 'initiative', 'E': 'master feature', 'G': 'goal', 'R': 'release', None: 'feature'}
+PATH = {'S': 'initiatives', 'E': 'epics', 'G': 'strategic_imperatives', 'R': 'releases', 'I': 'ideas/ideas', None: 'features'}
+TYPE = {'S': 'initiative', 'E': 'master feature', 'G': 'goal', 'R': 'release', 'I': 'idea', None: 'feature'}
 # Set PREFIXES to the reference prefixes of the records you fetched (for example {'CTM', 'CONTM'}),
 # so IDs such as ISO-27001 in PRD text are not turned into Aha! links.
 PREFIXES = {'CTM', 'CONTM'}  # replaced by --prefixes
@@ -47,7 +49,8 @@ ENG_FIELDS = ['intake', 'd', 'blockers']
 DEFAULTS = {'internal': False, 'mistyped': '', 'area': '', 'ini_id': '', 'ini_name': '', 'ini_note': '',
             'goal_id': '', 'goal_name': '', 'goal_note': '', 'mf_s': 'na', 'mf_note': '', 'value': None,
             'value_na': False, 'size': None, 'size_na': False, 'pa': False, 'pa_na': False, 'feature_goals': False, 'fb': {}, 'blockers': [],
-            'group': '', 'name_new': '', 'name_mismatch': '', 'value_calc': None, 'value_note': ''}
+            'group': '', 'name_new': '', 'name_mismatch': '', 'value_calc': None, 'value_note': '',
+            'value_raise': '', 'blocker_ids': []}
 # name_s and name_issues default to the script's flags from names.check(): "pass" with no issues
 # when it finds nothing, otherwise "fail" with its flags.
 
@@ -62,6 +65,8 @@ def fill(f, eng=True):
     for k, ok in (('ini_s', ('pass', 'fail')), ('goal_s', ('pass', 'fail')), ('mf_s', ('pass', 'fail', 'na'))):
         if f[k] not in ok:
             raise ValueError(f"feature {f['id']} has {k} {f[k]!r}; use {' or '.join(map(repr, ok))}")
+    if not isinstance(f['blocker_ids'], list):
+        raise ValueError(f"feature {f['id']} has blocker_ids {f['blocker_ids']!r}; use a list of references")
     # The Value check rates the feature against its open goal's metric, so it is skipped without one.
     if f['goal_s'] == 'fail' or f['value_na']:
         f['value_calc'] = None
@@ -86,7 +91,7 @@ def fill(f, eng=True):
 
 def ref_re():
     p = '|'.join(sorted(map(re.escape, PREFIXES), key=len, reverse=True))
-    return re.compile(rf'\b((?:{p})-(?:([SEGR])-)?\d+)(-\d+)?\b')
+    return re.compile(rf'\b((?:{p})-(?:([SEGRI])-)?\d+)(-\d+)?\b')
 
 def link(text, host, typed=True, named=None):
     """Escape text and turn Aha! references into links, adding the record type before each one
@@ -124,7 +129,10 @@ def score(f, host, eng=True, strict_names=True, strict_size=True):
     # area, ini_id, ini_name, ini_s ('pass'|'fail'), ini_note, goal_id, goal_name,
     # goal_s ('pass'|'fail'), goal_note, mf_s ('pass'|'fail'|'na'), mf_note,
     # value (str or None), value_na (bool), value_calc (1-5 from the Value matrix, or None to skip the check),
-    # value_note (the reason, required when value_calc differs from value), size (Engineering size as text, or None), size_na (bool),
+    # value_note (the reason, required when value_calc differs from value),
+    # value_raise (the one action that would raise value_calc a level, or ''; a Value to-do, never scored),
+    # blocker_ids (references of the logged blockers linked to the feature, or []),
+    # size (Engineering size as text, or None), size_na (bool),
     # pa (bool), pa_na (bool), feature_goals (bool),
     # prd: {Problem, Persona, Evidence, Scope: 0|1|2}, fb: {category: action text},
     # intake: [9 bools], d: [8 ints 0-4], blockers: [[dim index 0-7, text]],
@@ -171,6 +179,8 @@ def score(f, host, eng=True, strict_names=True, strict_size=True):
     supports = f' The matrix supports {calc}: ' + link(f['value_note'], host) if calc is not None else ''
     if not f['value'] and not f['value_na']: todos.append(['Value', 'Enter a Value from 1 to 5.' + supports])
     if val_s == 'warn': todos.append(['Value', f"Value is {html.escape(str(f['value']).strip())}." + supports])
+    # value_raise is the one action that would raise the calculated Value a level. It is a to-do only.
+    if f['value_raise'] and calc is not None: todos.append(['Value', link(f['value_raise'], host)])
     if not f['pa'] and not f['pa_na']: todos.append(['Product area', 'Select a product area on the feature.'])
     if not size_ok: todos.append(['Engineering size', 'Ask engineering for a size and enter it in Engineering size.'])
     for c in cats:
@@ -195,7 +205,8 @@ def score(f, host, eng=True, strict_names=True, strict_size=True):
         'goal': goal_html, 'goal_s': f['goal_s'],
         'mf_s': 'pass' if f['mf_s'] == 'na' else f['mf_s'],
         'val': f['value'], 'val_calc': calc, 'val_s': val_s,
-        'val_note': link(f['value_note'], host) if calc is not None and f['value_note'] else '', 'size': f['size'] or '', 'size_na': bool(f['size_na']), 'pa': bool(f['pa']), 'prd': prd, 'prd_avail': prd_av,
+        'val_note': link(f['value_note'], host) if calc is not None and f['value_note'] else '',
+        'val_blockers': [str(b) for b in f['blocker_ids']], 'size': f['size'] or '', 'size_na': bool(f['size_na']), 'pa': bool(f['pa']), 'prd': prd, 'prd_avail': prd_av,
         'mistyped': bool(f['mistyped']), 'cats': cats, 'todos': todos,
         'eng': eng_out, 'nm': name_out,
     }
@@ -466,6 +477,11 @@ if __name__ == '__main__':
     print(f"{len(d['features'])} features: {c['Ready']} ready, {c['Not ready']} not ready, average {avg}, {bad} names to fix{' (not required for Ready)' if a.names_optional else ''}, "
           f"{nosize} without an Engineering size{' (not required for Ready)' if a.size_optional else ''}, "
           f"{valdiff} with a Value that differs from the matrix. Wrote {a.out}")
+    calcs = [f for f in d['features'] if f['val_calc']]
+    if calcs:
+        levels = ', '.join(f"{sum(f['val_calc'] == n for f in calcs)} at {n}" for n in (5, 4, 3, 2, 1))
+        bare = [f['id'] for f in calcs if f['val_calc'] >= 4 and not f['val_blockers']]
+        print(f"Calculated Value: {levels}. At 4 or 5 with no logged blocker: {', '.join(bare) or 'none'}.")
     if 'gi' in d:
         gi = d['gi']
         print(f"{sum(g['state'] == 'Ready' for g in gi['goals'])} of {len(gi['goals'])} open goals ready, "

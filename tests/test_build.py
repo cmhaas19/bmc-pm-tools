@@ -132,6 +132,26 @@ class ValueCheckTests(unittest.TestCase):
         s = build.score(dict(self.base, value=None, value_na=True, value_calc=2), HOST)
         self.assertEqual((s['val_s'], s['val_calc'], s['todos']), ('', None, []))
 
+    def test_value_raise_adds_a_todo_and_never_changes_the_score(self):
+        raise_ = 'Attach the migration ACV from INIDEAS-I-7 to reach 5.'
+        plain, s = build.score(self.base, HOST), build.score(dict(self.base, value_raise=raise_), HOST)
+        self.assertEqual(s['todos'], [['Value', 'Attach the migration ACV from INIDEAS-I-7 to reach 5.']])
+        self.assertEqual((s['score'], s['state'], s['val_s']), (plain['score'], plain['state'], 'pass'))
+        s = build.score(dict(self.raw['DEMO-103'], value_raise='Name the <blocked> accounts to reach 4.'), HOST)
+        self.assertEqual([t[1] for t in s['todos'] if t[0] == 'Value'][1], 'Name the &lt;blocked&gt; accounts to reach 4.')
+
+    def test_value_raise_is_dropped_when_the_check_is_skipped(self):
+        f = {k: v for k, v in self.base.items() if k != 'value_calc'}
+        self.assertEqual(build.score(dict(f, value_raise='Attach the ACV to reach 5.'), HOST)['todos'], [])
+
+    def test_blocker_ids_default_to_empty_and_pass_through(self):
+        self.assertEqual(build.score(self.base, HOST)['val_blockers'], [])
+        plain, s = build.score(self.base, HOST), build.score(dict(self.base, blocker_ids=['INIDEAS-I-7']), HOST)
+        self.assertEqual(s['val_blockers'], ['INIDEAS-I-7'])
+        self.assertEqual((s['score'], s['state'], s['todos']), (plain['score'], plain['state'], plain['todos']))
+        with self.assertRaisesRegex(ValueError, 'DEMO-101 has blocker_ids'):
+            build.score(dict(self.base, blocker_ids='INIDEAS-I-7'), HOST)
+
     def test_value_calc_must_be_1_to_5(self):
         with self.assertRaisesRegex(ValueError, 'DEMO-101 has value_calc 6'):
             build.score(dict(self.base, value_calc=6), HOST)
@@ -273,6 +293,8 @@ class LinkTests(unittest.TestCase):
         out = build.link('DEMO-1 DEMO-E-2 DEMO-G-3 DEMO-1-4', HOST)
         for path in ['/features/DEMO-1"', '/epics/DEMO-E-2"', '/strategic_imperatives/DEMO-G-3"', '/requirements/DEMO-1-4"']:
             self.assertIn(path, out)
+        self.assertEqual(build.link('Link DEMO-I-5 to it.', HOST),
+                         f'Link idea <a href="{HOST}/ideas/ideas/DEMO-I-5" target="_blank" rel="noopener">DEMO-I-5</a> to it.')
 
     def test_other_prefixes_are_not_links(self):
         self.assertNotIn('<a', build.link('Meets ISO-27001.', HOST))
@@ -303,7 +325,9 @@ class BuildTests(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(r.stdout.strip(),
                              f'5 features: 2 ready, 3 not ready, average 73, 3 names to fix, 1 without an Engineering size, '
-                             f'1 with a Value that differs from the matrix. Wrote {out}')
+                             f'1 with a Value that differs from the matrix. Wrote {out}\n'
+                             f'Calculated Value: 0 at 5, 1 at 4, 1 at 3, 0 at 2, 0 at 1. '
+                             f'At 4 or 5 with no logged blocker: DEMO-101.')
             page = read(out)
             for placeholder in ['__TITLE__', '__CSS__', '__JS__', '__DATA__']:
                 self.assertNotIn(placeholder, page)
