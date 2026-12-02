@@ -80,6 +80,6 @@ Current goals only, **in priority order**: the first is priority 1. 1 to 6 goals
 ## What the script works out
 
 - **Feature rank** within an initiative follows the 2x2. Value 4 or 5 is high and 1 to 3 is low. XS, S and M are low effort, and L and XL are high. The order is quick wins, big bets, fill-ins, then reconsider. Within a quadrant, higher Value comes first, then smaller size, then report order. A feature without a valid Value or size gets no dot and goes last, higher Value first.
-- **Initiative rank:** goal priority first. Within a goal, the higher total Value of the initiative's features ranks higher, and equal totals keep report order. A feature with no Value adds nothing, and the ranking shows "4 of 5 scored". An initiative with `goal` null is not ranked.
+- **Initiative rank:** goal priority first. Within a goal, the higher average Value of the initiative's features ranks higher, and equal averages keep report order. The average counts only the features that have a Value, and the ranking shows "4 of 5 scored" when some do not. An initiative with no scored feature goes last in its goal. An initiative with `goal` null is not ranked.
 - **The fix list:** initiatives that are not ranked, the features that are not on the 2x2 with what each lacks, and the count of missing Values and sizes per PM owner. The slide is left out when there is nothing to list.
 - **Gaps:** every null field, invalid Value or size, goal without outcome or measure, initiative without a goal or outcome, and feature without an initiative.

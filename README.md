@@ -192,20 +192,21 @@ Paste an Aha! report link and ask for a release review deck, such as "Build my r
 The deck has:
 
 - A cover and a strategy slide with your vision and one card per goal in priority order, each with its outcome and measure.
-- A ranking of every initiative, grouped by goal, with its feature count and the total Value of its features. It appears again after the initiative pages.
+- A ranking of every initiative, grouped by goal, with its feature count and the average Value of its features. It appears again after the initiative pages.
+- A 2x2 of every feature that has a Value and an Engineering size, by value and effort, colored by goal.
 - A page for each initiative with its outcome, its rank, a card per feature (3 to a page), a value and effort 2x2 of its features, and the goal's measure.
 - An Aha! fix list, when something is missing: initiatives with no current goal, features that are not on the 2x2 yet, and missing scores by PM owner.
 - One slide per feature with its problem, solution, evidence, product, persona, PM owner, Value, and Engineering size.
 - A slide on how the 2x2 and the ranking work.
 
-Initiatives rank by goal priority, then by the total Value of their features. Names on the slides link to each other, so in a slideshow you can go from the ranking to an initiative, on to a feature, and back.
+Initiatives rank by goal priority, then by the average Value of their features. Names on the slides link to each other, so in a slideshow you can go from the ranking to an initiative, on to a feature, and back.
 
 Everything on the slides comes from Aha!. Where Aha! has nothing, the slide says so, and Claude lists every gap after the build.
 
 ### What Aha! needs
 
 - The report must include the **Feature reference number** column. Claude reads everything else from the records.
-- **Value** (1 to 5) and **Engineering size** (XS to XL) on each feature place it on the 2x2. A feature missing either is marked "Not on the 2x2 yet" and listed on the fix list. A feature with no Value adds nothing to its initiative's total, so the initiative ranks lower.
+- **Value** (1 to 5) and **Engineering size** (XS to XL) on each feature place it on the 2x2. A feature missing either is marked "Not on the 2x2 yet" and listed on the fix list. A feature with no Value is left out of its initiative's average Value.
 - The feature's PRD supplies the problem (Problem Being Solved), the solution (Feature Description and Scope), the evidence (Customer Evidence and Business Value), and the persona (Persona Solving For).
 - Each initiative needs a goal, and an **Outcome:** line in its description. Each goal needs a description and a success metric. Goals marked [DEPRECATED] count as no goal, and an initiative with no current goal is not ranked.
 

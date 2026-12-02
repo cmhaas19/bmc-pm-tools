@@ -5,11 +5,12 @@
 
 The deck ladders Vision > Goals > Initiatives > Features:
 
-    cover, strategy, initiative ranking, one page per ranked initiative (3
-    feature cards a page), the ranking again, the Aha! fix list (only when
-    something is missing), one slide per feature, and how the 2x2 works.
+    cover, strategy, initiative ranking, every sized feature on one 2x2, one
+    page per ranked initiative (3 feature cards a page), the ranking again,
+    the Aha! fix list (only when something is missing), one slide per
+    feature, and how the 2x2 works.
 
-Initiatives rank by goal priority, then by the total Value of their features.
+Initiatives rank by goal priority, then by the average Value of their features.
 Slide names link to each other: ranking > initiative > feature and back.
 
 Writes OUT/<name>_vN.pptx, never overwriting: N is one past the highest
@@ -215,6 +216,8 @@ def plan(data):
                "goal_name": clean(it.get("goal_name")), "url": it.get("url"), "feats": ordered, "order": i,
                "total": sum(f["value"] or 0 for f in feats),
                "scored": sum(1 for f in feats if f["value"] is not None), "rank": None}
+        # The average is over the features that have a Value. None when no feature has one.
+        ini["avg"] = ini["total"] / ini["scored"] if ini["scored"] else None
         if not name:
             gaps.append("%d feature%s with no initiative in Aha!: %s" % (len(feats), "" if len(feats) == 1 else "s", ", ".join(f["id"] or f["name"] for f in feats)))
         elif not ini["outcome"]:
@@ -223,11 +226,12 @@ def plan(data):
     if not inits:
         raise SystemExit("No features in release.json.")
 
-    # Rank: goal priority, then total feature Value, then the order the report
-    # lists them. An initiative with no current goal has no goal priority, so
+    # Rank: goal priority, then the average Value of the scored features, then
+    # the order the report lists them. An initiative with no scored feature
+    # goes last in its goal. An initiative with no current goal has no goal priority, so
     # it is not ranked: it goes on the fix list, with its features last.
     ranked = sorted((it for it in inits if it["goal"]["n"] is not None),
-                    key=lambda it: (it["goal"]["n"], -it["total"], it["order"]))
+                    key=lambda it: (it["goal"]["n"], -(it["avg"] or 0), it["order"]))
     unranked = sorted((it for it in inits if it["goal"]["n"] is None), key=lambda it: (not it["real"], it["order"]))
     for r, it in enumerate(ranked, 1):
         it["rank"] = r
@@ -283,6 +287,10 @@ def next_version(out_dir, name):
 
 def slug(s):
     return re.sub(r"[^A-Za-z0-9]+", "_", s).strip("_")
+
+def avg_text(it):
+    """An initiative's average Value to one decimal, as the slides show it."""
+    return "%.1f" % it["avg"] if it["avg"] is not None else "Not scored"
 
 def plural(n, one, many=None):
     return "%d %s" % (n, one if n == 1 else (many or one + "s"))
@@ -506,12 +514,12 @@ def build(data, P, path, bmc_dir):
           size=fit(ms, iw, 0.75, (14, 13, 12) if big else (12, 11, 10), where="Goal \"%s\" measure" % g["name"]))
 
     # ------------------------------------------------------------ the ranking, drawn before and after the initiative pages
-    per = min(0.0548, 1.7 / max([it["total"] for it in ranked] + [1]))     # bar inches per Value point
+    per = 1.7 / 5                                                         # bar inches per point of average Value
 
     def ranking_slides(first):
         pages = [ranked[i:i + ROWS_PER_RANK_SLIDE] for i in range(0, NR, ROWS_PER_RANK_SLIDE)] or [[]]
         for pi, page in enumerate(pages):
-            sub = "Ranked by goal priority, then by the total Value of each initiative's features"
+            sub = "Ranked by goal priority, then by the average Value of each initiative's features"
             if len(pages) > 1:
                 sub += "  (%d of %d)" % (pi + 1, len(pages))
             s = light([[(plural(NR, "initiative") + " ", None), ("in proposed rank order", ORANGE)]], sub=sub, bg=CLOUD)
@@ -522,7 +530,7 @@ def build(data, P, path, bmc_dir):
             cap(s, 3.2, 2.0, 0.8, "RANK")
             cap(s, 4.05, 2.0, 3.0, "INITIATIVE")
             cap(s, 8.0, 2.0, 1.3, "FEATURES", align=CEN)
-            cap(s, 9.5, 2.0, 2.0, "TOTAL VALUE")
+            cap(s, 9.5, 2.0, 2.0, "AVERAGE VALUE")
             y0, pitch = 2.36, 0.35
             for r, it in enumerate(page):
                 g = it["goal"]
@@ -547,20 +555,90 @@ def build(data, P, path, bmc_dir):
                 jump(T(s, 4.05, y, 3.9, pitch, shorten(it["name"], 3.9, nsz), size=nsz, bold=True, color=MIDNIGHT,
                        anchor=MID), ("init", it["rank"]))
                 T(s, 8.0, y, 1.3, pitch, str(len(it["feats"])), size=12, color=MIDNIGHT, anchor=MID, align=CEN)
-                bw = it["total"] * per
+                bw = (it["avg"] or 0) * per
                 if bw:
                     R(s, 9.5, y + 0.12, bw, 0.11, fill=g["col"])
-                runs = [(str(it["total"]), {"bold": True, "size": 13, "color": MIDNIGHT})]
+                runs = [(avg_text(it), {"bold": True, "size": 13, "color": MIDNIGHT})] if it["scored"] else []
                 if it["scored"] < len(it["feats"]):
-                    runs.append(("   %d of %d scored" % (it["scored"], len(it["feats"])), {"size": 11, "color": MEDBLUE}))
-                T(s, 9.5 + bw + 0.06, y, 2.0, pitch, [runs], color=MIDNIGHT, anchor=MID)
+                    runs.append(("%s%d of %d scored" % ("   " if runs else "", it["scored"], len(it["feats"])), {"size": 11, "color": MEDBLUE}))
+                T(s, 9.5 + bw + (0.06 if bw else 0), y, 2.4, pitch, [runs], color=MIDNIGHT, anchor=MID)
             yb = y0 + len(page) * pitch
             H(s, 0.7, yb, 12.66, yb, color=AXIS, w=0.75, alpha=60)
             H(s, 3.2, yb, 12.66, yb, color=AXIS, w=0.75, alpha=45)
-            T(s, 0.7, 6.68, 11.9, 0.3, "Total Value adds the Value of every feature scored in Aha!, and “4 of 5 scored” "
+            T(s, 0.7, 6.68, 11.9, 0.3, "Average Value is the mean Value of the features scored in Aha!, and “4 of 5 scored” "
               "marks an initiative with unscored features. Select an initiative to open its page.", size=11, color=MEDBLUE)
 
     ranking_slides(True)
+
+    # ------------------------------------------------------------ every sized feature on one 2x2, colored by goal
+    def release_matrix():
+        on = [(it["goal"], f) for it in inits for f in it["feats"] if f["quadrant"] is not None]
+        off = [f for it in inits for f in it["feats"] if f["quadrant"] is None]
+        nf = P["nf"]
+        s = light([[("Every sized feature by ", None), ("value and effort", ORANGE)]], bg=CLOUD,
+                  sub="%d of the %s planned for %s. Features with the same score sit on the same spot"
+                      % (len(on), plural(nf, "feature"), release))
+        SL["matrix"] = s
+        gx, gy, col, row, gap, d = 1.35, 2.0, 1.5, 0.84, 0.07, 0.3
+        lw, th = 3 * col, 2 * row                       # the left quadrants hold XS, S, M; the top ones 5 and 4
+        gw, gh = 5 * col + gap, 5 * row + gap
+        cx = {z: gx + (i + 0.5) * col + (gap if i > 2 else 0) for i, z in enumerate(SIZES)}
+        cy = {v: gy + (5 - v + 0.5) * row + (gap if v < 4 else 0) for v in range(1, 6)}
+        for nm, qx, qy, qw, qh in (("Quick wins", gx, gy, lw, th), ("Big bets", gx + lw + gap, gy, 2 * col, th),
+                                   ("Fill-ins", gx, gy + th + gap, lw, 3 * row),
+                                   ("Reconsider", gx + lw + gap, gy + th + gap, 2 * col, 3 * row)):
+            first = nm == "Quick wins"
+            R(s, qx, qy, qw, qh, fill=mix(ORANGE, 0.12) if first else mix(MEDBLUE, 0.09))
+            T(s, qx + 0.1, qy + 0.07, 1.5, 0.25, nm, size=11, bold=first, color=MIDNIGHT if first else MEDBLUE)
+        for z in SIZES:
+            H(s, cx[z], gy, cx[z], gy + gh, color=AXIS, w=0.5, alpha=35, dashed=True)
+            T(s, cx[z] - 0.4, gy + gh + 0.06, 0.8, 0.25, z, size=12, bold=True, color=MIDNIGHT, align=CEN)
+        for v in range(1, 6):
+            H(s, gx, cy[v], gx + gw, cy[v], color=AXIS, w=0.5, alpha=35, dashed=True)
+            T(s, gx - 0.4, cy[v] - 0.125, 0.3, 0.25, str(v), size=12, bold=True, color=MIDNIGHT, align=RT, anchor=MID)
+        vv = cap(s, 0.57 - gh / 2, gy + gh / 2 - 0.11, gh, "VALUE", align=CEN, h=0.22)
+        vv.rotation = -90
+        cap(s, gx, gy + gh + 0.36, gw, "EFFORT  (ENGINEERING SIZE)", align=CEN, h=0.22)
+        spots = {}
+        for g, f in on:                                 # inits is in rank order, so each spot stacks by goal priority
+            spots.setdefault((f["value"], f["size"]), []).append(g)
+        for (v, z), gs in spots.items():
+            n = len(gs)
+            step = min(STEP, (col - d - 0.1) / max(n - 1, 1))      # a crowded spot stays inside its column
+            x0 = cx[z] - (d + step * (n - 1)) / 2 + d / 2
+            for i, g in enumerate(gs):
+                dot(s, x0 + i * step, cy[v], d, fill=g["col"], line=WHITE, lw=1.0)
+            if n > 1:                                   # the count sits above a high-Value spot and below a low one
+                T(s, cx[z] - col / 2, cy[v] - d / 2 - 0.27 if v >= 4 else cy[v] + d / 2 + 0.03, col, 0.22,
+                  plural(n, "feature"), size=11, bold=True, color=MIDNIGHT, align=CEN)
+        # Right: the goals in priority order, and what the chart leaves out.
+        lx = 9.45
+        cap(s, lx, 2.0, 3.2, "GOAL, BY PRIORITY")
+        keys = [g for g in goals if any(x is g for x, _ in on)]
+        if any(x is P["nogoal"] for x, _ in on):
+            keys.append(P["nogoal"])
+        pitch = min(0.38, 2.0 / max(len(keys), 1))
+        for i, g in enumerate(keys):
+            y = 2.47 + i * pitch
+            dot(s, lx + 0.12, y, 0.22, fill=g["col"], line=WHITE, lw=1.0)
+            head = "%d  " % g["n"] if g["n"] else ""
+            T(s, lx + 0.34, y - 0.15, 2.9, 0.3, shorten(head + g["name"], 2.85, 13), size=13, bold=True,
+              color=MIDNIGHT, anchor=MID)
+        if off:
+            no_v, no_z = any(f["value"] is None for f in off), any(f["size"] is None for f in off)
+            what = "Value or Engineering size" if no_v and no_z else "Value" if no_v else "Engineering size"
+            R(s, lx, 4.56, 3.2, 1.95, fill=WHITE)
+            R(s, lx, 4.56, 0.06, 1.95, fill=ORANGE)
+            cap(s, lx + 0.3, 4.74, 2.8, "NOT ON THIS CHART YET", color=ORANGE)
+            T(s, lx + 0.3, 5.02, 2.8, 0.75, [[(str(len(off)), {"bold": True, "size": 40, "color": MIDNIGHT}),
+                                              ("  of %s" % plural(nf, "feature"), {"size": 16, "color": MIDNIGHT})]],
+              color=MIDNIGHT, anchor=MSO_ANCHOR.BOTTOM)
+            T(s, lx + 0.3, 5.84, 2.75, 0.5, "%s no %s yet, so this is not the whole release."
+              % ("has" if len(off) == 1 else "have", what), size=12, color=MEDBLUE)
+        notes(s, ["Every feature with a Value and an Engineering size: %d of %d." % (len(on), nf),
+                  off and "%d not on the chart: %s." % (len(off), ", ".join(f["id"] or f["name"] for f in off))])
+
+    release_matrix()
 
     # ------------------------------------------------------------ initiative pages
     def initiative_slide(it, cards, part, parts):
@@ -584,8 +662,8 @@ def build(data, P, path, bmc_dir):
         T(s, 9.6, 0.28, 3.05, 1.0, [[("RANK   ", {"bold": True, "size": 11, "color": MEDBLUE, "spc": 1.5}),
                                      (str(it["rank"]), {"bold": True, "size": 54, "color": ORANGE}),
                                      ("  of %d" % NR, {"size": 16, "color": MEDBLUE})]], align=RT, color=MIDNIGHT)
-        T(s, 9.6, 1.40, 3.05, 0.3, [[("TOTAL VALUE   ", {"bold": True, "size": 11, "color": MEDBLUE, "spc": 1.5}),
-                                     (str(it["total"]), {"bold": True, "size": 16, "color": MIDNIGHT})]], align=RT, color=MIDNIGHT)
+        T(s, 9.6, 1.40, 3.05, 0.3, [[("AVERAGE VALUE   ", {"bold": True, "size": 11, "color": MEDBLUE, "spc": 1.5}),
+                                     (avg_text(it), {"bold": True, "size": 16, "color": MIDNIGHT})]], align=RT, color=MIDNIGHT)
         H(s, 1.0, 2.06, 12.65, 2.06, color=AXIS, w=0.75, alpha=60)
         for i, f in enumerate(cards):
             C = 2.28 + i * 1.40
@@ -640,7 +718,7 @@ def build(data, P, path, bmc_dir):
         jump(under(s, 9.65, "Back to the ranking", align=RT), "rank")
         notes(s, ["Initiative: %s" % name, it["id"] and "Aha! record: %s" % it["id"],
                   ttl != name and "Full name: %s" % name,
-                  "Rank %d of %d, total Value %d" % (it["rank"], NR, it["total"]),
+                  "Rank %d of %d, average Value %s" % (it["rank"], NR, avg_text(it)),
                   "Goal: %s" % g["name"]])
         return s
 
@@ -858,7 +936,7 @@ def build(data, P, path, bmc_dir):
         label(c, [[(z, {"bold": True, "size": 14, "color": WHITE if hi_ else MIDNIGHT})]], m=0)
     T(s, rx + 3.3, 3.6, 1.0, 0.5, "L and XL are high", size=12, color=MEDBLUE, anchor=MID)
     cap(s, rx, 4.5, 4.3, "HOW INITIATIVES RANK")
-    T(s, rx, 4.85, 4.2, 0.6, "Goal priority comes first. Within a goal, the initiative with the higher total "
+    T(s, rx, 4.85, 4.2, 0.6, "Goal priority comes first. Within a goal, the initiative with the higher average "
       "feature Value ranks higher.", size=13, color=MIDNIGHT)
     cap(s, rx, 5.75, 4.3, "FEATURES SCORED THE SAME")
     for i in range(3):

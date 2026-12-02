@@ -13,14 +13,15 @@ Every word and number on a slide comes from Aha!. Summarize to fit the slide, an
 
 1. Cover: "<product area> release review", the release and its month.
 2. Strategy: the vision sentence across the top and one card per goal in priority order, with its outcome and measure. The PM writes the vision, so the banner keeps a placeholder unless `release.json` carries it.
-3. Initiative ranking: every ranked initiative grouped by goal, with its rank, feature count and total Value. It continues onto more slides past 12 initiatives.
-4. One page per ranked initiative, in rank order: outcome, rank, total Value, a card per feature (3 to a page, so an initiative with more features runs to "PART 2 OF 3" pages), a small 2x2 of its features and the goal's measure.
-5. The ranking again, as the place to return to.
-6. Aha! fix list, only when something is missing: initiatives with no current goal (not ranked), missing scores by PM owner, and every feature that is not on the 2x2 yet.
-7. One slide per feature, in initiative rank order and then feature rank: problem, solution, evidence, 2x2, facts. Features of unranked initiatives come last.
-8. How the 2x2 and the ranking work.
+3. Initiative ranking: every ranked initiative grouped by goal, with its rank, feature count and average Value. It continues onto more slides past 12 initiatives.
+4. Every sized feature on one 2x2: a circle per feature that has a Value and an Engineering size, colored by goal, with the count of features the chart leaves out.
+5. One page per ranked initiative, in rank order: outcome, rank, average Value, a card per feature (3 to a page, so an initiative with more features runs to "PART 2 OF 3" pages), a small 2x2 of its features and the goal's measure.
+6. The ranking again, as the place to return to.
+7. Aha! fix list, only when something is missing: initiatives with no current goal (not ranked), missing scores by PM owner, and every feature that is not on the 2x2 yet.
+8. One slide per feature, in initiative rank order and then feature rank: problem, solution, evidence, 2x2, facts. Features of unranked initiatives come last.
+9. How the 2x2 and the ranking work.
 
-Initiatives rank by goal priority, then by the total Value of their features (higher first), then report order. Nobody sets the order by hand. An initiative with no current goal is not ranked and gets no page of its own: it goes on the fix list, and its feature slides come last.
+Initiatives rank by goal priority, then by the average Value of their features (higher first), then report order. The average counts only the features that have a Value. Nobody sets the order by hand. An initiative with no current goal is not ranked and gets no page of its own: it goes on the fix list, and its feature slides come last.
 
 Names link between slides: ranking to initiative page to feature slide, with a link back on each. The script handles the layout: goal colors, the 2x2 rank, features with the same score, continuations, missing-field marks, links and speaker notes. Do not edit its geometry for one deck.
 
@@ -63,7 +64,7 @@ Ask once, in one message, before writing `release.json`:
 Then state, without asking, that:
 
 - The strategy slide keeps a placeholder for the vision sentence, for the PM to write in PowerPoint. If the PM gives the vision without being asked, put it in `vision.sentence`.
-- The script ranks the initiatives: goal priority, then the total Value of each initiative's features.
+- The script ranks the initiatives: goal priority, then the average Value of each initiative's features.
 
 ## Step 4: Write release.json
 
@@ -101,6 +102,6 @@ Without LibreOffice there is no PDF or contact sheet. Say so in the reply, and h
 Deliver the `.pptx` and the PDF. Then write a short gap report from `_gaps.md`, grouped by what the PM does about it:
 
 - **Edit the slides:** the vision sentence on the strategy slide.
-- **Fix in Aha!:** missing Value or size (those features are not on the 2x2, and a missing Value lowers the initiative's total and so its rank), initiatives without a current goal (not ranked), features without an initiative, and missing PRD sections. The fix list slide shows the first three, so say that it is there.
+- **Fix in Aha!:** missing Value or size (those features are not on the 2x2, and a feature with no Value is left out of its initiative's average, which sets its rank), initiatives without a current goal (not ranked), features without an initiative, and missing PRD sections. The fix list slide shows the first three, so say that it is there.
 
 Name counts, not every feature, when a gap repeats, for example "14 features have no Customer Evidence". Point to `_gaps.md` for the full list. Do not name anyone in the reply except as a PM owner.

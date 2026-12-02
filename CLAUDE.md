@@ -24,7 +24,7 @@ This repo distributes three Claude skills. aha-feature-readiness reads an Aha! r
 - `plugins/release-review/.claude-plugin/plugin.json`: release-review's manifest. Its `version` is release-review's release version.
 - `plugins/release-review/skills/release-review/`: the skill. This folder is what goes in the zip.
   - `SKILL.md`: what to read from Aha!, what to ask the PM, how to write `release.json`, how to build and check, and what to reply.
-  - `scripts/build_review.py`: `plan()` checks and orders `release.json` (feature rank on the 2x2, initiative rank by goal priority and then total feature Value, the fix list, gaps) without python-pptx, and `build()` draws the deck with bmc-deck's `bmc.py`, which it finds beside the skill, in this repo or in the plugin cache. It writes a new `_vN` deck and `_gaps.md` on every run, and `--render` adds the PDF and contact sheets.
+  - `scripts/build_review.py`: `plan()` checks and orders `release.json` (feature rank on the 2x2, initiative rank by goal priority and then average feature Value, the fix list, gaps) without python-pptx, and `build()` draws the deck with bmc-deck's `bmc.py`, which it finds beside the skill, in this repo or in the plugin cache. It writes a new `_vN` deck and `_gaps.md` on every run, and `--render` adds the PDF and contact sheets.
   - `references/release-json.md`: the `release.json` fields.
 - `plugins/bmc-deck/evals/`: `claude plugin eval` cases for bmc-deck. See its README.
 - `maintainer/bmc-deck/`: files for changing bmc-deck that do not ship in the zip. `tools/` holds the scripts that built the shell (`import_cab.py`, `restyle.py`, `tidy.py`, `cover.py`, `prune_anim.py`), `sources/` the decks the patterns came from, and `brand/` the BMC brand guides and eps logos.

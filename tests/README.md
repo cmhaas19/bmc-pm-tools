@@ -36,7 +36,7 @@ They need only Python 3 and its standard library, except the bmc-deck build test
 `test_release_review.py` tests the release-review skill's `build_review.py`:
 
 - Feature rank on the 2x2, ties in report order, and strict Value and size reading.
-- Initiative rank by goal priority and then total feature Value, equal totals in report order, initiatives with no current goal left unranked, the fix list counts, and the gap list for every missing field.
+- Initiative rank by goal priority and then average feature Value, equal averages in report order, initiatives with no current goal left unranked, the fix list counts, and the gap list for every missing field.
 - The goal limit (1 to 6), text fitting and shortening, and versions that never overwrite.
 - With python-pptx: the demo deck builds clean, with the right slides in order, the ranking drawn twice, 3 feature cards to an initiative page, ranking counts that match the feature slides, slide-to-slide links that land on the right slides, Aha! links, no record IDs on slides, missing fields marked, full names in the notes, the fix list, and no fix list when nothing is missing.
 
