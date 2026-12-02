@@ -8,6 +8,7 @@ The one data file `build_review.py` reads. Write `null` for anything Aha! does n
   "release": "99.01",
   "month": "January 2099",
   "vision": null,
+  "low_value_display": "rows",
   "goals": [
     {"id": "DEMO-G-1", "name": "Grow the cloud base",
      "outcome": "Every on-prem customer can move to cloud on their own terms.",
@@ -38,6 +39,9 @@ The one data file `build_review.py` reads. Write `null` for anything Aha! does n
 | `release` | The Aha! release name, such as "99.01". |
 | `month` | The release month and year, such as "January 2099". |
 | `vision` | `null`, or `{"sentence": "..."}` when the PM gives the vision: one line of at most about 80 characters, shown across the top of the strategy slide. With `null` the slide keeps a placeholder. |
+| `low_value_display` | Optional. How the initiative pages show features below Value 4, including those with no Value. `"rows"`, the default, gives each one a compact row under the cards. `"cards"` gives every feature a full card. The PM chooses in Step 3. |
+| `value_key` | Optional. The team's own definitions of the Value scores for the scales slide: a list of 5 texts, from Value 5 down to 1, each short enough for two lines. Leave it out for the standard definitions, `VALUE_KEY` in `build_review.py`. |
+| `size_key` | Optional. The team's own definitions of the Engineering sizes for the scales slide: a list of 5 texts, from XL down to XS. Leave it out for the standard definitions, `SIZE_KEY` in `build_review.py`. |
 
 ## goals
 
@@ -80,6 +84,7 @@ Current goals only, **in priority order**: the first is priority 1. 1 to 6 goals
 ## What the script works out
 
 - **Feature rank** within an initiative follows the 2x2. Value 4 or 5 is high and 1 to 3 is low. XS, S and M are low effort, and L and XL are high. The order is quick wins, big bets, fill-ins, then reconsider. Within a quadrant, higher Value comes first, then smaller size, then report order. A feature without a valid Value or size gets no dot and goes last, higher Value first.
+- **Initiative pages:** with `low_value_display` "rows", a feature with Value 4 or 5 gets a card, 3 to a page, and the rest get compact rows under the cards of the initiative's last card page. Rows that do not fit continue on another page of the same initiative. Each row carries the feature's number on the initiative's 2x2, and the 2x2 still shows every feature that has a Value and a size. With "cards", every feature gets a card.
 - **Initiative rank:** goal priority first. Within a goal, the higher average Value of the initiative's features ranks higher, and equal averages keep report order. The average counts only the features that have a Value, and the ranking shows "4 of 5 scored" when some do not. An initiative with no scored feature goes last in its goal. An initiative with `goal` null is not ranked.
 - **The fix list:** initiatives that are not ranked, the features that are not on the 2x2 with what each lacks, and the count of missing Values and sizes per PM owner. The slide is left out when there is nothing to list.
 - **Gaps:** every null field, invalid Value or size, goal without outcome or measure, initiative without a goal or outcome, and feature without an initiative.

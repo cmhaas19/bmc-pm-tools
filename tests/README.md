@@ -39,8 +39,9 @@ They need only Python 3 and its standard library, except the bmc-deck build test
 
 - Feature rank on the 2x2, ties in report order, and strict Value and size reading.
 - Initiative rank by goal priority and then average feature Value, equal averages in report order, initiatives with no current goal left unranked, the fix list counts, and the gap list for every missing field.
+- How an initiative's features split into cards and compact rows, with "rows" the default and "cards" as today, and the Value and size definitions that `release.json` can replace.
 - The goal limit (1 to 6), text fitting and shortening, and versions that never overwrite.
-- With python-pptx: the demo deck builds clean, with the right slides in order, the ranking drawn twice, 3 feature cards to an initiative page, ranking counts that match the feature slides, slide-to-slide links that land on the right slides, Aha! links, no record IDs on slides, missing fields marked, full names in the notes, the fix list, and no fix list when nothing is missing.
+- With python-pptx: the demo deck builds clean, with the right slides in order, the scales slide after the strategy slide, the ranking drawn twice, cards for Value 4 and 5 and compact rows for the rest on the initiative pages, a card for every feature with `low_value_display` "cards", ranking counts that match the feature slides, slide-to-slide links that land on the right slides, Aha! links, no record IDs on slides, missing fields marked, full names in the notes, the fix list, and no fix list when nothing is missing.
 
 ## Fixtures
 

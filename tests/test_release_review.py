@@ -136,6 +136,56 @@ class PlanTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             br.plan(d)
 
+    def test_low_value_features_default_to_rows(self):
+        self.assertEqual(br.plan(demo())["low_value_display"], "rows")
+        d = demo(); d["low_value_display"] = "cards"
+        self.assertEqual(br.plan(d)["low_value_display"], "cards")
+        d["low_value_display"] = "list"
+        with self.assertRaises(SystemExit):
+            br.plan(d)
+
+    def pages(self, values, mode="rows"):
+        feats = [{"value": v, "k": i} for i, v in enumerate(values, 1)]
+        return [([f["k"] for f in c], [f["k"] for f in r], t) for c, r, t in br.init_pages(feats, mode)]
+
+    def test_cards_mode_is_three_cards_a_page(self):
+        self.assertEqual(self.pages([5, 4, 3, 2, None], "cards"), [([1, 2, 3], [], False), ([4, 5], [], False)])
+
+    def test_rows_mode_gives_cards_to_value_4_and_5_only(self):
+        self.assertEqual(self.pages([5, 3, 4, None, 1]), [([1, 3], [2, 4, 5], False)])
+        self.assertEqual(self.pages([3, 2, None]), [([], [1, 2, 3], False)])          # rows only
+        self.assertEqual(self.pages([5, 4]), [([1, 2], [], False)])                   # cards only
+        self.assertEqual(self.pages([5, 4, 4]), [([1, 2, 3], [], False)])             # 3 cards alone keep their pitch
+
+    def test_rows_go_under_the_last_cards_and_run_on(self):
+        self.assertEqual([br.row_room(n, n == 3) for n in range(4)], [16, 11, 6, 2])
+        # 3 cards leave room for 2 rows when they sit closer, and the third row takes a new page.
+        self.assertEqual(self.pages([5, 5, 5, 3, 2, 1]), [([1, 2, 3], [4, 5], True), ([], [6], False)])
+        # 4 cards: the rows sit under the last card, not the first page.
+        self.assertEqual(self.pages([5, 5, 5, 4, 1]), [([1, 2, 3], [], False), ([4], [5], False)])
+        p = self.pages([3] * 20)
+        self.assertEqual([len(r) for _, r, _ in p], [16, 4])
+        for cards, rows, tight in br.init_pages([{"value": v, "k": 0} for v in [5] * 3 + [1] * 40]):
+            pitch, h = br.TIGHT_CARD_BOX if tight else br.CARD_BOX
+            top = br.ROWS_TOP + (len(cards) - 1) * pitch + h + br.ROW_GAP if cards else br.ROWS_TOP
+            self.assertLessEqual(top + len(rows) * br.ROW_H, br.ROWS_BOTTOM + 1e-6)
+
+    def test_scale_keys_can_be_replaced(self):
+        P = br.plan(demo())
+        self.assertEqual((P["value_key"], P["size_key"], P["own_keys"]), (br.VALUE_KEY, br.SIZE_KEY, []))
+        d = demo(); d["size_key"] = ["More than 8 weeks", "5 to 8 weeks", "3 to 4 weeks", "2 weeks", "1 week"]
+        P = br.plan(d)
+        self.assertEqual((P["size_key"][0], P["value_key"], P["own_keys"]), ("More than 8 weeks", br.VALUE_KEY, ["size_key"]))
+        for bad in (["a", "b"], "text", ["a", "b", "c", "d", ""]):
+            d = demo(); d["value_key"] = bad
+            with self.assertRaises(SystemExit):
+                br.plan(d)
+
+    def test_threshold_line_follows_the_quadrant_thresholds(self):
+        self.assertEqual(br.threshold_line(), "On the 2x2, Value 4 or 5 counts as high value and L or XL as high effort.")
+        self.assertEqual(br.quadrant(br.HIGH_VALUE, "M"), 0)
+        self.assertEqual(br.quadrant(br.HIGH_VALUE - 1, "M"), 2)
+
     def test_vision_given_is_not_a_gap(self):
         d = demo()
         d["vision"] = {"sentence": "Every workload runs where it should"}
@@ -226,37 +276,38 @@ class DeckTest(unittest.TestCase):
         self.assertEqual(self.run_.returncode, 0, self.run_.stderr + self.run_.stdout)
         self.assertIn("geometry problems: none", self.run_.stdout)
 
-    # The demo deck: 0 cover, 1 strategy, 2 ranking, 3 every sized feature on one 2x2, 4 to 10 initiative
-    # pages (9 features take 3 pages, then four pages of 1), 11 the ranking again, 12 the fix list,
-    # 13 to 29 features, 30 how the 2x2 works.
+    # The demo deck: 0 cover, 1 strategy, 2 the scales, 3 ranking, 4 every sized feature on one 2x2, 5 to 11
+    # initiative pages (the first takes 3 pages: 3 cards, 3 cards over 2 rows, 1 row; then four pages of 1),
+    # 12 the ranking again, 13 the fix list, 14 to 30 features, 31 how the 2x2 works.
     def test_slide_order_and_count(self):
         ss = self.slides()
-        self.assertEqual(len(ss), 4 + (3 + 4) + 2 + 17 + 1)
+        self.assertEqual(len(ss), 5 + (3 + 4) + 2 + 17 + 1)
         t = [self.texts(s) for s in ss]
         self.assertIn("release review", t[0])
         self.assertIn("Our strategy to realize our vision", t[1])
         self.assertIn("[Vision]", t[1])
-        self.assertIn("5 initiatives in proposed rank order", t[2])
-        self.assertEqual(t[2], t[11])                                   # the ranking, drawn twice
-        self.assertIn("Every sized feature by value and effort", t[3])
-        self.assertIn("GOAL, BY PRIORITY", t[3])
-        for i, part in ((4, "INITIATIVE, PART 1 OF 3"), (5, "PART 2 OF 3"), (6, "PART 3 OF 3")):
+        self.assertIn("How we score value and effort", t[2])
+        self.assertIn("5 initiatives in proposed rank order", t[3])
+        self.assertEqual(t[3], t[12])                                   # the ranking, drawn twice
+        self.assertIn("Every sized feature by value and effort", t[4])
+        self.assertIn("GOAL, BY PRIORITY", t[4])
+        for i, part in ((5, "INITIATIVE, PART 1 OF 3"), (6, "PART 2 OF 3"), (7, "PART 3 OF 3")):
             self.assertIn(part, t[i])
             self.assertIn("Close gaps that keep workloads on-prem", t[i])
-        self.assertIn("Keep maintenance out of sight", t[7])            # rank 2, on average Value
-        self.assertIn("Not on the 2x2 yet", t[7])                       # none of its features is placed
-        self.assertIn("Aha! fix list", t[12])
-        self.assertTrue(all("FEATURE" in x and "PROBLEM" in x for x in t[13:30]))
-        self.assertIn("Legacy data checks", t[28])                      # unranked features go last
-        self.assertIn("value against effort", t[30])
-        self.assertIn("HOW INITIATIVES RANK", t[30])
+        self.assertIn("Keep maintenance out of sight", t[8])            # rank 2, on average Value
+        self.assertIn("Not on the 2x2 yet", t[8])                       # none of its features is placed
+        self.assertIn("Aha! fix list", t[13])
+        self.assertTrue(all("FEATURE" in x and "PROBLEM" in x for x in t[14:31]))
+        self.assertIn("Legacy data checks", t[29])                      # unranked features go last
+        self.assertIn("value against effort", t[31])
+        self.assertIn("HOW INITIATIVES RANK", t[31])
         for x in t:
             self.assertNotIn("Illustrative", x)
             self.assertNotIn("WHY IT RANKS HERE", x)
 
     def test_release_matrix_counts_every_sized_feature(self):
         from pptx.enum.shapes import MSO_SHAPE
-        s = self.slides()[3]
+        s = self.slides()[4]
         t = self.texts(s)
         self.assertIn("13 of the 17 features planned for 99.01", t)
         self.assertIn("NOT ON THIS CHART YET", t)
@@ -269,18 +320,64 @@ class DeckTest(unittest.TestCase):
         for sh in dots:                                                 # every circle is inside the grid
             self.assertTrue(1.35 <= sh.left / E and (sh.left + sh.width) / E <= 8.92, sh.left / E)
 
-    def test_three_cards_a_page(self):
+    def test_scales_slide(self):
+        s = self.slides()[2]
+        t = self.texts(s)
+        self.assertIn("PMs score Value for each feature, and engineering sets its size", t)
+        for txt in br.VALUE_KEY + br.SIZE_KEY:
+            self.assertIn(txt, t)
+        self.assertIn("On the 2x2, Value 4 or 5 counts as high value and L or XL as high effort.", t)
+        E = 914400
+        tops = {sh.text_frame.text: sh.top / E for sh in s.shapes if sh.has_text_frame}
+        self.assertEqual([k for k in sorted(tops, key=tops.get) if k in ("5", "4", "3", "2", "1")], list("54321"))
+        self.assertEqual([k for k in sorted(tops, key=tops.get) if k in br.SIZES], br.SIZES[::-1])
+        self.assertIn("standard definitions", s.notes_slide.notes_text_frame.text)
+
+    # Cards carry a PM owner, and rows do not. Every card and row links to its feature slide.
+    def test_cards_for_high_value_and_rows_for_the_rest(self):
         ss = self.slides()
-        for i, n in ((4, 3), (5, 3), (6, 3), (7, 2), (8, 2), (9, 1), (10, 1)):
+        for i, cards, rows in ((5, 3, 0), (6, 3, 2), (7, 0, 1), (8, 2, 0), (9, 1, 1), (10, 1, 0), (11, 0, 1)):
+            self.assertEqual(self.texts(ss[i]).count("PM OWNER"), cards, i)
+            j = self.jumps(ss[i], ss)
+            j.pop("Back to the ranking")
+            self.assertEqual(len(j), cards + rows, i)
+
+    def test_rows_line_up_with_the_cards_and_clear_the_links(self):
+        from pptx.enum.shapes import MSO_SHAPE
+        E = 914400
+        s = self.slides()[6]                                            # 3 cards over 2 rows
+        circles = [sh for sh in s.shapes if sh.shape_type == 1 and sh.auto_shape_type == MSO_SHAPE.OVAL
+                   and sh.left / E < 2 and sh.text_frame.text.strip().isdigit()]
+        self.assertEqual(len(circles), 5)
+        for sh in circles:
+            self.assertAlmostEqual((sh.left + sh.width / 2) / E, 1.41, places=2)
+        names = [sh for sh in s.shapes if sh.has_text_frame and sh.click_action.target_slide is not None
+                 and sh.text_frame.text != "Back to the ranking"]
+        self.assertEqual({round(sh.left / E, 2) for sh in names}, {1.80})
+        self.assertLessEqual(max((sh.top + sh.height) / E for sh in names), br.ROWS_BOTTOM + 0.001)
+
+    def test_cards_for_every_feature_when_asked(self):
+        d = demo()
+        d["low_value_display"] = "cards"
+        p = os.path.join(self.out, "cards.json")
+        with open(p, "w") as fh:
+            json.dump(d, fh)
+        r = subprocess.run([sys.executable, SCRIPT, "--data", p, "--out-dir", self.out, "--name", "cards",
+                            "--bmc-deck", BMC], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        from pptx import Presentation
+        ss = list(Presentation(os.path.join(self.out, "cards_v1.pptx")).slides)
+        self.assertEqual(len(ss), 5 + (3 + 4) + 2 + 17 + 1)
+        for i, n in ((5, 3), (6, 3), (7, 3), (8, 2), (9, 2), (10, 1), (11, 1)):
             self.assertEqual(self.texts(ss[i]).count("PM OWNER"), n, i)
 
     def test_ranking_counts_match_feature_slides(self):
         ss = self.slides()
         E = 914400
-        counts = [int(sh.text_frame.text) for sh in ss[2].shapes if sh.has_text_frame
+        counts = [int(sh.text_frame.text) for sh in ss[3].shapes if sh.has_text_frame
                   and re.fullmatch(r"\d+", sh.text_frame.text) and abs(sh.left / E - 8.0) < 0.01]
         self.assertEqual(counts, [9, 2, 2, 1, 1])
-        self.assertIn("3.9   8 of 9 scored", self.texts(ss[2]))
+        self.assertIn("3.9   8 of 9 scored", self.texts(ss[3]))
         feature_slides = [s for s in ss if "PROBLEM" in self.texts(s)]
         self.assertEqual(len(feature_slides), sum(counts) + 2)          # plus the 2 unranked features
 
@@ -295,25 +392,27 @@ class DeckTest(unittest.TestCase):
 
     def test_slides_link_to_each_other(self):
         ss = self.slides()
-        for r in (2, 11):
+        for r in (3, 12):
             self.assertEqual(self.jumps(ss[r], ss), {
-                "Close gaps that keep workloads on-prem": 4, "Keep maintenance out of sight": 7,
-                "Upgrade customers without disruption": 8, "Clear security review in regulated deals": 9,
-                "Lower the cost to serve each tenant": 10})
-        self.assertEqual(self.jumps(ss[3], ss), {})                     # the release 2x2 links nowhere
-        j = self.jumps(ss[5], ss)                                       # part 2 of the first initiative
-        self.assertEqual(j.pop("Back to the ranking"), 2)
-        self.assertEqual(sorted(j.values()), [16, 17, 18])
-        for i in (13, 16, 21):                                          # features go back to part 1
-            self.assertEqual(self.jumps(ss[i], ss), {"Back to the initiative": 4})
-        self.assertEqual(self.jumps(ss[28], ss), {"Back to the fix list": 12})
-        fix = self.jumps(ss[12], ss)
-        self.assertEqual(fix["Back to the ranking"], 2)
-        self.assertEqual(fix["Open"], 29)                               # the last unranked group's first feature
-        self.assertEqual(fix["Notification templates"], 21)
+                "Close gaps that keep workloads on-prem": 5, "Keep maintenance out of sight": 8,
+                "Upgrade customers without disruption": 9, "Clear security review in regulated deals": 10,
+                "Lower the cost to serve each tenant": 11})
+        self.assertEqual(self.jumps(ss[2], ss), {})                     # the scales slide links nowhere
+        self.assertEqual(self.jumps(ss[4], ss), {})                     # the release 2x2 links nowhere
+        j = self.jumps(ss[6], ss)                                       # part 2 of the first initiative
+        self.assertEqual(j.pop("Back to the ranking"), 3)
+        self.assertEqual(sorted(j.values()), [17, 18, 19, 20, 21])      # cards 4, 5 and 8, and rows 6 and 7
+        self.assertEqual(self.jumps(ss[7], ss), {"Notification templates": 22, "Back to the ranking": 3})
+        for i in (14, 17, 22):                                          # features go back to part 1
+            self.assertEqual(self.jumps(ss[i], ss), {"Back to the initiative": 5})
+        self.assertEqual(self.jumps(ss[29], ss), {"Back to the fix list": 13})
+        fix = self.jumps(ss[13], ss)
+        self.assertEqual(fix["Back to the ranking"], 3)
+        self.assertEqual(fix["Open"], 30)                               # the last unranked group's first feature
+        self.assertEqual(fix["Notification templates"], 22)
 
     def test_fix_list(self):
-        t = self.texts(self.slides()[12])
+        t = self.texts(self.slides()[13])
         self.assertIn("1 initiative with no current goal is not ranked, 1 feature has no initiative, "
                       "and 4 of 17 features are not on the 2x2 yet", t)
         self.assertIn("Its goal in Aha! is “[DEPRECATED] Data quality”", t)
@@ -335,7 +434,7 @@ class DeckTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
         from pptx import Presentation
         ss = list(Presentation(os.path.join(self.out, "clean_v1.pptx")).slides)
-        self.assertEqual(len(ss), 4 + 7 + 1 + 15 + 1)
+        self.assertEqual(len(ss), 5 + 7 + 1 + 15 + 1)
         self.assertFalse(any("Aha! fix list" in self.texts(s) for s in ss))
 
     def test_links_and_no_record_ids_on_slides(self):

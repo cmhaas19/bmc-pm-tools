@@ -1,6 +1,6 @@
 {
   "name": "release-review",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Build a BMC release review deck from an Aha! report: vision, goals, ranked initiatives and a slide per feature. Needs the bmc-deck plugin.",
   "author": { "name": "Chris Haas" }
 }

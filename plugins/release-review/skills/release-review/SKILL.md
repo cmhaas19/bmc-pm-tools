@@ -13,13 +13,14 @@ Every word and number on a slide comes from Aha!. Summarize to fit the slide, an
 
 1. Cover: "<product area> release review", the release and its month.
 2. Strategy: the vision sentence across the top and one card per goal in priority order, with its outcome and measure. The PM writes the vision, so the banner keeps a placeholder unless `release.json` carries it.
-3. Initiative ranking: every ranked initiative grouped by goal, with its rank, feature count and average Value. It continues onto more slides past 12 initiatives.
-4. Every sized feature on one 2x2: a circle per feature that has a Value and an Engineering size, colored by goal, with the count of features the chart leaves out.
-5. One page per ranked initiative, in rank order: outcome, rank, average Value, a card per feature (3 to a page, so an initiative with more features runs to "PART 2 OF 3" pages), a small 2x2 of its features and the goal's measure.
-6. The ranking again, as the place to return to.
-7. Aha! fix list, only when something is missing: initiatives with no current goal (not ranked), missing scores by PM owner, and every feature that is not on the 2x2 yet.
-8. One slide per feature, in initiative rank order and then feature rank: problem, solution, evidence, 2x2, facts. Features of unranked initiatives come last.
-9. How the 2x2 and the ranking work.
+3. How we score value and effort: what each Value from 5 to 1 and each Engineering size from XL to XS means, so the audience knows both scales before a slide uses them.
+4. Initiative ranking: every ranked initiative grouped by goal, with its rank, feature count and average Value. It continues onto more slides past 12 initiatives.
+5. Every sized feature on one 2x2: a circle per feature that has a Value and an Engineering size, colored by goal, with the count of features the chart leaves out.
+6. One page per ranked initiative, in rank order: outcome, rank, average Value, its features, a small 2x2 of all its features and the goal's measure. By default a feature with Value 4 or 5 gets a card (3 to a page), and every other feature gets a compact row under the cards with its number, name, Value and size. With `low_value_display` set to "cards", every feature gets a card. An initiative with more than fits on one page runs to "PART 2 OF 3" pages.
+7. The ranking again, as the place to return to.
+8. Aha! fix list, only when something is missing: initiatives with no current goal (not ranked), missing scores by PM owner, and every feature that is not on the 2x2 yet.
+9. One slide per feature, in initiative rank order and then feature rank: problem, solution, evidence, 2x2, facts. Every feature gets one, whether it has a card or a row. Features of unranked initiatives come last.
+10. How the 2x2 and the ranking work.
 
 Initiatives rank by goal priority, then by the average Value of their features (higher first), then report order. The average counts only the features that have a Value. Nobody sets the order by hand. An initiative with no current goal is not ranked and gets no page of its own: it goes on the fix list, and its feature slides come last.
 
@@ -60,6 +61,7 @@ Ask once, in one message, before writing `release.json`:
 
 1. **Goal priority.** List the current goals found, in Aha! `position` order, as the proposed priority. Ask the PM to confirm or reorder them. The deck has colors for 6 goals. With more, ask which 6 to show, and set the initiatives of the others to `goal: null`.
 2. **Cover.** Confirm the product area name and the release month, for example "Control-M SaaS" and "April 2027", proposed from the report name and the release date.
+3. **Features below Value 4.** Ask: "Should features scored below Value 4 get full cards on the initiative pages, or compact rows under the cards? (default: compact rows)". Set `low_value_display` to "rows" or "cards" from the answer. If the PM does not answer, or the run is unattended, use "rows".
 
 Then state, without asking, that:
 
@@ -78,6 +80,8 @@ Write it in the working folder, never inside a code repository. The fields are i
 - **Persona** is the primary persona's role in at most about 24 characters, for example "BMC Solution Engineer".
 - **Title** is needed for any initiative name over about 45 characters and any feature name over about 100 characters. Shorten it, using the record's own words. Shorter names need none: the script sizes the title to the name.
 - A field the record does not have is `null`. Write nothing in its place.
+- **low_value_display** is the PM's answer in Step 3: "rows" or "cards".
+- **value_key** and **size_key** are only for a team that gives its own definitions of the Value scores or the Engineering sizes. Leave them out otherwise, and the scales slide shows the standard definitions.
 - List the initiatives and features in report order. The script ranks them.
 
 ## Step 5: Build and check
@@ -91,8 +95,8 @@ python3 <skill>/scripts/build_review.py --data release.json --out-dir <folder> -
 Then:
 
 1. Fix every layout warning the script prints. A warning means text that may overflow. Shorten that field in `release.json` and build again. A cut title means the feature needs a `title`.
-2. Read every contact sheet. Check each slide for text overflow, empty placeholders other than the vision, and initiative titles on more than one line.
-3. Check one initiative page and one feature slide against the design: the goal band down the left edge of the initiative page, 3 feature cards at most, the 2x2 and the goal measure on the right, and the links in the bottom corners.
+2. Read every contact sheet. Check each slide for text overflow, empty placeholders other than the vision, and initiative titles on more than one line. The scales slide sits right after the strategy slide, with the highest Value and size on top.
+3. Check one initiative page and one feature slide against the design: the goal band down the left edge of the initiative page, 3 feature cards at most, the 2x2 and the goal measure on the right, and the links in the bottom corners. On a page with compact rows, the row circles line up with the card circles, the row names start where the card titles start, and no row touches the links at the bottom.
 4. Check that the feature counts on the ranking slide add up to the feature slides, less the features of unranked initiatives. The script asserts this.
 
 Without LibreOffice there is no PDF or contact sheet. Say so in the reply, and have the user export the PDF from PowerPoint.

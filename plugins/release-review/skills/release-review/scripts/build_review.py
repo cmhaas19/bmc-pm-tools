@@ -5,10 +5,11 @@
 
 The deck ladders Vision > Goals > Initiatives > Features:
 
-    cover, strategy, initiative ranking, every sized feature on one 2x2, one
-    page per ranked initiative (3 feature cards a page), the ranking again,
-    the Aha! fix list (only when something is missing), one slide per
-    feature, and how the 2x2 works.
+    cover, strategy, how Value and Engineering size are scored, initiative
+    ranking, every sized feature on one 2x2, one page per ranked initiative
+    (3 feature cards a page, and by default a compact row for each feature
+    below Value 4), the ranking again, the Aha! fix list (only when something
+    is missing), one slide per feature, and how the 2x2 works.
 
 Initiatives rank by goal priority, then by the average Value of their features.
 Slide names link to each other: ranking > initiative > feature and back.
@@ -39,6 +40,32 @@ NOT_IN_AHA = "Not in Aha!"
 NOT_IN_PRD = "Not in the PRD yet."
 NO_PM = "No PM owner"
 QUADRANTS = ["Quick wins", "Big bets", "Fill-ins", "Reconsider"]
+HIGH_VALUE = 4                 # Value at or above this is high on the 2x2, and gets a full card
+DISPLAYS = ("rows", "cards")   # low_value_display: the first is the default
+ROW_H = 0.27                   # a compact row on an initiative page
+ROWS_TOP = 2.28                # where the cards start, and the rows when a page has no cards
+ROWS_BOTTOM = 6.74             # the rows stay above the links in the footer
+ROW_GAP = 0.08                 # from the last card to the first row
+CARD_BOX = (1.40, 1.30)            # card pitch and height
+TIGHT_CARD_BOX = (1.27, 1.24)      # the same when 3 cards share a page with rows
+
+# The scales slide. Highest first: Value 5 to 1, and size XL to XS. release.json
+# can replace either with "value_key" or "size_key".
+VALUE_KEY = [
+    "Directly moves the goal metric and is required to reach it. Backed by named customers or revenue.",
+    "Large contribution to the goal metric. Backed by a specific source: named customers, customer feedback, "
+    "support tickets, or usage data.",
+    "Real contribution to the goal, but the evidence is indirect or the impact on the metric is not traceable.",
+    "Enabling or adjacent work that helps the goal through something else.",
+    "Marginal effect on the goal metric.",
+]
+SIZE_KEY = [
+    "More than 10 person weeks",
+    "6 to 10 person weeks",
+    "3 to 5 person weeks",
+    "1 to 2 person weeks",
+    "1 person week",
+]
 
 
 # ---------------------------------------------------------------- text fitting
@@ -119,7 +146,7 @@ def clean(s):
 def quadrant(v, size):
     if v is None or size is None:
         return None
-    return (0 if v >= 4 else 2) + (0 if size in SMALL else 1)
+    return (0 if v >= HIGH_VALUE else 2) + (0 if size in SMALL else 1)
 
 def _value(x):
     try:
@@ -153,10 +180,62 @@ def needs(f):
         return "Size"
     return None
 
+def any_of(xs):
+    """"4 or 5", "L or XL", "3, 4 or 5"."""
+    xs = [str(x) for x in xs]
+    return xs[0] if len(xs) == 1 else "%s or %s" % (", ".join(xs[:-1]), xs[-1])
+
+def threshold_line():
+    """What counts as high on the 2x2, from the thresholds quadrant() uses."""
+    return "On the 2x2, Value %s counts as high value and %s as high effort." % (
+        any_of(range(HIGH_VALUE, 6)), any_of(z for z in SIZES if z not in SMALL))
+
+def row_room(ncards, tight=False):
+    """How many compact rows fit under this many cards on an initiative page."""
+    pitch, h = TIGHT_CARD_BOX if tight else CARD_BOX
+    top = ROWS_TOP + (ncards - 1) * pitch + h + ROW_GAP if ncards else ROWS_TOP
+    return int((ROWS_BOTTOM - top + 1e-6) / ROW_H)
+
+def init_pages(feats, mode="rows"):
+    """An initiative's pages, as [(cards, rows, tight)]. With "cards" every
+    feature gets a card, 3 a page. With "rows" only the features of high Value
+    get cards, and the rest get compact rows under the cards of the last card
+    page, running on to pages of rows alone. tight: 3 cards share the page
+    with rows, so the cards sit closer."""
+    n = CARDS_PER_INIT_SLIDE
+    if mode == "cards":
+        return [(feats[i:i + n], [], False) for i in range(0, len(feats), n)]
+    cards = [f for f in feats if (f["value"] or 0) >= HIGH_VALUE]
+    rows = [f for f in feats if (f["value"] or 0) < HIGH_VALUE]
+    pages = [[cards[i:i + n], [], False] for i in range(0, len(cards), n)] or [[[], [], False]]
+    while rows:
+        page = pages[-1]
+        if page[1]:                                   # the last page has its rows: start a page of rows alone
+            page = [[], [], False]
+            pages.append(page)
+        page[2] = len(page[0]) == n
+        room = row_room(len(page[0]), page[2])
+        page[1], rows = rows[:room], rows[room:]
+    return [tuple(p) for p in pages]
+
+def _key(data, field, default, what):
+    key = data.get(field)
+    if key is None:
+        return list(default)
+    if not isinstance(key, list) or len(key) != len(default) or not all(clean(x) for x in key):
+        raise SystemExit("\"%s\" in release.json must be a list of %d texts, %s. Leave it out to use the "
+                         "standard definitions." % (field, len(default), what))
+    return [clean(x) for x in key]
+
 def plan(data):
     """Check and order release.json. Returns the plan the slides are drawn
     from, with every gap listed. Raises SystemExit on data the deck cannot
     show."""
+    display = data.get("low_value_display") or DISPLAYS[0]
+    if display not in DISPLAYS:
+        raise SystemExit("\"low_value_display\" in release.json is \"%s\". Use \"rows\" or \"cards\"." % display)
+    value_key = _key(data, "value_key", VALUE_KEY, "from Value 5 down to 1")
+    size_key = _key(data, "size_key", SIZE_KEY, "from XL down to XS")
     gaps = []
     goals = []
     for i, g in enumerate(data.get("goals") or []):
@@ -255,7 +334,9 @@ def plan(data):
             p["no_size"] += f["size"] is None
     pms = sorted(pms.values(), key=lambda p: (-p["n"], p["first"]))
     return {"goals": goals, "nogoal": nogoal, "inits": inits, "ranked": ranked, "unranked": unranked,
-            "unplotted": unplotted, "pms": pms, "gaps": gaps, "nf": sum(len(it["feats"]) for it in inits)}
+            "unplotted": unplotted, "pms": pms, "gaps": gaps, "nf": sum(len(it["feats"]) for it in inits),
+            "low_value_display": display, "value_key": value_key, "size_key": size_key,
+            "own_keys": [f for f in ("value_key", "size_key") if data.get(f) is not None]}
 
 def vision_text(vision):
     """The vision sentence: `sentence`, or the older line1 and line2."""
@@ -513,6 +594,55 @@ def build(data, P, path, bmc_dir):
         T(s, x + pad, 6.07, iw, 0.75, ms, color=MEDBLUE,
           size=fit(ms, iw, 0.75, (14, 13, 12) if big else (12, 11, 10), where="Goal \"%s\" measure" % g["name"]))
 
+    # ------------------------------------------------------------ how Value and Engineering size are scored
+    def scales_slide():
+        s = light([[("How we score ", None), ("value and effort", ORANGE)]], bg=CLOUD,
+                  sub="PMs score Value for each feature, and engineering sets its size")
+        SL["scales"] = s
+        x1, w1, gap, top, y0, pitch, pad = 0.7, 7.5, 0.12, 1.80, 3.0, 0.64, 0.3
+        x2 = x1 + w1 + gap
+        w2 = 12.66 - x2
+        ht = y0 + 5 * pitch + 0.1 - top
+        frames = ("How much the feature moves the success metric of the goal its initiative supports. Goal priority "
+                  "is not part of it, because it is applied when initiatives are ranked.",
+                  "Engineering's estimate of the effort, in person weeks.")
+        for x, w, col, eb, frame in ((x1, w1, ORANGE, "VALUE", frames[0]), (x2, w2, MEDBLUE, "ENGINEERING SIZE", frames[1])):
+            R(s, x, top, w, ht, fill=WHITE)
+            R(s, x, top, w, 0.06, fill=col)
+            cap(s, x + pad, top + 0.2, w - 2 * pad, eb, color=col)
+            T(s, x + pad, top + 0.48, w - 2 * pad, 0.64, frame, color=MEDBLUE,
+              size=fit(frame, w - 2 * pad, 0.64, (12, 11), where="Scales slide framing line"))
+            for i in range(5):
+                H(s, x + pad, y0 + i * pitch, x + w - pad, y0 + i * pitch, color=AXIS, w=0.75, alpha=45)
+        tx = x1 + pad + 0.42 + 0.28                      # Value: a numbered circle, light to full orange
+        for i, txt in enumerate(P["value_key"]):
+            v, y = 5 - i, y0 + i * pitch
+            hi_ = v >= HIGH_VALUE
+            c = dot(s, x1 + pad + 0.21, y + pitch / 2, 0.42, fill=mix(ORANGE, v / 5.0))
+            label(c, [[(str(v), {"bold": True, "size": 15, "color": WHITE if hi_ else MIDNIGHT})]], m=0)
+            tw = x1 + w1 - pad - tx
+            T(s, tx, y + 0.04, tw, pitch - 0.08, txt, bold=hi_, color=MIDNIGHT, anchor=MID,
+              size=fit(txt, tw, pitch - 0.08, (12, 11), bold=hi_, max_lines=2, where="Value key for %d" % v))
+        cw = [0.74, 0.68, 0.62, 0.56, 0.50]              # size: a chip that grows wider and darker to XL
+        shade = [1.0, 0.75, 0.5, 0.3, 0.15]
+        tx = x2 + pad + cw[0] + 0.3
+        for i, txt in enumerate(P["size_key"]):
+            z, y = SIZES[4 - i], y0 + i * pitch
+            hi_ = z not in SMALL
+            c = rr(s, x2 + pad, y + pitch / 2 - 0.16, cw[i], 0.32, fill=mix(MEDBLUE, shade[i]), adj=0.3)
+            label(c, [[(z, {"bold": True, "size": 13, "color": WHITE if hi_ else MIDNIGHT})]], m=0)
+            tw = x2 + w2 - pad - tx
+            T(s, tx, y + 0.04, tw, pitch - 0.08, txt, bold=hi_, color=MIDNIGHT, anchor=MID,
+              size=fit(txt, tw, pitch - 0.08, (12, 11), bold=hi_, max_lines=2, where="Size key for %s" % z))
+        T(s, x1, top + ht + 0.16, 11.9, 0.3, threshold_line(), size=12, color=MEDBLUE)
+        own = P["own_keys"]
+        notes(s, ["How Value (1 to 5) and Engineering size (XS to XL) are scored.",
+                  "The definitions of %s come from release.json." % " and ".join(
+                      {"value_key": "Value", "size_key": "Engineering size"}[f] for f in own) if own
+                  else "These are the standard definitions.", threshold_line()])
+
+    scales_slide()
+
     # ------------------------------------------------------------ the ranking, drawn before and after the initiative pages
     per = 1.7 / 5                                                         # bar inches per point of average Value
 
@@ -641,7 +771,7 @@ def build(data, P, path, bmc_dir):
     release_matrix()
 
     # ------------------------------------------------------------ initiative pages
-    def initiative_slide(it, cards, part, parts):
+    def initiative_slide(it, cards, rows, tight, part, parts):
         g = it["goal"]
         name = it["name"]
         ttl, tsz = title_for(name, it["title"], 8.5, "Initiative \"%s\"" % name, INIT_TITLE)
@@ -665,11 +795,13 @@ def build(data, P, path, bmc_dir):
         T(s, 9.6, 1.40, 3.05, 0.3, [[("AVERAGE VALUE   ", {"bold": True, "size": 11, "color": MEDBLUE, "spc": 1.5}),
                                      (avg_text(it), {"bold": True, "size": 16, "color": MIDNIGHT})]], align=RT, color=MIDNIGHT)
         H(s, 1.0, 2.06, 12.65, 2.06, color=AXIS, w=0.75, alpha=60)
+        pitch, ch = TIGHT_CARD_BOX if tight else CARD_BOX
+        cy = 0.97 - (CARD_BOX[1] - ch)                # the Value, size and PM owner line keeps its distance from the card's foot
         for i, f in enumerate(cards):
-            C = 2.28 + i * 1.40
+            C = ROWS_TOP + i * pitch
             placed = f["quadrant"] is not None
-            box(s, I(1.0), I(C), I(8.55), I(1.30), style="light", fill=WHITE, adj=0.10)
-            b = dot(s, 1.41, C + 0.65, 0.42, fill=g["col"] if placed else WHITE, line=None if placed else AXIS, lw=0.75)
+            box(s, I(1.0), I(C), I(8.55), I(ch), style="light", fill=WHITE, adj=0.10)
+            b = dot(s, 1.41, C + ch / 2, 0.42, fill=g["col"] if placed else WHITE, line=None if placed else AXIS, lw=0.75)
             label(b, [[(str(f["k"]), {"bold": True, "size": 15, "color": g["on"] if placed else MEDBLUE})]], m=0)
             # The name on one line at 13 or 12pt, else on two lines with the description moved down.
             fname, where = f["name"], "Feature %s on its initiative page" % f["id"]
@@ -689,19 +821,43 @@ def build(data, P, path, bmc_dir):
               color=MIDNIGHT if f["solution"] else MEDBLUE)
             # Labels, chips and values share one box and sit on its middle, so the row reads level.
             if f["value"] is None:
-                T(s, 1.80, C + 0.97, 1.1, 0.24, "No Value", size=11, bold=True, color=ORANGE, anchor=MID)
+                T(s, 1.80, C + cy, 1.1, 0.24, "No Value", size=11, bold=True, color=ORANGE, anchor=MID)
             else:
-                cap(s, 1.80, C + 0.97, 0.6, "VALUE", size=10, h=0.24, anchor=MID)
-                label(rr(s, 2.40, C + 0.97, 0.44, 0.24, fill=g["tint"], adj=0.3),
+                cap(s, 1.80, C + cy, 0.6, "VALUE", size=10, h=0.24, anchor=MID)
+                label(rr(s, 2.40, C + cy, 0.44, 0.24, fill=g["tint"], adj=0.3),
                       [[(str(f["value"]), {"bold": True, "size": 11, "color": MIDNIGHT})]], m=0)
             if f["size"] is None:
-                T(s, 3.10, C + 0.97, 0.9, 0.24, "No size", size=11, bold=True, color=ORANGE, anchor=MID)
+                T(s, 3.10, C + cy, 0.9, 0.24, "No size", size=11, bold=True, color=ORANGE, anchor=MID)
             else:
-                cap(s, 3.10, C + 0.97, 0.45, "SIZE", size=10, h=0.24, anchor=MID)
-                label(rr(s, 3.53, C + 0.97, 0.44, 0.24, fill=g["tint"], adj=0.3),
+                cap(s, 3.10, C + cy, 0.45, "SIZE", size=10, h=0.24, anchor=MID)
+                label(rr(s, 3.53, C + cy, 0.44, 0.24, fill=g["tint"], adj=0.3),
                       [[(f["size"], {"bold": True, "size": 11, "color": MIDNIGHT})]], m=0)
-            cap(s, 4.25, C + 0.97, 1.1, "PM OWNER", size=10, h=0.24, anchor=MID)
-            T(s, 5.30, C + 0.97, 2.5, 0.24, shorten(f["pm"] or NOT_IN_AHA, 2.5, 11, False), size=11, color=MEDBLUE, anchor=MID)
+            cap(s, 4.25, C + cy, 1.1, "PM OWNER", size=10, h=0.24, anchor=MID)
+            T(s, 5.30, C + cy, 2.5, 0.24, shorten(f["pm"] or NOT_IN_AHA, 2.5, 11, False), size=11, color=MEDBLUE, anchor=MID)
+        # Compact rows under the cards: number, name, Value and size. No header.
+        ry = ROWS_TOP + (len(cards) - 1) * pitch + ch + ROW_GAP if cards else ROWS_TOP
+        for i, f in enumerate(rows):
+            y = ry + i * ROW_H
+            placed = f["quadrant"] is not None
+            H(s, 1.0, y, 9.55, y, color=AXIS, w=0.75, alpha=45)
+            b = dot(s, 1.41, y + ROW_H / 2, 0.21, fill=g["col"] if placed else WHITE, line=None if placed else AXIS, lw=0.75)
+            label(b, [[(str(f["k"]), {"bold": True, "size": 9 if f["k"] < 10 else 8, "color": g["on"] if placed else MEDBLUE})]], m=0)
+            jump(T(s, 1.80, y, 4.75, ROW_H, shorten(f["name"], 4.7, 12), size=12, bold=True, color=MIDNIGHT, anchor=MID),
+                 ("feat", f["order"]))
+            cap(s, 6.70, y, 0.6, "VALUE", size=10, h=ROW_H, anchor=MID)
+            if f["value"] is None:
+                T(s, 7.30, y, 0.8, ROW_H, "No Value", size=11, bold=True, color=ORANGE, anchor=MID)
+            else:
+                label(rr(s, 7.30, y + 0.03, 0.44, ROW_H - 0.06, fill=g["tint"], adj=0.3),
+                      [[(str(f["value"]), {"bold": True, "size": 11, "color": MIDNIGHT})]], m=0)
+            cap(s, 8.20, y, 0.45, "SIZE", size=10, h=ROW_H, anchor=MID)
+            if f["size"] is None:
+                T(s, 8.63, y, 0.8, ROW_H, "No size", size=11, bold=True, color=ORANGE, anchor=MID)
+            else:
+                label(rr(s, 8.63, y + 0.03, 0.44, ROW_H - 0.06, fill=g["tint"], adj=0.3),
+                      [[(f["size"], {"bold": True, "size": 11, "color": MIDNIGHT})]], m=0)
+        if rows:
+            H(s, 1.0, ry + len(rows) * ROW_H, 9.55, ry + len(rows) * ROW_H, color=AXIS, w=0.75, alpha=45)
         box(s, I(9.8), I(2.28), I(2.86), I(3.30), style="light", fill=WHITE, adj=0.05)
         cap(s, 10.02, 2.47, 2.4, "PRIORITIZATION")
         matrix(s, 10.3, 2.83, 2.12, 2.12, [(f["k"], f["value"], f["size"]) for f in it["feats"] if f["quadrant"] is not None],
@@ -723,9 +879,9 @@ def build(data, P, path, bmc_dir):
         return s
 
     for it in ranked:
-        parts = [it["feats"][i:i + CARDS_PER_INIT_SLIDE] for i in range(0, len(it["feats"]), CARDS_PER_INIT_SLIDE)]
-        for pi, part in enumerate(parts, 1):
-            initiative_slide(it, part, pi, len(parts))
+        pages = init_pages(it["feats"], P["low_value_display"])
+        for pi, (cards, rows, tight) in enumerate(pages, 1):
+            initiative_slide(it, cards, rows, tight, pi, len(pages))
 
     ranking_slides(False)
 

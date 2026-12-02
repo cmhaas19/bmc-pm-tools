@@ -192,9 +192,10 @@ Paste an Aha! report link and ask for a release review deck, such as "Build my r
 The deck has:
 
 - A cover and a strategy slide with your vision and one card per goal in priority order, each with its outcome and measure.
+- A slide on how Value and Engineering size are scored: what each Value from 5 to 1 and each size from XL to XS means.
 - A ranking of every initiative, grouped by goal, with its feature count and the average Value of its features. It appears again after the initiative pages.
 - A 2x2 of every feature that has a Value and an Engineering size, by value and effort, colored by goal.
-- A page for each initiative with its outcome, its rank, a card per feature (3 to a page), a value and effort 2x2 of its features, and the goal's measure.
+- A page for each initiative with its outcome, its rank, a card for each feature with Value 4 or 5 (3 to a page), a compact row for each other feature, a value and effort 2x2 of its features, and the goal's measure.
 - An Aha! fix list, when something is missing: initiatives with no current goal, features that are not on the 2x2 yet, and missing scores by PM owner.
 - One slide per feature with its problem, solution, evidence, product, persona, PM owner, Value, and Engineering size.
 - A slide on how the 2x2 and the ranking work.
@@ -212,7 +213,7 @@ Everything on the slides comes from Aha!. Where Aha! has nothing, the slide says
 
 ### What you add
 
-Claude asks you to put your goals in priority order and to confirm the product area and release month. After the build, you write one thing in the deck, because Aha! does not hold it: **the vision sentence** on the strategy slide. To change an initiative's rank, change the goal priority or the Value of its features in Aha!, and build again.
+Claude asks you to put your goals in priority order, to confirm the product area and release month, and whether features below Value 4 get full cards or compact rows on the initiative pages (compact rows by default). After the build, you write one thing in the deck, because Aha! does not hold it: **the vision sentence** on the strategy slide. To change an initiative's rank, change the goal priority or the Value of its features in Aha!, and build again.
 
 ### Install
 
