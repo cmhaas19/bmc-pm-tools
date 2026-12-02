@@ -109,7 +109,7 @@ class ValueCheckTests(unittest.TestCase):
         s = build.score(self.raw['DEMO-103'], HOST)
         self.assertEqual((s['val'], s['val_calc'], s['val_s']), ('5', 3, 'warn'))
         self.assertEqual(s['todos'][0], ['Value', 'Value is 5. The matrix supports 3: The PRD cites demand but names '
-                                                  'no accounts, tickets, or usage data.'])
+                                                  'no accounts, tickets, or usage data. This does not change the score or Ready.'])
 
     def test_a_difference_never_changes_score_or_ready(self):
         s = build.score(dict(self.base, value_calc=2, value_note='It helps the goal through onboarding.'), HOST)
@@ -135,10 +135,11 @@ class ValueCheckTests(unittest.TestCase):
     def test_value_raise_adds_a_todo_and_never_changes_the_score(self):
         raise_ = 'Attach the migration ACV from INIDEAS-I-7 to reach 5.'
         plain, s = build.score(self.base, HOST), build.score(dict(self.base, value_raise=raise_), HOST)
-        self.assertEqual(s['todos'], [['Value', 'Attach the migration ACV from INIDEAS-I-7 to reach 5.']])
+        self.assertEqual(s['todos'], [['Value', 'Attach the migration ACV from INIDEAS-I-7 to reach 5. '
+                                                 'This does not change the score or Ready.']])
         self.assertEqual((s['score'], s['state'], s['val_s']), (plain['score'], plain['state'], 'pass'))
         s = build.score(dict(self.raw['DEMO-103'], value_raise='Name the <blocked> accounts to reach 4.'), HOST)
-        self.assertEqual([t[1] for t in s['todos'] if t[0] == 'Value'][1], 'Name the &lt;blocked&gt; accounts to reach 4.')
+        self.assertEqual([t[1] for t in s['todos'] if t[0] == 'Value'][1], 'Name the &lt;blocked&gt; accounts to reach 4. This does not change the score or Ready.')
 
     def test_value_raise_is_dropped_when_the_check_is_skipped(self):
         f = {k: v for k, v in self.base.items() if k != 'value_calc'}
@@ -224,7 +225,13 @@ class NameTests(unittest.TestCase):
         f = load('judged.json')[2]
         self.assertEqual(build.score(f, HOST)['state'], 'Not ready')
         s = build.score(f, HOST, strict_names=False)
-        self.assertEqual((s['score'], s['state'], s['nm']['s']), (80, 'Ready', 'fail'))
+        self.assertEqual((s['score'], s['state'], s['nm']['s']), (89, 'Ready', 'fail'))  # 80 of 90: the name is not scored
+
+    def test_optional_names_are_left_out_of_the_score(self):
+        f = dict(self.base, name='SaaS - Support for exports & imports (WIP)', name_new='Schedule exports to object storage')
+        s = build.score(f, HOST, strict_names=False)
+        self.assertEqual((s['score'], s['state'], s['nm']['s']), (100, 'Ready', 'fail'))
+        self.assertEqual(build.score(self.base, HOST, strict_names=False)['score'], 100)
 
     def test_strict_size_splits_value_points(self):
         f = {k: v for k, v in load('judged.json')[0].items() if k not in ('size', 'value_calc')}
@@ -237,7 +244,10 @@ class NameTests(unittest.TestCase):
         f = {k: v for k, v in load('judged.json')[0].items() if k not in ('size', 'value_calc')}
         s = build.score(f, HOST, strict_size=False)
         self.assertEqual((s['score'], s['state']), (100, 'Ready'))
-        self.assertEqual([t[0] for t in s['todos']], ['Engineering size'])
+        self.assertEqual(s['todos'], [['Engineering size', 'Ask engineering for a size and enter it in Engineering size. Engineering '
+                                       'size is optional in this report. This does not change the score or Ready.']])
+        strict = build.score(f, HOST)['todos']
+        self.assertEqual(strict, [['Engineering size', 'Ask engineering for a size and enter it in Engineering size.']])
         self.assertEqual(build.score(dict(f, value=None), HOST, strict_size=False)['score'], 85)  # Value keeps 15
 
     def test_no_size_field_is_not_applicable(self):
@@ -362,7 +372,7 @@ class BuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             r, out = self.run_cli(tmp, load('judged.json'), '--names-optional')
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn('3 ready, 2 not ready, average 73, 3 names to fix (not required for Ready), 1 without', r.stdout)
+            self.assertIn('3 ready, 2 not ready, average 76, 3 names to fix (not scored or required for Ready), 1 without', r.stdout)
             data = json.loads(read(os.path.join(tmp, 'data.json')))
             self.assertIs(data['strict_names'], False)
 
@@ -370,7 +380,7 @@ class BuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             r, out = self.run_cli(tmp, load('judged.json'), '--size-optional')
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn('1 without an Engineering size (not required for Ready), ', r.stdout)
+            self.assertIn('1 without an Engineering size (not scored or required for Ready), ', r.stdout)
             data = json.loads(read(os.path.join(tmp, 'data.json')))
             self.assertIs(data['strict_size'], False)
             self.assertIn('sizerule', read(out))

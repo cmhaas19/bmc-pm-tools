@@ -27,7 +27,7 @@ This skill's folder holds everything else: `scripts/build.py` does the score mat
 ## Step 1: Ask before starting
 
 Ask the person, in one message, before fetching anything:
-1. Whether a feature needs a name that meets the naming standard to be Ready. Strict (the default): a failing name blocks Ready. Optional: a failing name still costs its 10 points and gets a recommended name, but does not block Ready.
+1. Whether a feature needs a name that meets the naming standard to be Ready. Strict (the default): a failing name blocks Ready. Optional: a failing name gets a warning and a recommended name, but is left out of the score and does not block Ready.
 2. Whether a feature needs an Engineering size to be Ready. Strict (the default): a missing size blocks Ready. Strict also splits Value's 15 points evenly: 7.5 for Value and 7.5 for Engineering size. Optional: a missing size is a to-do but does not block Ready, Value keeps its 15 points, and size earns none.
 3. A short label for the page header, such as "Control-M SaaS · April 2027 release". Default to the report's name.
 4. Whether to include the engineering review preview. Say it is included by default, never changes the score, and that leaving it out makes the run noticeably faster.
@@ -117,7 +117,7 @@ Logged blockers: write the references of the feature's logged blockers (Step 2) 
 
 Write `value_raise` when one action would raise the feature one level: one sentence naming that single action, such as "Log Excellus's missing email output attachment as a migration blocker and link it to this feature to reach 5" or "Attach the Santander migration ACV to reach 5". Use only accounts, amounts, and blockers the feature or its linked records already name. Never invent an account, an amount, or a blocker. Leave it out when no single action would do it. The skill only recommends the action; it never writes to Aha!.
 
-The script compares the two. A Value that differs gets a warning symbol on the page and a to-do, and a feature with no Value gets the calculated Value as a suggestion. `value_raise` becomes a to-do labeled Value. None of these changes the score or Ready.
+The script compares the two. A Value that differs gets a warning symbol on the page and a to-do, and a feature with no Value gets the calculated Value as a suggestion. `value_raise` becomes a to-do labeled Value. None of these changes the score or Ready, and each of these to-dos says so.
 
 ### Engineering size (7.5 points with strict size, otherwise none)
 
@@ -153,7 +153,7 @@ Skip this section if the person chose to leave the preview out. Otherwise apply 
 - The full guide is in `references/engineering-prd-quality-guide.md`; read it when a call is close.
 - Up to 3 blockers, each tagged with its dimension and specific to the feature. A requirement copied from another feature counts against D1, and the blocker names the feature it came from.
 
-### Feature name (10 points)
+### Feature name (10 points, or none with optional names)
 
 A feature name says what the customer, operator, or engineering team can do once the feature ships, and does not describe how the feature is built. The description holds the user story, the mechanism, and the rationale.
 
@@ -261,9 +261,9 @@ python3 <this skill's folder>/scripts/build.py --features judged.json --meta met
 
 Leave out `--goals` if the person left out the Goals and initiatives tab; the page then has the Features tab only.
 
-Add `--no-eng` if the person chose to leave out the engineering review preview; the page then leaves it out too. Add `--names-optional` if they chose optional names; the page then says the name is not required for Ready. Add `--size-optional` if they chose optional Engineering size; the page then says the size is not required for Ready. If a record is missing a required field, or a recommended name fails a script rule, the script stops and names the record and the field; fix that record and run it again.
+Add `--no-eng` if the person chose to leave out the engineering review preview; the page then leaves it out too. Add `--names-optional` if they chose optional names; the name is then left out of the score, and the page shows a failing name with a warning symbol and says it changes neither the score nor Ready. Add `--size-optional` if they chose optional Engineering size; the page then says the size is not required for Ready, and the to-do says it changes neither the score nor Ready. If a record is missing a required field, or a recommended name fails a script rule, the script stops and names the record and the field; fix that record and run it again.
 
-It prints the counts and writes `readiness.html` (one self-contained page) and `data.json`. Ready means the initiative fits and rolls up to an open goal, the PRD states the problem, a Value is entered, a product area is linked, an Engineering size is entered (unless size is optional), and the name passes (unless names are optional). The score is points earned over points available: PRD 40, initiative and open goal 20, Value 15 (or Value 7.5 and Engineering size 7.5 when size is strict), name 10, product area 8, master feature 7, leaving out checks that are not applicable. The Value check is never scored: it prints the number of features whose Value differs from the matrix, and on a second line the number of features at each calculated Value and the features calculated at 4 or 5 with no logged blocker. The name is not a to-do: the page shows the recommended name in its own Name section on the card, and counts the names to fix. With `--goals`, it also prints goals ready, initiatives ready, goals in the report, initiatives outside open goals, and report features with no initiative.
+It prints the counts and writes `readiness.html` (one self-contained page) and `data.json`. Ready means the initiative fits and rolls up to an open goal, the PRD states the problem, a Value is entered, a product area is linked, an Engineering size is entered (unless size is optional), and the name passes (unless names are optional). The score is points earned over points available: PRD 40, initiative and open goal 20, Value 15 (or Value 7.5 and Engineering size 7.5 when size is strict), name 10 (none when names are optional), product area 8, master feature 7, leaving out checks that are not applicable. The Value check is never scored: it prints the number of features whose Value differs from the matrix, and on a second line the number of features at each calculated Value and the features calculated at 4 or 5 with no logged blocker. The name is not a to-do: the page shows the recommended name in its own Name section on the card, and counts the names to fix. With `--goals`, it also prints goals ready, initiatives ready, goals in the report, initiatives outside open goals, and report features with no initiative.
 
 ## Step 5: Publish the page
 

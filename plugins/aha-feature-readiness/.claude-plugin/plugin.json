@@ -1,6 +1,6 @@
 {
   "name": "aha-feature-readiness",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Audit the features in an Aha! report for release readiness (initiative and open-goal rollup, master feature, Value, product area, PRD quality, engineering review preview) and publish the results as a web page",
   "author": { "name": "Chris Haas" }
 }

@@ -23,7 +23,8 @@ They need only Python 3 and its standard library, except the bmc-deck build test
 - The command line: the printed summary, a page with every placeholder filled, `data.json`, and short PM names when 2 PMs share a first name.
 
 - Goals and initiatives (`--goals`): scores and states, the outcome-not-output metric check, time frame never in the output, Outcome and measure lines as unscored recommendations, the no-linked-features warning after 45 days, closed goals left out, in the report from each feature's initiative, initiatives under closed goals grouped outside, the count of features with no initiative, teams from the goal prefix, the standard to-dos, stacked descriptions, and a clear message for a missing field, an unknown reference, or a recommended name that fails.
-- Feature names: a clean name passes by default, the script flags are the default issues, Claude can drop a wrong flag, a failing name needs a recommended name that itself passes, renames stay out of the to-do list, and a failing name costs its 10 points and blocks Ready unless names are optional.
+- Feature names: a clean name passes by default, the script flags are the default issues, Claude can drop a wrong flag, a failing name needs a recommended name that itself passes, renames stay out of the to-do list, and a failing name costs its 10 points and blocks Ready with strict names, and is left out of the score with optional names.
+- To-dos that change neither the score nor Ready say so: a Value that differs from the matrix, `value_raise`, and a missing Engineering size when size is optional.
 
 `test_names.py` tests `scripts/names.py`: the names in `fixtures/names.json` fail the expected rules, product names with a slash are not rule 4, each script rule on its own, and the goal and initiative name rules (team prefix, sentence case, length, and one outcome).
 
@@ -52,7 +53,7 @@ They need only Python 3 and its standard library, except the bmc-deck build test
 |---|---|---|---|
 | DEMO-101 | Every check passes | 100 | Ready |
 | DEMO-102 | Wrong initiative, closed goal, no Value, weak PRD, a name joining 2 capabilities | 35 | Not ready |
-| DEMO-103 | A name to rename, and every other basic met: Ready only with optional names | 80 | Not ready |
+| DEMO-103 | A name to rename, and every other basic met: Ready only with optional names, where it scores 89 | 80 | Not ready |
 | DEMO-104 | Internal item, workspace with no Value field | 92 | Ready |
 | DEMO-105 | Mistyped Internal item, master feature mismatch, goal on the feature, no product area, a name to rename with a rule 9 mismatch | 55 | Not ready |
 

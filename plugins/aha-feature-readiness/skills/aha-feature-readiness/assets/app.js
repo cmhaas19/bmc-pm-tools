@@ -69,7 +69,7 @@ document.getElementById('app').innerHTML = `
       <div><b>40</b><strong>PRD</strong><span>Problem, persona, evidence, and scope at 10 each</span></div>
       <div><b>20</b><strong>Initiative</strong><span>The right initiative, under an open goal</span></div>
       <div id="valtile"><b>15</b><strong>Value and size</strong><span>7.5 for a Value from 1 to 5, and 7.5 for an Engineering size</span></div>
-      <div><b>10</b><strong>Name</strong><span>Meets the naming standard</span></div>
+      <div id="nametile"><b>10</b><strong>Name</strong><span>Meets the naming standard</span></div>
       <div><b>8</b><strong>Product area</strong><span>Selected on the feature</span></div>
       <div><b>7</b><strong>Master feature</strong><span>Links to no other initiative or goal</span></div>
     </div>
@@ -197,7 +197,10 @@ if (!STRICT || !STRICT_SIZE) {
   const skip = [!STRICT && 'a passing name', !STRICT_SIZE && 'an Engineering size'].filter(Boolean).join(' or ');
   document.getElementById('readyrule').textContent = `${need.slice(0, -1).join(', ')}, and ${need[need.length - 1]}. This report does not require ${skip} for Ready.`;
 }
-if (!STRICT) document.getElementById('namerule').textContent = '10 points, all or nothing. This report does not require it for Ready.';
+if (!STRICT) {
+  document.getElementById('namerule').textContent = 'Earns no points, and this report does not require it for Ready.';
+  document.getElementById('nametile').innerHTML = '<b>0</b><strong>Name</strong><span>Not scored in this report</span>';
+}
 if (!STRICT_SIZE) {
   document.getElementById('sizerule').textContent = 'Earns no points, and this report does not require it for Ready.';
   document.getElementById('valtile').innerHTML = '<b>15</b><strong>Value</strong><span>1 to 5, feeds the 2x2</span>';
@@ -234,7 +237,7 @@ const save = () => { try { localStorage.setItem('rr-filters', JSON.stringify(S))
 /* header */
 const cnt = s => F.filter(f => f.state === s).length;
 document.getElementById('headline').textContent = `${cnt('Ready')} of ${F.length} features are ready`;
-document.getElementById('lede').textContent = `${cnt('Not ready')} need work. The average score is ${avg(F.map(f => f.score))} out of 100 across ${PMS.length} PMs. ${nameBad() === 1 ? '1 feature name needs' : nameBad() + ' feature names need'} fixing${STRICT ? '' : ', which this report does not require for Ready'}.`;
+document.getElementById('lede').textContent = `${cnt('Not ready')} need work. The average score is ${avg(F.map(f => f.score))} out of 100 across ${PMS.length} PMs. ${nameBad() === 1 ? '1 feature name needs' : nameBad() + ' feature names need'} fixing${STRICT ? '' : ', which does not change the score or Ready in this report'}.`;
 
 function renderKpis() {
   const k = [['Ready', cnt('Ready'), '#5cc98a'], ['Not ready', cnt('Not ready'), '#ff5a4d']];
@@ -313,10 +316,12 @@ function card(f) {
     return `<span class="chip ${k}">${esc(c.n)}: ${w}</span>`;
   }).join('');
   const nm = f.nm || {s:'pass', issues:[], new:'', mismatch:''};
-  const nameTip = nm.s === 'fail' ? `<span class="tip"><button type="button" class="tipbtn" aria-label="Why rename ${esc(f.id)}" aria-describedby="tip-${esc(f.id)}">i</button><span class="tipbox" role="tooltip" id="tip-${esc(f.id)}"><b>Current name</b>${esc(f.name)}${nm.issues.map(([r, l, t]) => `<b>Rule ${r} · ${esc(l)}</b>${esc(text(t))}`).join('')}<small>${STRICT ? 'Worth 10 points, and needed for Ready.' : 'Worth 10 points. Not required for Ready in this report.'}</small></span></span>` : '';
+  const nameTip = nm.s === 'fail' ? `<span class="tip"><button type="button" class="tipbtn" aria-label="Why rename ${esc(f.id)}" aria-describedby="tip-${esc(f.id)}">i</button><span class="tipbox" role="tooltip" id="tip-${esc(f.id)}"><b>Current name</b>${esc(f.name)}${nm.issues.map(([r, l, t]) => `<b>Rule ${r} · ${esc(l)}</b>${esc(text(t))}`).join('')}<small>${STRICT ? 'Worth 10 points, and needed for Ready.' : 'Names are optional in this report. This does not change the score or Ready.'}</small></span></span>` : '';
   const todos = f.todos.length
     ? `<ol class="todo">${f.todos.map(([l, t]) => `<li><span><em>${esc(l)}</em>${t}</span></li>`).join('')}</ol>`
     : `<div class="done">✓ Nothing to do</div>`;
+  /* An optional name that fails is a warning, not a miss: it changes neither the score nor Ready. */
+  const nameSym = nm.s === 'fail' && !STRICT ? '<b class="part" role="img" title="Fails the naming standard. Names are optional in this report." aria-label="Warning: fails the naming standard">⚠</b>' : sym(nm.s);
   const newLine = nm.s === 'fail' ? `<span class="fnew" style="display:block">Rename to: ${esc(nm.new)}</span>` : '';
   const valBlock = !f.val_calc ? '' : `<h3 style="margin-top:16px">Value check</h3>` + (f.val_s === 'pass'
     ? `<div class="done">✓ Value ${esc(f.val)} matches the matrix</div>`
@@ -345,7 +350,7 @@ function card(f) {
       <span class="fname" style="display:block">${esc(f.name)}</span>${newLine}
       <span class="fmeta" style="display:block">${esc(D.pms[f.pm])} · ${esc(f.status)} · ${esc(f.kind)} · ${esc(f.area)}</span></span>
     <span class="fright"><span class="score" style="color:${col(f.score)}">${f.score}</span><span class="pill ${stc(f.state)}">${STLAB[f.state]}</span></span>
-    <span class="checks"><span>PRD <b style="color:var(--ink)">${f.prd}/${f.prd_avail}</b></span><span>${sym(f.ini_s)}Initiative</span><span>${sym(f.goal_s)}Open goal</span><span>${sym(f.val ? 'pass' : 'fail')}Value${f.val ? ' ' + esc(f.val) : ''}${f.val_s === 'warn' ? ` <b class="part" role="img" title="The matrix supports ${f.val_calc}" aria-label="Warning: the matrix supports ${f.val_calc}">⚠</b>` : ''}</span>${f.size_na ? '' : `<span>${sym(f.size ? 'pass' : 'fail')}Size${f.size ? ' ' + esc(f.size) : ''}</span>`}<span>${sym(nm.s)}Name</span><span>${sym(f.pa ? 'pass' : 'fail')}Product area</span><span>${sym(f.mf_s)}Master feature</span></span>
+    <span class="checks"><span>PRD <b style="color:var(--ink)">${f.prd}/${f.prd_avail}</b></span><span>${sym(f.ini_s)}Initiative</span><span>${sym(f.goal_s)}Open goal</span><span>${sym(f.val ? 'pass' : 'fail')}Value${f.val ? ' ' + esc(f.val) : ''}${f.val_s === 'warn' ? ` <b class="part" role="img" title="The matrix supports ${f.val_calc}" aria-label="Warning: the matrix supports ${f.val_calc}">⚠</b>` : ''}</span>${f.size_na ? '' : `<span>${sym(f.size ? 'pass' : 'fail')}Size${f.size ? ' ' + esc(f.size) : ''}</span>`}<span>${nameSym}Name</span><span>${sym(f.pa ? 'pass' : 'fail')}Product area</span><span>${sym(f.mf_s)}Master feature</span></span>
   </button>
   <div class="fb"${e ? '' : ' style="grid-template-columns:minmax(0,1fr)"'}>
     <div>
@@ -354,7 +359,7 @@ function card(f) {
       <h3>To do</h3>${todos}
       ${valBlock}
       <h3 style="margin-top:16px">Name${nameTip}</h3>${nm.s === 'fail'
-        ? `<p class="namefix">Rename to: <b class="newname">${esc(nm.new)}</b><button type="button" class="copybtn" data-copy="${esc(nm.new)}" aria-label="Copy the new name">${COPY_ICON}<span class="copied" aria-live="polite"></span></button></p>`
+        ? `<p class="namefix">Rename to: <b class="newname">${esc(nm.new)}</b><button type="button" class="copybtn" data-copy="${esc(nm.new)}" aria-label="Copy the new name">${COPY_ICON}<span class="copied" aria-live="polite"></span></button></p>${STRICT ? '' : '<p style="margin:6px 0 0;font-size:14px;color:var(--faint)">Names are optional in this report. This does not change the score or Ready.</p>'}`
         : '<div class="done">✓ Meets the naming standard</div>'}
       <p style="margin:14px 0 0;font-size:14px"><a href="https://bmc.aha.io/features/${encodeURIComponent(f.id)}" target="_blank" rel="noopener">Open feature ${esc(f.id)} in Aha!</a></p>
     </div>

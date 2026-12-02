@@ -7,7 +7,8 @@ Usage:
 
 judged.json: a list of feature records in the shape score() documents below. Fields in
 DEFAULTS may be left out. With --no-eng, intake, d, and blockers are not needed and the
-page leaves out the engineering review preview. With --size-optional, a missing Engineering size is a
+page leaves out the engineering review preview. With --names-optional, a failing name is left out of
+the score and does not block Ready. With --size-optional, a missing Engineering size is a
 to-do but does not block Ready. value_raise (the one action that would raise the calculated Value a
 level) becomes a Value to-do, and blocker_ids (the logged blockers linked to the feature) feed the
 printed summary. Neither changes the score or Ready.
@@ -25,7 +26,7 @@ import names  # noqa: E402
 
 # The skill's version, shown on the page. Keep it equal to version in the plugin's plugin.json
 # (the Claude app zip holds only the skill folder, so the page cannot read plugin.json).
-VERSION = '1.5.0'
+VERSION = '1.5.1'
 W = [14, 16, 14, 12, 16, 14, 10, 4]
 # Points per check. The PRD's 40 are 10 per category (Problem, Persona, Evidence, Scope).
 POINTS = {'prd': 40, 'ini': 20, 'value': 15, 'name': 10, 'pa': 8, 'mf': 7}
@@ -154,7 +155,8 @@ def score(f, host, eng=True, strict_names=True, strict_size=True):
         avail += pts['size']; earned += pts['size'] if f['size'] else 0
     if not f['pa_na']:
         avail += POINTS['pa']; earned += POINTS['pa'] if f['pa'] else 0
-    avail += POINTS['name']; earned += POINTS['name'] if f['name_s'] == 'pass' else 0
+    if strict_names:
+        avail += POINTS['name']; earned += POINTS['name'] if f['name_s'] == 'pass' else 0
     ini_ok = f['ini_s'] == 'pass' and f['goal_s'] == 'pass'
     avail += POINTS['ini']; earned += POINTS['ini'] if ini_ok else 0
     avail += POINTS['mf']; earned += POINTS['mf'] if f['mf_s'] in ('pass', 'na') else 0
@@ -162,9 +164,10 @@ def score(f, host, eng=True, strict_names=True, strict_size=True):
     size_ok = bool(f['size']) or f['size_na']
     basics = (f['prd']['Problem'] >= 1 and (f['value'] or f['value_na']) and (f['pa'] or f['pa_na'])
               and (f['name_s'] == 'pass' or not strict_names) and (size_ok or not strict_size))
-    # With strict_names off, a failing name still costs its points but does not block Ready. With strict_size on,
+    # With strict_names off, the name is left out of the score and does not block Ready. With strict_size on,
     # Value and Engineering size earn 7.5 points each and a missing size blocks Ready; with it off, Value earns 15,
-    # size earns nothing, and a missing size is only a to-do.
+    # size earns nothing, and a missing size is only a to-do. To-dos that change neither the score nor Ready say so.
+    no_effect = ' This does not change the score or Ready.'
     state = 'Ready' if ini_ok and basics else 'Not ready'
     todos = []
     if f['mistyped']: todos.append(['Type', link('Change the type to Feature. ' + f['mistyped'], host)])
@@ -178,11 +181,12 @@ def score(f, host, eng=True, strict_names=True, strict_size=True):
     val_s = '' if calc is None or not f['value'] else 'pass' if str(f['value']).strip() == str(calc) else 'warn'
     supports = f' The matrix supports {calc}: ' + link(f['value_note'], host) if calc is not None else ''
     if not f['value'] and not f['value_na']: todos.append(['Value', 'Enter a Value from 1 to 5.' + supports])
-    if val_s == 'warn': todos.append(['Value', f"Value is {html.escape(str(f['value']).strip())}." + supports])
+    if val_s == 'warn': todos.append(['Value', f"Value is {html.escape(str(f['value']).strip())}." + supports + no_effect])
     # value_raise is the one action that would raise the calculated Value a level. It is a to-do only.
-    if f['value_raise'] and calc is not None: todos.append(['Value', link(f['value_raise'], host)])
+    if f['value_raise'] and calc is not None: todos.append(['Value', link(f['value_raise'], host) + no_effect])
     if not f['pa'] and not f['pa_na']: todos.append(['Product area', 'Select a product area on the feature.'])
-    if not size_ok: todos.append(['Engineering size', 'Ask engineering for a size and enter it in Engineering size.'])
+    if not size_ok: todos.append(['Engineering size', 'Ask engineering for a size and enter it in Engineering size.'
+                                  + ('' if strict_size else ' Engineering size is optional in this report.' + no_effect)])
     for c in cats:
         if c['v'] is not None and c['v'] < 2 and f['fb'].get(c['n']):
             todos.append([c['n'], link(f['fb'][c['n']], host)])
@@ -454,7 +458,7 @@ if __name__ == '__main__':
     ap.add_argument('--out', default='readiness.html')
     ap.add_argument('--no-eng', action='store_true', help='leave out the engineering review preview')
     ap.add_argument('--names-optional', action='store_true',
-                    help='a failing name still costs its 10 points but does not block Ready')
+                    help='a failing name is left out of the score and does not block Ready')
     ap.add_argument('--size-optional', action='store_true',
                     help='a missing Engineering size is a to-do but does not block Ready')
     ap.add_argument('--goals', help='goals.json: judged goals and initiatives for the Goals and initiatives tab')
@@ -474,8 +478,8 @@ if __name__ == '__main__':
     bad = sum(f['nm']['s'] == 'fail' for f in d['features'])
     nosize = sum(not f['size'] and not f['size_na'] for f in d['features'])
     valdiff = sum(f['val_s'] == 'warn' for f in d['features'])
-    print(f"{len(d['features'])} features: {c['Ready']} ready, {c['Not ready']} not ready, average {avg}, {bad} names to fix{' (not required for Ready)' if a.names_optional else ''}, "
-          f"{nosize} without an Engineering size{' (not required for Ready)' if a.size_optional else ''}, "
+    print(f"{len(d['features'])} features: {c['Ready']} ready, {c['Not ready']} not ready, average {avg}, {bad} names to fix{' (not scored or required for Ready)' if a.names_optional else ''}, "
+          f"{nosize} without an Engineering size{' (not scored or required for Ready)' if a.size_optional else ''}, "
           f"{valdiff} with a Value that differs from the matrix. Wrote {a.out}")
     calcs = [f for f in d['features'] if f['val_calc']]
     if calcs:
