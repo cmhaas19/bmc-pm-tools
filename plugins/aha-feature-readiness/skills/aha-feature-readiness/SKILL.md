@@ -81,6 +81,24 @@ Pass if the feature has no master feature, or its master feature links to no ini
 
 Value passes if the `Value` field holds 1 to 5. Product area passes if at least one is linked. If the workspace has no such field at all, mark the check not applicable and leave it out of the score.
 
+### Value check (shown, never scored)
+
+For each feature that rolls up to an open goal, work out what the Value should be and write it in `value_calc`. Do this whether or not a Value is entered. Read the whole feature first: its description, every requirement, its initiative's outcome, and the open goal's success metric. Rate the feature against that metric:
+
+1. Marginal effect on the goal metric.
+2. Enabling or adjacent work that helps the goal through something else.
+3. Real contribution to the goal, but the evidence is indirect or the impact on the metric is not traceable.
+4. Large contribution to the goal metric. Backed by a specific source: named customers, customer feedback, support tickets, or usage data.
+5. Directly moves the goal metric and is required to reach it. Backed by named customers or revenue.
+
+- Pick the highest level whose every condition the feature meets. Judge from what the feature says, not from the Value entered.
+- Levels 4 and 5 need the source written in the feature. A claim with no source ("customers want this") stops at 3.
+- When the initiative links to several open goals, rate against the one the feature serves best, and name it in the note.
+- Skip the check, and leave `value_calc` out, when the feature does not roll up to an open goal (`goal_s` is "fail"), the workspace has no Value field, or the open goal has no success metric to rate against.
+- Write `value_note` when `value_calc` differs from the Value entered or no Value is entered: one sentence naming what in the feature sets the level, such as "The PRD names 3 accounts blocked on this, but the goal can be reached without it."
+
+The script compares the two. A Value that differs gets a warning symbol on the page and a to-do, and a feature with no Value gets the calculated Value as a suggestion. Neither changes the score or Ready.
+
 ### Engineering size (7.5 points with strict size, otherwise none)
 
 Engineering size passes if the `Engineering size` custom field holds any value, such as XS, S, M, L, or XL. When size is strict, it earns 7.5 points, Value earns the other 7.5, and a missing size blocks Ready. When size is optional, it earns no points, Value earns 15, and a missing size does not block Ready. Either way the script adds the to-do. If the workspace has no such field at all, mark it not applicable.
@@ -178,7 +196,7 @@ Fields:
 - `ini_id`, `ini_name` [empty], `ini_s` ("pass" or "fail"), `ini_note` (the action when failing) [empty]
 - `goal_id`, `goal_name` (the open goal, or the closed one) [empty], `goal_s` ("pass" or "fail"), `goal_note` (the action when failing) [empty]
 - `mf_s` ("pass", "fail", or "na" when there is no master feature) ["na"], `mf_note` [empty]
-- `value` (the 1 to 5 value as text) [null], `value_na` (true if the workspace has no Value field) [false], `size` (the Engineering size value as text) [null], `size_na` (true if the workspace has no Engineering size field) [false], `pa` (true if a product area is linked) [false], `pa_na` (true if the workspace has no product area link) [false]
+- `value` (the 1 to 5 value as text) [null], `value_na` (true if the workspace has no Value field) [false], `value_calc` (the Value the matrix supports, 1 to 5) [null, which skips the Value check], `value_note` (the one-sentence reason, required when `value_calc` differs from `value` or `value` is empty) [empty], `size` (the Engineering size value as text) [null], `size_na` (true if the workspace has no Engineering size field) [false], `pa` (true if a product area is linked) [false], `pa_na` (true if the workspace has no product area link) [false]
 - `feature_goals`: true if the feature itself lists goals [false]
 - `prd`: `{"Problem": 0-2, "Persona": 0-2, "Evidence": 0-2, "Scope": 0-2}`, and `fb`: the action text for each category below 2 [none]
 - `group`: the workspace (product) name, used for the rule 3 prefix check [empty]
@@ -225,7 +243,7 @@ Leave out `--goals` if the person left out the Goals and initiatives tab; the pa
 
 Add `--no-eng` if the person chose to leave out the engineering review preview; the page then leaves it out too. Add `--names-optional` if they chose optional names; the page then says the name is not required for Ready. Add `--size-optional` if they chose optional Engineering size; the page then says the size is not required for Ready. If a record is missing a required field, or a recommended name fails a script rule, the script stops and names the record and the field; fix that record and run it again.
 
-It prints the counts and writes `readiness.html` (one self-contained page) and `data.json`. Ready means the initiative fits and rolls up to an open goal, the PRD states the problem, a Value is entered, a product area is linked, an Engineering size is entered (unless size is optional), and the name passes (unless names are optional). The score is points earned over points available: PRD 40, initiative and open goal 20, Value 15 (or Value 7.5 and Engineering size 7.5 when size is strict), name 10, product area 8, master feature 7, leaving out checks that are not applicable. The name is not a to-do: the page shows the recommended name in its own Name section on the card, and counts the names to fix. With `--goals`, it also prints goals ready, initiatives ready, goals in the report, initiatives outside open goals, and report features with no initiative.
+It prints the counts and writes `readiness.html` (one self-contained page) and `data.json`. Ready means the initiative fits and rolls up to an open goal, the PRD states the problem, a Value is entered, a product area is linked, an Engineering size is entered (unless size is optional), and the name passes (unless names are optional). The score is points earned over points available: PRD 40, initiative and open goal 20, Value 15 (or Value 7.5 and Engineering size 7.5 when size is strict), name 10, product area 8, master feature 7, leaving out checks that are not applicable. The Value check is never scored: it prints the number of features whose Value differs from the matrix. The name is not a to-do: the page shows the recommended name in its own Name section on the card, and counts the names to fix. With `--goals`, it also prints goals ready, initiatives ready, goals in the report, initiatives outside open goals, and report features with no initiative.
 
 ## Step 5: Publish the page
 
@@ -235,4 +253,4 @@ To re-run the same report later, rebuild and republish to the same artifact.
 
 ## Step 6: Reply
 
-With the Goals and initiatives tab, lead with how many open goals and initiatives are Ready, then name, in one sentence each: goals with features linked straight to them, goals with no initiatives, and initiatives under closed goals that hold report features, with their creators and created dates. Separately from the Ready counts, name the goals whose metric fails outcome, not output, and the initiatives with the No linked features warning. Then give the feature counts: how many are Ready and Not ready, the average score, whether names were strict or optional, and whether Engineering size was strict or optional, with how many features have no size. Then name, in one or two sentences each: features on closed goals or with no goal, mistyped Internal items, and anything you could not read. Add one sentence with the number of feature names that fail the naming standard and the feature IDs of any rule 9 mismatches. Say the page is private until they share it, and that sharing it publicly exposes customer names in the PRDs. Do not restate every feature; the page carries them.
+With the Goals and initiatives tab, lead with how many open goals and initiatives are Ready, then name, in one sentence each: goals with features linked straight to them, goals with no initiatives, and initiatives under closed goals that hold report features, with their creators and created dates. Separately from the Ready counts, name the goals whose metric fails outcome, not output, and the initiatives with the No linked features warning. Then give the feature counts: how many are Ready and Not ready, the average score, whether names were strict or optional, and whether Engineering size was strict or optional, with how many features have no size. Then name, in one or two sentences each: features on closed goals or with no goal, mistyped Internal items, and anything you could not read. Add one sentence with the number of features whose Value differs from the Value matrix, and say this does not change the score. Add one sentence with the number of feature names that fail the naming standard and the feature IDs of any rule 9 mismatches. Say the page is private until they share it, and that sharing it publicly exposes customer names in the PRDs. Do not restate every feature; the page carries them.

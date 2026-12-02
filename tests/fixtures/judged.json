@@ -13,6 +13,7 @@
     "goal_name": "Grow cloud adoption",
     "goal_s": "pass",
     "value": "4",
+    "value_calc": 4,
     "size": "M",
     "pa": true,
     "prd": {
@@ -64,6 +65,8 @@
     "mf_s": "pass",
     "mf_note": "",
     "value": null,
+    "value_calc": 2,
+    "value_note": "Skipped, because the goal is closed.",
     "value_na": false,
     "pa": true,
     "pa_na": false,
@@ -132,6 +135,8 @@
     "mf_s": "pass",
     "mf_note": "",
     "value": "5",
+    "value_calc": 3,
+    "value_note": "The PRD cites demand but names no accounts, tickets, or usage data.",
     "size": "S",
     "value_na": false,
     "pa": true,
@@ -242,9 +247,18 @@
     "name": "Ability to view Usage Dashboard (WIP)",
     "name_s": "fail",
     "name_issues": [
-      [6, "Drop the \"Ability to\" opener and start with what the user can do."],
-      [7, "Move the status word \"WIP\" and a note in parentheses out of the name and into the description."],
-      [9, "The name says dashboard, but the requirements describe a monthly usage email."]
+      [
+        6,
+        "Drop the \"Ability to\" opener and start with what the user can do."
+      ],
+      [
+        7,
+        "Move the status word \"WIP\" and a note in parentheses out of the name and into the description."
+      ],
+      [
+        9,
+        "The name says dashboard, but the requirements describe a monthly usage email."
+      ]
     ],
     "name_new": "Email account owners their monthly usage",
     "name_mismatch": "The name says dashboard, but the requirements describe a monthly usage email.",

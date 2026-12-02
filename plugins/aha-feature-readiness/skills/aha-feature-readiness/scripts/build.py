@@ -23,7 +23,7 @@ import names  # noqa: E402
 
 # The skill's version, shown on the page. Keep it equal to version in the plugin's plugin.json
 # (the Claude app zip holds only the skill folder, so the page cannot read plugin.json).
-VERSION = '1.3.0'
+VERSION = '1.4.0'
 W = [14, 16, 14, 12, 16, 14, 10, 4]
 # Points per check. The PRD's 40 are 10 per category (Problem, Persona, Evidence, Scope).
 POINTS = {'prd': 40, 'ini': 20, 'value': 15, 'name': 10, 'pa': 8, 'mf': 7}
@@ -47,7 +47,7 @@ ENG_FIELDS = ['intake', 'd', 'blockers']
 DEFAULTS = {'internal': False, 'mistyped': '', 'area': '', 'ini_id': '', 'ini_name': '', 'ini_note': '',
             'goal_id': '', 'goal_name': '', 'goal_note': '', 'mf_s': 'na', 'mf_note': '', 'value': None,
             'value_na': False, 'size': None, 'size_na': False, 'pa': False, 'pa_na': False, 'feature_goals': False, 'fb': {}, 'blockers': [],
-            'group': '', 'name_new': '', 'name_mismatch': ''}
+            'group': '', 'name_new': '', 'name_mismatch': '', 'value_calc': None, 'value_note': ''}
 # name_s and name_issues default to the script's flags from names.check(): "pass" with no issues
 # when it finds nothing, otherwise "fail" with its flags.
 
@@ -62,6 +62,16 @@ def fill(f, eng=True):
     for k, ok in (('ini_s', ('pass', 'fail')), ('goal_s', ('pass', 'fail')), ('mf_s', ('pass', 'fail', 'na'))):
         if f[k] not in ok:
             raise ValueError(f"feature {f['id']} has {k} {f[k]!r}; use {' or '.join(map(repr, ok))}")
+    # The Value check rates the feature against its open goal's metric, so it is skipped without one.
+    if f['goal_s'] == 'fail' or f['value_na']:
+        f['value_calc'] = None
+    if f['value_calc'] is not None:
+        if str(f['value_calc']).strip() not in ('1', '2', '3', '4', '5'):
+            raise ValueError(f"feature {f['id']} has value_calc {f['value_calc']!r}; use 1 to 5")
+        f['value_calc'] = int(str(f['value_calc']).strip())
+        if str(f['value'] or '').strip() != str(f['value_calc']) and not f['value_note']:
+            raise ValueError(f"feature {f['id']} is missing value_note (its value_calc is {f['value_calc']} "
+                             f"and its Value is {f['value'] or 'empty'})")
     flags = names.check(f['name'], f['area'], f['group'])
     f.setdefault('name_s', 'fail' if flags else 'pass')
     f.setdefault('name_issues', flags if f['name_s'] == 'fail' else [])
@@ -113,7 +123,8 @@ def score(f, host, eng=True, strict_names=True, strict_size=True):
     # f: id, name, pm (full name), status, kind, internal (bool), mistyped (reason or ''),
     # area, ini_id, ini_name, ini_s ('pass'|'fail'), ini_note, goal_id, goal_name,
     # goal_s ('pass'|'fail'), goal_note, mf_s ('pass'|'fail'|'na'), mf_note,
-    # value (str or None), value_na (bool), size (Engineering size as text, or None), size_na (bool),
+    # value (str or None), value_na (bool), value_calc (1-5 from the Value matrix, or None to skip the check),
+    # value_note (the reason, required when value_calc differs from value), size (Engineering size as text, or None), size_na (bool),
     # pa (bool), pa_na (bool), feature_goals (bool),
     # prd: {Problem, Persona, Evidence, Scope: 0|1|2}, fb: {category: action text},
     # intake: [9 bools], d: [8 ints 0-4], blockers: [[dim index 0-7, text]],
@@ -153,7 +164,13 @@ def score(f, host, eng=True, strict_names=True, strict_size=True):
     if f['goal_s'] == 'fail': todos.append(['Goal', link(f['goal_note'], host)])
     if f['feature_goals']: todos.append(['Goal', 'Clear the goal on the feature. Features link to initiatives, never to goals.'])
     if f['mf_s'] == 'fail': todos.append(['Master feature', link(f['mf_note'], host)])
-    if not f['value'] and not f['value_na']: todos.append(['Value', 'Enter a Value from 1 to 5.'])
+    # The Value check compares the Value entered with value_calc. A difference is a warning and a to-do,
+    # and never changes the score or Ready.
+    calc = f['value_calc']
+    val_s = '' if calc is None or not f['value'] else 'pass' if str(f['value']).strip() == str(calc) else 'warn'
+    supports = f' The matrix supports {calc}: ' + link(f['value_note'], host) if calc is not None else ''
+    if not f['value'] and not f['value_na']: todos.append(['Value', 'Enter a Value from 1 to 5.' + supports])
+    if val_s == 'warn': todos.append(['Value', f"Value is {html.escape(str(f['value']).strip())}." + supports])
     if not f['pa'] and not f['pa_na']: todos.append(['Product area', 'Select a product area on the feature.'])
     if not size_ok: todos.append(['Engineering size', 'Ask engineering for a size and enter it in Engineering size.'])
     for c in cats:
@@ -177,7 +194,8 @@ def score(f, host, eng=True, strict_names=True, strict_size=True):
         'ini': ini_html, 'ini_s': f['ini_s'],
         'goal': goal_html, 'goal_s': f['goal_s'],
         'mf_s': 'pass' if f['mf_s'] == 'na' else f['mf_s'],
-        'val': f['value'], 'size': f['size'] or '', 'size_na': bool(f['size_na']), 'pa': bool(f['pa']), 'prd': prd, 'prd_avail': prd_av,
+        'val': f['value'], 'val_calc': calc, 'val_s': val_s,
+        'val_note': link(f['value_note'], host) if calc is not None and f['value_note'] else '', 'size': f['size'] or '', 'size_na': bool(f['size_na']), 'pa': bool(f['pa']), 'prd': prd, 'prd_avail': prd_av,
         'mistyped': bool(f['mistyped']), 'cats': cats, 'todos': todos,
         'eng': eng_out, 'nm': name_out,
     }
@@ -444,8 +462,10 @@ if __name__ == '__main__':
     avg = round(sum(f['score'] for f in d['features']) / len(d['features'])) if d['features'] else 0
     bad = sum(f['nm']['s'] == 'fail' for f in d['features'])
     nosize = sum(not f['size'] and not f['size_na'] for f in d['features'])
+    valdiff = sum(f['val_s'] == 'warn' for f in d['features'])
     print(f"{len(d['features'])} features: {c['Ready']} ready, {c['Not ready']} not ready, average {avg}, {bad} names to fix{' (not required for Ready)' if a.names_optional else ''}, "
-          f"{nosize} without an Engineering size{' (not required for Ready)' if a.size_optional else ''}. Wrote {a.out}")
+          f"{nosize} without an Engineering size{' (not required for Ready)' if a.size_optional else ''}, "
+          f"{valdiff} with a Value that differs from the matrix. Wrote {a.out}")
     if 'gi' in d:
         gi = d['gi']
         print(f"{sum(g['state'] == 'Ready' for g in gi['goals'])} of {len(gi['goals'])} open goals ready, "

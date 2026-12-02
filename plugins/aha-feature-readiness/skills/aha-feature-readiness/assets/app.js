@@ -79,6 +79,7 @@ document.getElementById('app').innerHTML = `
       <div><strong>Internal</strong><p>Same checks, but the PRD counts problem and scope only. Customer-facing items typed Internal are flagged to change to Feature and scored as Features.</p></div>
       <div><strong>Feature name</strong><p><span id="namerule">10 points, all or nothing, and needed for Ready.</span> A name says what the user can do once the feature ships, in 2 to 6 words and at most 10, with no prefix that repeats a field, one capability, and no filler, status, or notes. A failing name gets a recommended name.</p></div>
       <div><strong>Engineering size</strong><p><span id="sizerule">7.5 points, split from Value's 15, and needed for Ready.</span> Any value in the Engineering size field counts. A feature with no size gets a to-do to ask engineering for one.</p></div>
+      <div><strong>Value check</strong><p>Not scored, and never changes Ready. Each feature under an open goal is rated against that goal's metric: 1 is a marginal effect on the metric. 2 is enabling or adjacent work that helps the goal through something else. 3 is a real contribution, but the evidence is indirect or the impact on the metric is not traceable. 4 is a large contribution backed by a specific source: named customers, customer feedback, support tickets, or usage data. 5 directly moves the metric, is required to reach it, and is backed by named customers or revenue. A Value that differs from this rating gets a ⚠ and a to-do.</p></div>
       <div id="engrule"><strong>Engineering review preview</strong><p>Uses the engineering team's PRD quality guide and doesn't change the score. Intake counts 9 basics: problem, customer value, persona, success metrics, scope, numbered requirements, acceptance criteria, dependencies, and risks. Technical review readiness scores 8 weighted dimensions from 0 (missing) to 4 (strong) into a score out of 100: 85 and up is Ready, 70 to 84 Ready with conditions, 55 to 69 Needs revision, and below 55 Not ready. The verdict drops a level if risk or acceptance criteria score 1 or less, or two or more dimensions score 2 or less.</p></div>
     </div>
   </div>
@@ -213,6 +214,7 @@ const ISSUES = [
   {k:'goal', l:'Rolls up to an open goal', test:() => true, pass:f => f.goal_s === 'pass'},
   {k:'mf', l:'Master feature matches', test:() => true, pass:f => f.mf_s === 'pass'},
   {k:'val', l:'Value entered', test:() => true, pass:f => !!f.val},
+  {k:'valm', l:'Value matches the matrix', test:f => !!f.val_s, pass:f => f.val_s === 'pass'},
   {k:'pa', l:'Product area selected', test:() => true, pass:f => f.pa},
   {k:'size', l:'Engineering size entered', test:f => !f.size_na, pass:f => !!f.size},
   {k:'type', l:'Type matches the work', test:() => true, pass:f => !f.mistyped},
@@ -316,6 +318,9 @@ function card(f) {
     ? `<ol class="todo">${f.todos.map(([l, t]) => `<li><span><em>${esc(l)}</em>${t}</span></li>`).join('')}</ol>`
     : `<div class="done">✓ Nothing to do</div>`;
   const newLine = nm.s === 'fail' ? `<span class="fnew" style="display:block">Rename to: ${esc(nm.new)}</span>` : '';
+  const valBlock = !f.val_calc ? '' : `<h3 style="margin-top:16px">Value check</h3>` + (f.val_s === 'pass'
+    ? `<div class="done">✓ Value ${esc(f.val)} matches the matrix</div>`
+    : `<p style="margin:0;font-size:15px">${f.val_s === 'warn' ? `<b class="part" aria-hidden="true">⚠</b> Entered ${esc(f.val)} · ` : 'None entered · '}the matrix supports <b>${f.val_calc}</b>. ${f.val_note}</p>`);
   const e = f.eng;
   let engPanel = '';
   if (e) {
@@ -340,13 +345,14 @@ function card(f) {
       <span class="fname" style="display:block">${esc(f.name)}</span>${newLine}
       <span class="fmeta" style="display:block">${esc(D.pms[f.pm])} · ${esc(f.status)} · ${esc(f.kind)} · ${esc(f.area)}</span></span>
     <span class="fright"><span class="score" style="color:${col(f.score)}">${f.score}</span><span class="pill ${stc(f.state)}">${STLAB[f.state]}</span></span>
-    <span class="checks"><span>PRD <b style="color:var(--ink)">${f.prd}/${f.prd_avail}</b></span><span>${sym(f.ini_s)}Initiative</span><span>${sym(f.goal_s)}Open goal</span><span>${sym(f.val ? 'pass' : 'fail')}Value${f.val ? ' ' + esc(f.val) : ''}</span>${f.size_na ? '' : `<span>${sym(f.size ? 'pass' : 'fail')}Size${f.size ? ' ' + esc(f.size) : ''}</span>`}<span>${sym(nm.s)}Name</span><span>${sym(f.pa ? 'pass' : 'fail')}Product area</span><span>${sym(f.mf_s)}Master feature</span></span>
+    <span class="checks"><span>PRD <b style="color:var(--ink)">${f.prd}/${f.prd_avail}</b></span><span>${sym(f.ini_s)}Initiative</span><span>${sym(f.goal_s)}Open goal</span><span>${sym(f.val ? 'pass' : 'fail')}Value${f.val ? ' ' + esc(f.val) : ''}${f.val_s === 'warn' ? ` <b class="part" role="img" title="The matrix supports ${f.val_calc}" aria-label="Warning: the matrix supports ${f.val_calc}">⚠</b>` : ''}</span>${f.size_na ? '' : `<span>${sym(f.size ? 'pass' : 'fail')}Size${f.size ? ' ' + esc(f.size) : ''}</span>`}<span>${sym(nm.s)}Name</span><span>${sym(f.pa ? 'pass' : 'fail')}Product area</span><span>${sym(f.mf_s)}Master feature</span></span>
   </button>
   <div class="fb"${e ? '' : ' style="grid-template-columns:minmax(0,1fr)"'}>
     <div>
       <h3>Initiative</h3><p style="margin:0 0 14px;font-size:15px">${f.ini}</p><h3>Goal</h3><p style="margin:0 0 14px;font-size:15px">${f.goal}</p>
       <h3>PRD by category</h3><div class="chips">${chips}</div>
       <h3>To do</h3>${todos}
+      ${valBlock}
       <h3 style="margin-top:16px">Name${nameTip}</h3>${nm.s === 'fail'
         ? `<p class="namefix">Rename to: <b class="newname">${esc(nm.new)}</b><button type="button" class="copybtn" data-copy="${esc(nm.new)}" aria-label="Copy the new name">${COPY_ICON}<span class="copied" aria-live="polite"></span></button></p>`
         : '<div class="done">✓ Meets the naming standard</div>'}
