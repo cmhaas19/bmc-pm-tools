@@ -18,7 +18,7 @@ Run from `plugins/bmc-deck`. A case that does not build needs no extra access:
 claude plugin eval . --case intake-asks-when-unclear --runs 1 --ablation none --no-publish
 ```
 
-The cases that build a deck need python-pptx, Pillow, LibreOffice and poppler on your PATH, and permission for Claude to write files and run commands. Eval runs remove Bash and Write unless the command line grants them:
+The cases that build a deck need python-pptx, Pillow, cairosvg, LibreOffice and poppler on your PATH, and permission for Claude to write files and run commands. Eval runs remove Bash and Write unless the command line grants them:
 
 ```sh
 claude plugin eval . --allow-tools Write Edit Bash --ablation none --no-publish

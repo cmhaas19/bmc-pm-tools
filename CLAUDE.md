@@ -76,7 +76,7 @@ This repo distributes three Claude skills. aha-feature-readiness reads an Aha! r
 
 ## Test a bmc-deck change
 
-1. Install python-pptx, ideally in a venv: `pip3 install python-pptx Pillow`. Without it, the bmc-deck build tests are skipped and only the consistency tests run.
+1. Install python-pptx, ideally in a venv: `pip3 install python-pptx Pillow cairosvg`. Without python-pptx, the bmc-deck build tests are skipped and only the consistency tests run. Without cairosvg, which `svg_art()` uses and which needs the cairo library (`brew install cairo`, or it comes with poppler), the `svg_art()` test is skipped.
 2. Run the tests from the repo root, as for aha-feature-readiness. `tests/test_bmc_deck.py` builds the reference deck and a deck that claims and trims every pattern, and checks that SKILL.md, `bmc.py` and `patterns.md` agree.
 3. Render the reference deck and compare it with `assets/examples/eng_leaders_v2.png`. This needs LibreOffice (`brew install --cask libreoffice`) and poppler (`brew install poppler`):
 

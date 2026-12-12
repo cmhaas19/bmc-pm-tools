@@ -43,19 +43,20 @@ If `assets/BMC_Template_Shell.pptx` is missing, the skill was installed without 
 
 ## Where the work happens
 
-Build and render wherever you can run code. In the Claude app, that is your own workspace, which has python-pptx, LibreOffice and pdftoppm, and a full 21-slide build and render takes about 15 seconds. In Claude Code, it is the user's machine, which needs `python-pptx`, `Pillow`, LibreOffice and poppler. If any are missing, tell the user what to install (`pip3 install python-pptx Pillow`, `brew install --cask libreoffice`, `brew install poppler`) before building.
+Build and render wherever you can run code. In the Claude app, that is your own workspace, which has python-pptx, LibreOffice and pdftoppm, and a full 21-slide build and render takes about 15 seconds. In Claude Code, it is the user's machine, which needs `python-pptx`, `Pillow`, `cairosvg`, LibreOffice and poppler. If any are missing, tell the user what to install (`pip3 install python-pptx Pillow cairosvg`, `brew install --cask libreoffice`, `brew install poppler`) before building. `cairosvg` draws the picture behind `svg_art()` and needs the cairo library, which poppler brings with it on a Mac. When it is missing in the Claude app, install it there with `pip install cairosvg`.
 
 Work in a folder of your own, such as a scratchpad or a new folder the user names, never inside `<skill>`. Copy `render.sh` into it or call it by its full path.
 
-Tenorite is often not installed where the render runs, so renders substitute a wider font. A title near its limit wraps in the render and fits in PowerPoint. Renders catch overflow, collisions, empty placeholders, invisible text and broken layouts, and the final look is whatever PowerPoint shows. LibreOffice is also more forgiving than PowerPoint about incomplete geometry and broken animations, which is why `save()` lints every build.
+Tenorite is often not installed where the render runs, so renders substitute a wider stand-in font. A title near its limit wraps in the render and fits in PowerPoint. PowerPoint's own metrics differ too, so size every title, statement and hero figure box with about 10% spare width beyond what the render shows. A tight fit in the render is not proof that it fits. Renders catch overflow, collisions, empty placeholders, invisible text and broken layouts, and the final look is whatever PowerPoint shows. LibreOffice is also more forgiving than PowerPoint about incomplete geometry and broken animations, which is why `save()` lints every build.
 
 ## Workflow
 
 1. **Gather.** Find `<skill>` and read the source material, then ask the intake questions below.
-2. **Outline.** Start with the deck's one idea, as described under The deck's spine. Then one line per slide: dark or light, the hero and the composition in your own words, and the title. Never a pattern name. Read it top to bottom as a designer would and fix runs on one ground, neighbours with the same composition and stretches of boxes. When the deck redesigns or extends existing material, put the outline in chat and start building in the same turn, so the user can redirect without waiting on an approval round. When the content is new and the direction is unclear, get the outline approved first.
+2. **Outline.** Start with the deck's one idea and its motif, as described under The deck's spine. Then one line per slide: dark or light, the hero and the composition in your own words, where the motif appears, and the title. Never a pattern name. Read it top to bottom as a designer would and fix runs on one ground, neighbours with the same composition and stretches of boxes. When the deck redesigns or extends existing material, put the outline in chat and start building in the same turn, so the user can redirect without waiting on an approval round. When the content is new and the direction is unclear, get the outline approved first.
 3. **Build.** Read `references/building.md`, `references/layouts.md` and `references/brand.md` first. Then write one script, `build.py`, that imports `bmc.py` and builds every slide in order. A rerun always starts clean from the shell.
 4. **Verify.** `bash render.sh build.py` builds, lints and writes `sheet.png`. Read it, then render the slides you want to inspect closely at a larger size with `bash render.sh build.py 4 9`. Fix, re-run, repeat until the checks in Verifying come back clean. Expect two or three rounds.
-5. **Deliver.** Give the user the `.pptx` and show its final contact sheet, and nothing else. See Delivering.
+5. **Take a fresh look.** When a subagent is available, give it only the rendered slide images, the reference contact sheet (`<skill>/assets/examples/eng_leaders_v2.png`) and the deck's one idea, and not `build.py`. Ask it to judge each slide as a designer would against the reference, with the defect checks in Verifying second, and to name the weakest slides and why. Fix what it finds and re-render. When no subagent is available, do the same review yourself from the images alone, before rereading any code.
+6. **Deliver.** Give the user the `.pptx` and show its final contact sheet, and nothing else. See Delivering.
 
 ### Intake questions
 
@@ -71,11 +72,12 @@ Every slide makes one point, and the title states that point as a sentence rathe
 
 ## The deck's spine
 
-Three things hold a deck together. Settle them at the start of the outline, before any slide.
+Four things hold a deck together. Settle them at the start of the outline, before any slide.
 
 - **One idea.** Name the single idea the deck exists to land, as a short phrase someone could repeat in a meeting without explaining it, in the form "[what changed] pays for itself" or "[the metric] moves with [the driver]". Write it from the user's material. It is one idea, never two or three. If the material will not reduce to one, the request is two decks, so say so. Use the same phrase, word for word, on the slide after the cover, the last slide, and the slide where the argument turns. Do not paraphrase it.
 - **The answer first.** The slide after the cover states the one idea as a claim, with the evidence that carries it, as the answer to what the room is there for. It never previews the deck: no "By the end, you'll see…", "Today we'll cover…", "In this deck…" or "What you'll learn". A topic title like "Where [the metric] comes from" over "By the end, you'll see why…" becomes the claim itself: "[The metric] grows when [the driver]."
 - **The same idea last.** The last slide returns to the one idea in the same words and carries the asks, the recommendation or the takeaway. It is the slide that stays on screen while people respond.
+- One motif. Name one recurring brand element at the outline stage: concentric rings, a node-and-hairline system, the brandmark line art or a glow treatment. Draw it with `svg_art()`, as Custom SVG art describes, and carry it through the cover, the answer slide, the slide where the argument turns and the last slide, varied in scale and position rather than copied, with lighter echoes elsewhere. It is not a color bar or a stripe.
 
 Between the two ends, every slide is evidence for the one idea. A slide that does not is cut or moved to the appendix.
 
@@ -133,6 +135,23 @@ These are forms to draw from and combine, not slots. A slide can invent somethin
 - **Cards.** Equal cards for a true set of equals. Vary them when used: one wide card and two narrow, a large orange number as each card's hero.
 - **Table.** For content that has to be read closely: ruled rows, bold labels, status pills, never a default table style.
 
+### Custom SVG art
+
+`svg_art(s, svg, x, y, w, h)` places SVG markup you write by hand as one picture. It gives a slide what native shapes struggle to match: layered radial glows, arcs at exact angles, gradient strokes, concentric rings with falling opacity, and curves drawn to true scale. Current PowerPoint and current LibreOffice draw the vector, and older versions of both draw the PNG that `svg_art()` renders alongside it. `references/building.md` has an example.
+
+- One `svg_art()` per slide at most, and it is hero art only: the glow field behind a statement, the motif rings, a curve or a scale drawn to true proportion, a dense pattern of line work. Nothing decorative that competes with the hero.
+- No words inside the SVG. Titles, labels, figures and anything a presenter might change or read aloud stay native text on top, set with `T()`, `label()` or the placeholders, so they stay editable, searchable and in the template's fonts.
+- Diagrams whose parts a build reveals one click at a time, or whose nodes and connectors a presenter may want to move, stay native shapes. An SVG is one picture, so `build()` cannot reveal its parts and PowerPoint cannot edit them. SVG is for the art behind or around such a diagram.
+- Draw it for this slide's content and geometry, in the brand hex values from `references/brand.md`. Orange marks only the point. Two colors at most per gradient.
+- Make every gradient id unique within the deck. Round coordinates, and embed no raster images or fonts. Keep to gradients, opacity, strokes and dashes, and leave out filters, masks and blend modes, which the renderers draw differently.
+
+Recipes:
+
+- A radial glow: a `radialGradient` from Electric Blue `#4040D9` or Plum `#914796` to the same color at `stop-opacity="0"`, filling a circle.
+- Concentric rings: three to five unfilled circles stroked in Lilac `#758CE5`, with opacity falling outward: .45, .3, .18, .1.
+- A gradient stroke: a `linearGradient` from Lilac `#758CE5` to Plum `#914796` as the `stroke` of a curve.
+- An arc: a circle with `stroke-dasharray` set to the arc's length and the rest of the circumference, rotated so it starts where the arc starts.
+
 ### Composition
 
 - Use the whole slide. Asymmetric compositions look designed. A centred grid of equal boxes looks generated.
@@ -187,6 +206,7 @@ Slide text follows the writing style in `<skill>/references/writing-style.md`. I
 - Status chips, such as "Product position", "Proposed" or "Illustrative", mark where a slide stands. Use `chip()`, one per slide at most.
 - Footers and slide numbers come from the layouts. Leave them alone.
 - Speaker notes only when asked.
+- Assume the deck is presented live, which means few words per slide and the argument carried by the visuals. When the user says it is a pre-read or a handout, allow fuller sentences on each slide and call `save(path, motion=False)`, as Motion describes.
 - No questions slides. A deck never ends on, or includes, a slide of questions: not "Open questions", "What we are testing", "N questions the plan has to answer", "Questions?" or "Discussion". When the material leaves something open, settle it where it comes up: state the answer, or turn it into one of the asks, naming the decision needed. Build a questions slide only when the user asks for one.
 
 ## Deck arcs
@@ -216,7 +236,9 @@ Check every slide for:
 - A title wrapping to a second line, or crowding the eyebrow or a chip. `save()` stops on a title too long for a `dark()` or `light()` slide. Check pattern and `top_title()` titles by eye, because the render's wider font can hide or invent a wrap.
 - Text running past its box, overlapping a neighbour, or clipped at the slide edge.
 - Text inside a circle or pill breaking mid-word or sitting off centre, which means it was laid on top instead of written in with `label()`.
+- A headline that leaves one word alone on its last line, a word broken mid-word, or a figure separated from its unit or currency sign. Check hero figures and statement titles first, since the eye lands on them first. When a statement title must take two lines, break it on purpose at a phrase boundary.
 - Prompt text like "Click to edit" that survived.
+- Words inside an SVG, or more than one `svg_art()` on a slide.
 - Text in a color that disappears on its ground: TINT, Cloud or muted text on a light slide, Midnight on a dark one.
 - Body text under 13pt or labels under 11pt.
 - A pattern slide still carrying its original corporate text.
@@ -224,12 +246,15 @@ Check every slide for:
 Then look at it as a designer, against the reference sheet:
 
 - Does each slide have a clear hero? Does it look as finished as the reference?
+- A hero that could be drawn and is not: a bare list where a hub, a scale or a timeline would carry the point.
+- An SVG standing in for a diagram that a build or an edit needs.
 - Card grids on more than a quarter of the slides, or a slide that would look the same with different content poured into it.
 - Anything that reads as an agenda: a numbered list of headings with nothing else to say about them.
 - A slide of questions, or a title phrased as a question, unless the user asked for one.
 - A deck that ends on a logo, "Thank you" or next steps instead of the one idea and the asks or takeaway, unless the user asked for a logo closing slide.
 - A slide that previews the deck instead of stating its point: "By the end…", "Today we'll…", "You'll see…", or a topic title in the form "Where [the metric] comes from".
 - No single idea you can point to, or the idea phrased differently on the second slide and the last slide.
+- The motif missing from the cover, the answer slide, the slide where the argument turns or the last slide, copied at the same scale and position each time, or standing in as a color bar or a stripe.
 - A photo in an internal deck.
 - Orange on more than one or two things on a slide, or covering a large area.
 - Two neighbouring slides with the same composition, a long run on one ground, or a deck that flips ground on every slide.
@@ -239,6 +264,12 @@ Then look at it as a designer, against the reference sheet:
 - A slide that could merge with a neighbour: two slides about the same numbers, or a slide whose content is one small element, such as a short table or a single statement over decoration, that belongs on another slide. Merge them into one composition.
 - Empty bands where the content bunched at the top or bottom of the slide.
 - Motion without a job: a build on a slide that is not a sequence, a build whose clicks do not follow the order the presenter speaks, or a Morph between slides that do not show the same thing changing.
+
+Last, compare the slides with each other, not each slide with itself:
+
+- Titles and eyebrows at a different position, size or weight on slides of the same type.
+- Chart labels, figure styles or card finishes that change from slide to slide, unless the one that differs is the point.
+- Spacing between blocks that varies from slide to slide.
 
 ## Delivering
 

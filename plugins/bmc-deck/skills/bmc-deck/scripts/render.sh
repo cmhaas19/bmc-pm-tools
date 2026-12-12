@@ -3,7 +3,7 @@
 #   render.sh build.py            whole deck, 3 across, sheet.png
 #   render.sh build.py 4 9        slides 4 to 9 only, larger
 # Writes deck.pptx, deck.pdf and sheet.png into the current folder.
-# Needs python-pptx, Pillow, LibreOffice (soffice) and poppler (pdftoppm).
+# Needs python-pptx, Pillow, cairosvg for svg_art(), LibreOffice (soffice) and poppler (pdftoppm).
 set -e
 python3 "$1"
 rm -f deck.pdf s-*.png

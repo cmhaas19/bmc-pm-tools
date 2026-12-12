@@ -18,7 +18,7 @@ from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.enum.dml import MSO_LINE
 from pptx.chart.data import CategoryChartData
 from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION
-import copy, os
+import copy, hashlib, io, os, sys
 from lxml import etree
 
 _HERE  = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -921,6 +921,64 @@ def lift(src, slide, left=None, top=None):
     if left is not None: sh.left = left
     if top is not None: sh.top = top
     return sh
+
+SVG_NS  = "http://schemas.microsoft.com/office/drawing/2016/SVG/main"
+SVG_EXT = "{96DAC541-7B7A-43D3-8B79-37D633B846F1}"
+_SVG_PARTS = {}                 # SVG markup hash -> its image part, so a repeated SVG is stored once
+
+def _cairosvg():
+    """Import cairosvg. A Mac's system Python does not search Homebrew's lib
+    folder for cairo, so look there before giving up."""
+    try:
+        import cairosvg
+        return cairosvg
+    except ImportError:
+        raise SystemExit("svg_art() needs cairosvg: pip3 install cairosvg")
+    except OSError:
+        pass
+    import ctypes.util
+    found = ctypes.util.find_library
+    def find_library(name):
+        for d in ("/opt/homebrew/lib", "/usr/local/lib"):
+            f = os.path.join(d, "lib%s.dylib" % name)
+            if os.path.exists(f):
+                return f
+        return found(name)
+    for m in [m for m in sys.modules if m.split(".")[0] in ("cairosvg", "cairocffi")]:
+        del sys.modules[m]
+    ctypes.util.find_library = find_library
+    try:
+        import cairosvg
+        return cairosvg
+    except OSError:
+        raise SystemExit("svg_art() needs the cairo library: brew install cairo on a Mac, "
+                         "apt install libcairo2 on Linux")
+    finally:
+        ctypes.util.find_library = found
+
+def svg_art(slide, svg, x, y, w, h):
+    """Place hand-drawn SVG markup as one picture, in inches. The SVG is drawn
+    to a PNG at twice the placed size, which is the picture older PowerPoint
+    and LibreOffice show, and the SVG itself rides in the picture's blip, so
+    current versions of both draw the vector. Give the SVG a viewBox in the same
+    proportion as w by h. One per slide, hero art only, no words inside."""
+    from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+    from pptx.opc.package import Part
+    data = svg.encode("utf-8") if isinstance(svg, str) else svg
+    png = _cairosvg().svg2png(bytestring=data, output_width=round(w * 192), output_height=round(h * 192))
+    pic = slide.shapes.add_picture(io.BytesIO(png), I(x), I(y), I(w), I(h))
+    pic.name = "SVG art"; pic._element.nvPicPr.cNvPr.set("descr", "")
+    key = hashlib.sha1(data).hexdigest()
+    part = _SVG_PARTS.get(key)
+    if part is None:
+        pkg = slide.part.package
+        part = _SVG_PARTS[key] = Part(pkg.next_image_partname("svg"), "image/svg+xml", pkg, data)
+    rid = slide.part.relate_to(part, RT.IMAGE)
+    blip = pic._element.find(".//" + qn("a:blip"))
+    ext = etree.SubElement(etree.SubElement(blip, qn("a:extLst")), qn("a:ext"))
+    ext.set("uri", SVG_EXT)
+    etree.SubElement(ext, "{%s}svgBlip" % SVG_NS, nsmap={"asvg": SVG_NS}).set(RID.replace("}id", "}embed"), rid)
+    return pic
 
 
 PALE = RGBColor(0xB9, 0xC6, 0xEC)

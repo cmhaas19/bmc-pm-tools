@@ -56,6 +56,7 @@ Shapes and text, in inches:
 - `figure(s, l, t, w, h, num, unit, size=96, color=ORANGE)` - a big number with a raised unit.
 - `ring(s, cx, cy, d, pct)` - a progress ring. `arcseg(s, cx, cy, d, a0, a1, color)` - one donut segment, 270 being twelve o'clock.
 - `orb(s, cx, cy, d, color=ELECTRIC, strength=60)` - a radial glow. Add it before what sits on it.
+- `svg_art(s, svg, x, y, w, h)` - hand-drawn SVG markup placed as one picture, for hero art: layered glows, ring fields, gradient strokes, exact arcs. It stores the SVG for current PowerPoint and a PNG at twice the placed size for anything that cannot draw it, and returns the picture. Give the SVG a `viewBox` in the same proportion as `w` by `h`. One per slide, no words inside, as Custom SVG art in SKILL.md describes. Needs `cairosvg`.
 - `gradient(shape, stops, angle)`, `veil(s, l, t, w, h, stops, angle)`, `wash(shape)`, `rim(shape)` - fills.
 - `box(s, l, t, w, h, text, style="panel"|"chip"|"light"|"solid")` - the house card, chip or panel.
 - `bar_chart(s, l, t, w, h, cats, vals, highlight=i, ink=WHITE)` - a one-point chart.
@@ -86,6 +87,26 @@ A process revealed one step per click, each circle with its label inside it:
 steps = [label(dot(s, 2.2 + i * 4.2, 4.3, 1.6, fill=MIDNIGHT, line=LILAC), name) for i, name in enumerate(names)]
 build(s, steps)
 ```
+
+A glow and ring field behind a hub. The art is one SVG, and the hub's ring, its label and the connectors stay native, so they can be edited and revealed with `build()`:
+
+```python
+ART = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1333 750">
+<defs><radialGradient id="s4-glow"><stop offset="0" stop-color="#4040D9" stop-opacity=".6"/>
+<stop offset="1" stop-color="#4040D9" stop-opacity="0"/></radialGradient></defs>
+<circle cx="667" cy="430" r="330" fill="url(#s4-glow)"/>
+<g fill="none" stroke="#758CE5" stroke-width="1.5">
+<circle cx="667" cy="430" r="120" opacity=".45"/><circle cx="667" cy="430" r="170" opacity=".3"/>
+<circle cx="667" cy="430" r="225" opacity=".18"/><circle cx="667" cy="430" r="285" opacity=".1"/></g>
+</svg>"""
+svg_art(s, ART, 0, 0, 13.333, 7.5)          # first, so everything else sits on it
+hub = label(dot(s, 6.67, 4.3, 1.7, fill=MIDNIGHT, line=ORANGE, lw=2.0), [[("Backlog", {"bold": True, "size": 18})]])
+for x, y, name in sources:                   # native text and connectors around the hub
+    H(s, x, y, 6.67, 4.3, alpha=45)
+    T(s, x - 1.2, y - 0.45, 2.4, 0.4, name, bold=True)
+```
+
+A viewBox of `0 0 1333 750` covers the whole slide at 100 units to the inch, so a point at 6.67in, 4.3in is `667, 430` in the SVG and the art lines up with the native shapes.
 
 Colors: `MIDNIGHT`, `WHITE`, `ORANGE`, `CLOUD`, `SKY`, `TINT` (body text on dark), `MUTED`, `MEDBLUE`, `LILAC`, `PLUM`, `ELECTRIC`, `TRACK`, `PALE`, `CARD`. Slide size `SW`, `SH`, and `LOGO` for a logo closing slide when the user asks for one.
 

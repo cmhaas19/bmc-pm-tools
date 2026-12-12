@@ -1,13 +1,15 @@
 """Tests for the bmc-deck skill.
 
 The consistency tests need only the standard library. The build tests need
-python-pptx and lxml, and are skipped without them:
+python-pptx and lxml, and are skipped without them. The svg_art() tests also
+need cairosvg:
 
-    pip3 install python-pptx Pillow
+    pip3 install python-pptx Pillow cairosvg
 
 bmc.py opens the template when it is imported, so every build runs in its own
 Python process.
 """
+import importlib.util
 import os
 import re
 import subprocess
@@ -26,6 +28,16 @@ try:
     HAVE_PPTX = True
 except ImportError:
     HAVE_PPTX = False
+HAVE_SVG = HAVE_PPTX and importlib.util.find_spec("cairosvg") is not None
+
+SVG_SLIDE = '''s = dark('ART', 'A slide with SVG art')
+art = svg_art(s, \'\'\'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+<defs><radialGradient id="t-glow"><stop offset="0" stop-color="#4040D9" stop-opacity=".6"/>
+<stop offset="1" stop-color="#4040D9" stop-opacity="0"/></radialGradient></defs>
+<circle cx="200" cy="150" r="140" fill="url(#t-glow)"/>
+<circle cx="200" cy="150" r="90" fill="none" stroke="#758CE5" opacity=".45"/></svg>\'\'\', 4.67, 2.4, 4, 3)
+label(dot(s, 6.67, 3.9, 1.2, fill=MIDNIGHT, line=ORANGE), 'Hub')
+'''
 
 
 def read(*parts):
@@ -103,13 +115,41 @@ class Build(unittest.TestCase):
             "s = use(%r)\n" % n + ("trim(s, %r, len(PATTERNS[%r]['cols']) - 1)\n" % (n, n) if t else "")
             for n, t in pats.items())
         code += "s = dark('EYEBROW', 'A dark slide')\ns = light('A light slide', sub='One line')\n"
+        code += SVG_SLIDE if HAVE_SVG else ""
         code += "c = add(5); c.shapes.add_picture(LOGO, I(0), I(0), width=I(2.6))\nsave('deck.pptx')\n"
         with tempfile.TemporaryDirectory() as d:
             r = run_build(code, d)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertIn("geometry problems: none", r.stdout)
             from pptx import Presentation
-            self.assertEqual(len(Presentation(os.path.join(d, "deck.pptx")).slides), len(pats) + 3)
+            self.assertEqual(len(Presentation(os.path.join(d, "deck.pptx")).slides), len(pats) + 3 + HAVE_SVG)
+
+    @unittest.skipUnless(HAVE_SVG, "cairosvg not installed")
+    def test_svg_art_carries_svg_and_png(self):
+        """The picture is a PNG at twice its placed size with the SVG in its blip."""
+        import zipfile
+        from pptx import Presentation
+        with tempfile.TemporaryDirectory() as d:
+            r = run_build(SVG_SLIDE + "build(s, [art])\nsave('deck.pptx')\n", d)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("geometry problems: none", r.stdout)
+            path = os.path.join(d, "deck.pptx")
+            slide = Presentation(path).slides[0]
+            pic = [sh for sh in slide.shapes if sh.name == "SVG art"][0]
+            self.assertEqual(pic.image.content_type, "image/png")
+            self.assertEqual(pic.image.size, (768, 576))
+            ext = pic._element.find(".//{http://schemas.openxmlformats.org/drawingml/2006/main}ext"
+                                    "[@uri='{96DAC541-7B7A-43D3-8B79-37D633B846F1}']")
+            blip = ext[0]
+            self.assertEqual(blip.tag, "{http://schemas.microsoft.com/office/drawing/2016/SVG/main}svgBlip")
+            part = slide.part.related_part(blip.get(
+                "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed"))
+            self.assertEqual(part.content_type, "image/svg+xml")
+            self.assertTrue(part.partname.endswith(".svg"))
+            self.assertIn(b"t-glow", part.blob)
+            with zipfile.ZipFile(path) as z:
+                self.assertIn('PartName="%s" ContentType="image/svg+xml"' % part.partname,
+                              z.read("[Content_Types].xml").decode())
 
 
 MOTION_DECK = """

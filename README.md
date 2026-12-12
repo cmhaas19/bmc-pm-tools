@@ -159,7 +159,7 @@ claude plugin install bmc-deck@bmc-pm-tools
 Claude Code builds and renders on your own machine, so it also needs:
 
 ```sh
-pip3 install python-pptx Pillow
+pip3 install python-pptx Pillow cairosvg
 brew install --cask libreoffice
 brew install poppler
 ```
@@ -226,7 +226,7 @@ release-review uses bmc-deck's template, so install both.
   claude plugin marketplace add cmhaas19/bmc-pm-tools
   claude plugin install bmc-deck@bmc-pm-tools
   claude plugin install release-review@bmc-pm-tools
-  pip3 install python-pptx Pillow
+  pip3 install python-pptx Pillow cairosvg
   brew install --cask libreoffice
   brew install poppler
   ```

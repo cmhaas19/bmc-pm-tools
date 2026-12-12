@@ -6,7 +6,7 @@ Run the tests from the repo root:
 python3 -m unittest discover -s tests -v
 ```
 
-They need only Python 3 and its standard library, except the bmc-deck build tests, which need python-pptx (`pip3 install python-pptx Pillow`) and are skipped without it.
+They need only Python 3 and its standard library, except the bmc-deck build tests, which need python-pptx (`pip3 install python-pptx Pillow cairosvg`) and are skipped without it. The `svg_art()` test also needs cairosvg.
 
 ## What they cover
 
@@ -34,6 +34,7 @@ They need only Python 3 and its standard library, except the bmc-deck build test
 - The pattern names in SKILL.md, `PATTERNS` in `scripts/bmc.py`, and the tables in `references/patterns.md` match, including which patterns trim.
 - With python-pptx: the motion helpers write a Fade on every slide, click builds and a Morph pair, drop a pattern's own animations, stop the build when motion goes over budget or a title is animated, and write no motion with `motion=False`.
 - With python-pptx: the reference deck builds with 21 slides and a clean lint, the shell holds one slide per pattern, and a deck that claims every pattern and trims every pattern that trims builds clean.
+- With python-pptx and cairosvg: `svg_art()` places a PNG at twice its placed size with the SVG stored as its own `image/svg+xml` part and named in the picture's blip, and the slide passes the lint.
 
 `test_release_review.py` tests the release-review skill's `build_review.py`:
 
